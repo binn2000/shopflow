@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\StoreController;
 use Illuminate\Support\Facades\Route;
 
 // All routes here are served under /api (framework prefix); versioned as /api/v1.
@@ -13,5 +14,13 @@ Route::prefix('v1')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('auth/me', [AuthController::class, 'me']);
         Route::post('auth/logout', [AuthController::class, 'logout']);
+
+        Route::get('stores', [StoreController::class, 'index']);
+
+        // Every route with {store} must go through store.access (store scoping).
+        Route::middleware('store.access')->prefix('stores/{store}')->group(function () {
+            Route::get('/', [StoreController::class, 'show']);
+            Route::patch('/', [StoreController::class, 'update']);
+        });
     });
 });

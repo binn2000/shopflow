@@ -19,7 +19,11 @@ Request → Middleware → FormRequest → Controller → Action/Service → Elo
 - Status codes: 200/201/204, 401, 403, 404, 409 (conflict, e.g. stock), 422, 429, 500.
 
 ## Authorization
-`Role → Permission → Policy/Middleware → Controller`; `store_user` limits store scope. Every store-scoped endpoint resolves the store from the request and verifies membership server-side. Super Admin bypass is implemented in one place (e.g. `Gate::before`).
+`Role → Permission → Policy/Middleware → Controller` (ADR-011).
+- Catalog: `App\Support\Authorization\PermissionCatalog` (roles, permissions, matrix) → synced by idempotent `RolesAndPermissionsSeeder`.
+- Every permission is a Gate ability (`$user->can('products.create')`, route middleware `can:products.create`). Super Admin bypass only in `Gate::before` (AppServiceProvider).
+- Store scope: `User::canAccessStore()` / `accessibleStores()`; routes with `{store}` must use `store.access` middleware (`EnsureStoreAccess`): other company → 404, same company unassigned → 403. Owner gets all company stores via `stores.access_all`.
+- Never check role names in feature code; check permissions.
 
 ## Inventory & checkout
 See CLAUDE.md §2. Row locking: `Inventory::where(...)->lockForUpdate()` inside `DB::transaction`, lock in deterministic order (by id) to avoid deadlocks; retry on deadlock (`DB::transaction($fn, 3)`).

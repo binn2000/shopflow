@@ -136,7 +136,7 @@ Validate uploads (MIME, extension, size, storage path). Rate-limit auth. Don't l
 
 MariaDB 10.11 (Homebrew, port 3307; see ADR-010). **No Docker MySQL.** Set `Schema::defaultStringLength` not needed (utf8mb4 + modern InnoDB). Tables are created per feature, never all at once; no duplicate tables; never edit used migrations.
 Planned domains (NOT created yet): Organization (companies, stores, users, roles, permissions, role_user, permission_role, store_user) · Product (categories, brands, products, product_variants, units) · Inventory (inventories, inventory_transactions, stock_adjustments, stock_transfers, stock_transfer_items) · Sales (customers, orders, order_items, payments) · Purchasing (suppliers, purchase_orders, purchase_order_items) · Promotion (coupons, promotions, promotion_products) · System (notifications, audit_logs, attachments).
-Existing tables (migrated on `shopflow`): `users`, `password_reset_tokens`, `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `personal_access_tokens`.
+Existing tables (migrated on `shopflow`): companies, stores, roles, permissions, permission_role, role_user, store_user (TASK-003); `users`, `password_reset_tokens`, `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `personal_access_tokens`.
 
 ---
 
@@ -147,7 +147,7 @@ Status values: TODO / IN_PROGRESS / BLOCKED / DONE.
 Backend
 - Foundation (TASK-001): DONE — Laravel 13, `/api/v1/health`, JSON envelope + exception rendering, Pint, Larastan, 3 tests green
 - Authentication (TASK-002): DONE — login/logout/me with Sanctum Bearer tokens (30-day expiry), login throttle 5/min per email+IP, 12 tests green
-- Authorization: TODO
+- Authorization (TASK-003): DONE — companies/stores/roles/permissions, Gate per permission + Super Admin `Gate::before`, `store.access` middleware, StorePolicy, `/stores` index/show/update; 30 backend tests green
 - Products: TODO
 - Inventory: TODO
 - Orders: TODO
@@ -156,6 +156,7 @@ Backend
 
 Flutter
 - Foundation (TASK-001): DONE — core/{config,network,router}, ProviderScope + GoRouter shell, Dio provider with envelope error mapping, 4 tests, analyze clean
+- Authorization data (TASK-003): User model parses roles/permissions/stores; `user.can()` for UI only
 - Authentication (TASK-002): DONE — login page, secure-storage token, Dio auth interceptor (401 ⇒ session cleared), GoRouter auth redirect, session restore, logout; 13 tests green
 - Dashboard: TODO
 - Products: TODO
@@ -192,7 +193,7 @@ Format: `TASK-ID | Title | Priority | Status | Dependencies | Acceptance Criteri
   8. Flutter: replace counter app; `lib/` skeleton (core/features/shared), Dio client with base URL config + interceptor + envelope parsing, GoRouter shell, ProviderScope, `flutter analyze` + `flutter test` green.
   9. `.env.example` updated; docs/environment.md setup steps verified.
 - **TASK-002 | Authentication | P0 | DONE (2026-10-06) | 001 |** AC met: `POST /api/v1/auth/login` (token+user, 401 on bad creds with identical response for unknown email, 422 validation, 429 throttle), `GET /api/v1/auth/me`, `POST /api/v1/auth/logout` (revokes current token); token expiry 43200 min (`SANCTUM_TOKEN_EXPIRATION`); Flutter login/logout/restore, token only in Flutter Secure Storage. Out of scope (later): refresh tokens, password reset, registration (users are created by admins/seeders), roles (TASK-003). API contract in docs/api.md.
-- **TASK-003 | Roles & Permissions | P0 | TODO | 002 |** companies/stores/roles/permissions tables, seeders for 5 roles, permission middleware/policies, store scoping, authZ tests.
+- **TASK-003 | Roles & Permissions | P0 | DONE (2026-10-06) | 002 |** AC met: tables companies, stores, roles, permissions, permission_role, role_user, store_user + users.company_id; `PermissionCatalog` + idempotent seeder for 5 roles; Gate ability per permission, Super Admin bypass; `store.access` middleware + StorePolicy; `GET /stores`, `GET/PATCH /stores/{store}`; `/auth/me` returns roles/permissions/stores; tests: cashier can't do owner ops, manager can't update store, user can't access unassigned/other-company store, super admin bypass. Out of scope (later): user/role management API, per-store roles, `is_active` users, Filament admin.
 
 ### Phase 2 — Product
 - TASK-004 Categories | P1 | TODO | 003
@@ -251,18 +252,20 @@ Notes on TASK-001 deviations: PHP static analysis = Larastan level 5; formatter 
 ## 6. Decisions resolved / open
 
 Resolved 2026-10-06 (user approved "go"): D1 upgrade → Laravel 13 / PHP 8.5 isolated to ShopFlow (ADR-010) · D2 own MariaDB 10.11 on :3307 (ADR-010) · D3 Reverb (ADR-008) · D5 git init done · D6 Redis via Homebrew :6380.
-Open: **D4 Admin panel** — Filament now installable (PHP 8.5); deferred, no data to manage yet. Decide after TASK-003.
+Open: **D4 Admin panel** (ask after TASK-003 — now) — Filament now installable (PHP 8.5); deferred, no data to manage yet. Decide after TASK-003.
 
 ---
 
 ## 7. Session Handoff
 
-- **Last completed:** TASK-002 Authentication (2026-10-06).
+- **Last completed:** TASK-003 Roles & Permissions (2026-10-06). Committed locally (no remote).
 - **Currently working on:** nothing.
-- **Next task:** TASK-003 Roles & Permissions (companies/stores/roles/permissions tables, seeders for 5 roles, permission middleware/policies, store scoping, authZ tests). Write its acceptance criteria into §5 first. Decide D4 (Filament) afterwards.
+- **Next task:** TASK-004 Categories (company-scoped, `products.*` permissions or new `categories.*` in PermissionCatalog). Write AC into §5 first. Also ask the user about D4 (Filament admin) now that roles exist.
+- **Files changed (TASK-003):** 5 migrations (2026_10_06_0508xx), models Company/Store/Role/Permission/User, `PermissionCatalog`, `RolesAndPermissionsSeeder`, `DatabaseSeeder` (demo company, 2 stores, 5 demo accounts `{admin,owner,manager,cashier,warehouse}@shopflow.test` / `password`, local only), `EnsureStoreAccess`, `StorePolicy`, `StoreController`, `UpdateStoreRequest`, `StoreResource`, `UserResource`, routes, tests (`tests/Concerns/CreatesUsersWithRoles.php`, `Feature/Authorization`, `Feature/Api/V1/Stores`); mobile `auth/domain/user.dart` + test.
 - **Files changed (TASK-002):** backend `AuthController`, `LoginUser` action, `LoginRequest`, `UserResource`, `routes/api.php`, `AppServiceProvider` (login limiter), `config/sanctum.php`, `User` (HasApiTokens), seeder (dev account `admin@shopflow.test` / `password`, local only), `tests/Feature/Api/V1/Auth/AuthTest.php`; mobile `core/storage`, `core/network/dio_client.dart`, `features/auth/**`, `features/dashboard/presentation/home_page.dart`, router, tests. Earlier (TASK-001): whole `backend/` regenerated as Laravel 13 (+ `app/Support/ApiResponse.php`, `HealthController`, `routes/api.php`, `bootstrap/app.php`, `phpunit.xml`, `phpstan.neon`, `tests/Feature/Api/V1/HealthTest.php`); `mobile/lib/**` skeleton + tests; `bin/*`; root `.gitignore`; docs.
 - **Known issues:** port 8000 is used by the user's other project (baophapluat) — ShopFlow uses 8010 (AppConfig default updated); services don't auto-start after reboot (`bin/services.sh start`); `backend-laravel8-old/` still present (git-ignored) — ask user before deleting; Laravel default `web` welcome route still exists; `APP_DEBUG=true` locally (API errors still sanitized); no commits yet; docs/environment.md & architecture.md partly updated — re-check them if inconsistent with §0 (§0 wins).
-- **Tests:** backend 12 passed; phpstan 0 errors; pint pass; flutter analyze clean; flutter test 13 passed. Manual curl against `artisan serve` on :8010: login ok / bad password 401.
+- **Tests (after TASK-003):** backend 30 passed, phpstan 0, pint pass; flutter analyze clean, 15 passed. Dev DB migrated + seeded.
+- **Tests (TASK-002):** backend 12 passed; phpstan 0 errors; pint pass; flutter analyze clean; flutter test 13 passed. Manual curl against `artisan serve` on :8010: login ok / bad password 401.
 - **Important decisions:** ADR-010 (isolated toolchain), ADR-003/007 superseded.
 
 ---
@@ -284,6 +287,7 @@ Format: ID — Decision — Reason — Alternatives — Date. Never reverse with
 ---
 
 - **ADR-010 — Project-isolated toolchain: Laravel 13 + PHP 8.5 (`bin/php`), MariaDB 10.11 on :3307 and Redis on :6380 managed by `bin/services.sh`, data in `~/.shopflow`.** Reason: XAMPP MariaDB 10.1 / PHP 7.4 too old for modern Laravel, and user's other project must keep using them. Alternatives: upgrade XAMPP globally (rejected: breaks other project); Docker MySQL (forbidden). Date 2026-10-06.
+- **ADR-011 — Authorization model: global roles (role_user) + permissions (permission_role) defined in code (`PermissionCatalog`) and synced by seeder; store scope via store_user + `stores.access_all`; one role set per user across their company (no per-store roles).** Reason: simple, testable, matches spec. Alternatives: spatie/laravel-permission (extra dependency, teams feature for per-store roles — reconsider if per-store roles become a requirement); roles per store (more complex). Date 2026-10-06.
 
 ---
 

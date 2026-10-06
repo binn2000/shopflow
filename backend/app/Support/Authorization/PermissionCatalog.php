@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Support\Authorization;
+
+/**
+ * Single source of truth for roles, permissions and the default role → permission matrix.
+ * Add new permissions here when a feature task needs them, then re-run RolesAndPermissionsSeeder.
+ */
+final class PermissionCatalog
+{
+    public const SUPER_ADMIN = 'super_admin';
+
+    public const OWNER = 'owner';
+
+    public const MANAGER = 'manager';
+
+    public const CASHIER = 'cashier';
+
+    public const WAREHOUSE = 'warehouse';
+
+    /** @var array<string, string> name => label */
+    public const ROLES = [
+        self::SUPER_ADMIN => 'Super Admin',
+        self::OWNER => 'Owner',
+        self::MANAGER => 'Manager',
+        self::CASHIER => 'Cashier',
+        self::WAREHOUSE => 'Warehouse',
+    ];
+
+    /** @var array<string, string> name => label */
+    public const PERMISSIONS = [
+        'stores.view' => 'View stores',
+        'stores.update' => 'Update stores',
+        'stores.access_all' => 'Access every store of the company',
+        'products.view' => 'View products',
+        'products.create' => 'Create products',
+        'products.update' => 'Update products',
+        'products.delete' => 'Delete products',
+        'orders.view' => 'View orders',
+        'orders.create' => 'Create orders',
+        'orders.cancel' => 'Cancel orders',
+        'orders.refund' => 'Refund orders',
+        'inventory.view' => 'View inventory',
+        'inventory.adjust' => 'Adjust inventory',
+        'reports.view' => 'View reports',
+    ];
+
+    /**
+     * Super Admin is not listed: it bypasses every check via Gate::before.
+     *
+     * @return array<string, list<string>>
+     */
+    public static function matrix(): array
+    {
+        $all = array_keys(self::PERMISSIONS);
+
+        return [
+            self::SUPER_ADMIN => [],
+            self::OWNER => $all,
+            self::MANAGER => [
+                'stores.view',
+                'products.view', 'products.create', 'products.update', 'products.delete',
+                'orders.view', 'orders.create', 'orders.cancel', 'orders.refund',
+                'inventory.view', 'inventory.adjust',
+                'reports.view',
+            ],
+            self::CASHIER => [
+                'stores.view',
+                'products.view',
+                'orders.view', 'orders.create',
+                'inventory.view',
+            ],
+            self::WAREHOUSE => [
+                'stores.view',
+                'products.view',
+                'inventory.view', 'inventory.adjust',
+            ],
+        ];
+    }
+}

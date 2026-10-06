@@ -2,7 +2,11 @@
 
 namespace Database\Seeders;
 
+use App\Models\Company;
+use App\Models\Role;
+use App\Models\Store;
 use App\Models\User;
+use App\Support\Authorization\PermissionCatalog;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -15,13 +19,31 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $this->call(RolesAndPermissionsSeeder::class);
 
-        // Local development account only (never seed this in production).
-        User::factory()->create([
-            'name' => 'Dev Admin',
-            'email' => 'admin@shopflow.test',
-            'password' => 'password',
-        ]);
+        // Local development data only (never seed this in production). Idempotent.
+        $company = Company::firstOrCreate(['name' => 'ShopFlow Demo']);
+        $main = Store::firstOrCreate(['company_id' => $company->id, 'code' => 'MAIN'], ['name' => 'Main Store']);
+        $branch = Store::firstOrCreate(['company_id' => $company->id, 'code' => 'BR01'], ['name' => 'Branch 1']);
+
+        $accounts = [
+            ['admin@shopflow.test', 'Dev Admin', PermissionCatalog::SUPER_ADMIN, null, []],
+            ['owner@shopflow.test', 'Demo Owner', PermissionCatalog::OWNER, $company->id, []],
+            ['manager@shopflow.test', 'Demo Manager', PermissionCatalog::MANAGER, $company->id, [$main->id, $branch->id]],
+            ['cashier@shopflow.test', 'Demo Cashier', PermissionCatalog::CASHIER, $company->id, [$main->id]],
+            ['warehouse@shopflow.test', 'Demo Warehouse', PermissionCatalog::WAREHOUSE, $company->id, [$main->id]],
+        ];
+
+        foreach ($accounts as [$email, $name, $role, $companyId, $storeIds]) {
+            $user = User::firstOrNew(['email' => $email]);
+            if (! $user->exists) {
+                $user->fill(['name' => $name, 'password' => 'password']);
+                $user->email_verified_at = now();
+            }
+            $user->company_id = $companyId;
+            $user->save();
+            $user->roles()->sync([Role::where('name', $role)->value('id')]);
+            $user->stores()->sync($storeIds);
+        }
     }
 }

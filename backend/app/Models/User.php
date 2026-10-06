@@ -3,12 +3,17 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Support\Authorization\PermissionCatalog;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Collection;
 use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable(['name', 'email', 'password'])]
@@ -29,5 +34,91 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    /** @return BelongsTo<Company, $this> */
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
+    /** @return BelongsToMany<Role, $this> */
+    public function roles(): BelongsToMany
+    {
+        return $this->belongsToMany(Role::class);
+    }
+
+    /** @return BelongsToMany<Store, $this> */
+    public function stores(): BelongsToMany
+    {
+        return $this->belongsToMany(Store::class)->withTimestamps();
+    }
+
+    public function hasRole(string $role): bool
+    {
+        return $this->roleNames()->contains($role);
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->hasRole(PermissionCatalog::SUPER_ADMIN);
+    }
+
+    /**
+     * Prefer Gate/Policy checks ($user->can(...)) in app code; this is the data source behind them.
+     */
+    public function hasPermission(string $permission): bool
+    {
+        return $this->permissionNames()->contains($permission);
+    }
+
+    /** @return Collection<int, string> */
+    public function roleNames(): Collection
+    {
+        $this->loadMissing('roles');
+
+        return $this->roles->pluck('name');
+    }
+
+    /** @return Collection<int, string> */
+    public function permissionNames(): Collection
+    {
+        $this->loadMissing('roles.permissions');
+
+        return $this->roles->flatMap(fn (Role $role) => $role->permissions->pluck('name'))->unique()->values();
+    }
+
+    /**
+     * Store scope rule: Super Admin → any store; otherwise same company AND
+     * (assigned via store_user OR has "stores.access_all").
+     */
+    public function canAccessStore(Store $store): bool
+    {
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        if ($this->company_id === null || $store->company_id !== $this->company_id) {
+            return false;
+        }
+
+        return $this->hasPermission('stores.access_all')
+            || $this->stores()->whereKey($store->getKey())->exists();
+    }
+
+    /** @return Builder<Store> */
+    public function accessibleStores(): Builder
+    {
+        if ($this->isSuperAdmin()) {
+            return Store::query();
+        }
+
+        $query = Store::query()->where('company_id', $this->company_id);
+
+        if (! $this->hasPermission('stores.access_all')) {
+            $query->whereIn('id', $this->stores()->select('stores.id'));
+        }
+
+        return $query;
     }
 }
