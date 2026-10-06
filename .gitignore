@@ -1,0 +1,9 @@
+# Old Laravel 8 skeleton kept locally only (contains old .env) — safe to delete once confirmed
+/backend-laravel8-old/
+.DS_Store
+.env
+*.pem
+*.key
+google-services.json
+GoogleService-Info.plist
+firebase-adminsdk*.json

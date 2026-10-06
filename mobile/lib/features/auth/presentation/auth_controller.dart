@@ -1,0 +1,52 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/network/api_exception.dart';
+import '../../../core/network/dio_client.dart';
+import '../../../core/storage/token_storage.dart';
+import '../data/auth_remote_data_source.dart';
+import '../data/auth_repository_impl.dart';
+import '../domain/auth_repository.dart';
+import '../domain/auth_use_cases.dart';
+import '../domain/user.dart';
+
+final authRepositoryProvider = Provider<AuthRepository>(
+  (ref) => AuthRepositoryImpl(
+    AuthRemoteDataSource(ref.watch(dioProvider)),
+    ref.watch(tokenStorageProvider),
+  ),
+);
+
+/// Current session: loading while restoring, data(null) = signed out.
+final authControllerProvider = AsyncNotifierProvider<AuthController, User?>(
+  AuthController.new,
+);
+
+class AuthController extends AsyncNotifier<User?> {
+  AuthRepository get _repo => ref.read(authRepositoryProvider);
+
+  @override
+  Future<User?> build() async {
+    // A 401 on an authenticated request means the session is gone.
+    ref.listen<int>(sessionExpiredProvider, (_, _) async {
+      await ref.read(tokenStorageProvider).clear();
+      state = const AsyncData(null);
+    });
+    try {
+      return await RestoreSessionUseCase(_repo)();
+    } on ApiException {
+      // Server unreachable etc.: show the login screen, keep the stored token.
+      return null;
+    }
+  }
+
+  /// Throws [ApiException] on failure so the login form can show the message.
+  Future<void> login(String email, String password) async {
+    final user = await LoginUseCase(_repo)(email, password);
+    state = AsyncData(user);
+  }
+
+  Future<void> logout() async {
+    await LogoutUseCase(_repo)();
+    state = const AsyncData(null);
+  }
+}

@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# ShopFlow-only PHP (8.5). Does not change the global `php`.
+exec /opt/homebrew/opt/php@8.5/bin/php "$@"

@@ -1,0 +1,297 @@
+# CLAUDE.md — ShopFlow (SOURCE OF TRUTH)
+
+Multi-Store POS + Sales + Inventory Management. Portfolio project, production-like.
+Read this file FIRST every session. Update it LAST every task. Detail docs live in [docs/](docs/).
+
+```
+shopflow/
+├── backend/   Laravel REST API (Laravel 13, PHP 8.5 via bin/php)
+├── mobile/    Flutter app (Flutter 3.41.4, Dart 3.11.1)
+├── bin/       php wrapper (8.5), env.sh, services.sh (MariaDB :3307, Redis :6380)
+├── docs/      environment.md, architecture.md, database.md
+└── CLAUDE.md
+```
+
+---
+
+## 0. Environment (updated 2026-10-06, after TASK-001)
+
+Project-isolated toolchain. The user's other project still uses PHP 7.4 / Laravel 8 / XAMPP MariaDB :3306 — **never touch those**.
+
+| Item | Value |
+|---|---|
+| Laravel | **13.34** (`backend/`), Sanctum via `install:api` (installed), Pint, Larastan (phpstan level 5), predis |
+| PHP for ShopFlow | **8.5.2** via `bin/php` (Homebrew `php@8.5`). The global `php` is 7.4 — do NOT use it here. Always run artisan/composer/phpunit with `export PATH="$PWD/bin/shims:$PATH"` (or `source bin/env.sh`) from the repo root first, and verify `php -v` shows 8.5 |
+| Composer | 2.9.4 (shared, version-agnostic) |
+| Flutter / Dart | 3.41.4 / 3.11.1 |
+| Database | **Homebrew MariaDB 10.11 on 127.0.0.1:3307**, data in `~/.shopflow/mysql`, root without password (local only). DBs: `shopflow` (dev), `shopflow_testing` (PHPUnit). XAMPP MariaDB (:3306) is NOT used by ShopFlow |
+| Redis | Homebrew Redis on 127.0.0.1:**6380**, data in `~/.shopflow/redis`, client `predis` |
+| Start/stop services | `bin/services.sh start\|stop\|status` (must be started after each reboot) |
+| Docker | not installed / not needed |
+| Git | repo initialised at project root (branch `main`), **no commits yet** (commit only when user asks) |
+| Old code | `backend-laravel8-old/` = untouched Laravel 8 skeleton (git-ignored, contains old .env). Safe to delete only with user's OK |
+
+### Version rules
+- Laravel 13 idioms: `bootstrap/app.php` (`withRouting/withMiddleware/withExceptions`), `routes/api.php` with `Route::prefix('v1')`, PHP 8.3+ syntax is allowed. Check docs/package constraints before adding packages (never `--ignore-platform-reqs`).
+- Run tests: `cd backend && php artisan test` (uses MariaDB `shopflow_testing`, never the dev DB). Static analysis: `vendor/bin/phpstan analyse --memory-limit=512M`. Formatter: `vendor/bin/pint` (`--test` to check).
+- Flutter: `cd mobile && dart format lib test && flutter analyze && flutter test`.
+- Old XAMPP `mysql` DB host/port values must not be reintroduced. DB driver is `mariadb`.
+
+---
+
+## 1. Rules of Engagement
+
+### Hard "never" list
+Never: force push · `git reset --hard` / `clean -fd` · delete or overwrite uncommitted changes you did not make · edit a migration that has been run/committed (create a new one) · run `migrate:fresh`/`migrate:reset`/`db:wipe`/`DROP` without explicit user approval · touch production data · commit secrets (`.env`, keys, Firebase credentials, passwords) · log passwords/tokens/payment secrets · declare DONE with failing tests · implement features outside the current task · reverse an ADR silently · add microservices/Kafka/Kubernetes/CQRS/event sourcing/complex DDD/generic repositories without a real requirement · trust permissions sent by Flutter · put Dio calls in widgets · put business logic in controllers or WebSocket layer.
+
+### Out-of-scope issues
+Do not silently fix. Report as:
+```
+Issue:
+Impact:
+Recommendation:
+```
+
+### Workflow for every task
+READ (this file, relevant code, tests, schema, API contract) → UNDERSTAND → PLAN → IMPLEMENT → TEST → VERIFY → REVIEW (git diff) → UPDATE DOCS → UPDATE CLAUDE.md (Current State, Backlog status, Session Handoff).
+Do not code before understanding existing implementation.
+
+### Definition of Done (all required)
+- [ ] Requirement implemented
+- [ ] Architecture respected
+- [ ] Validation added (Form Requests)
+- [ ] Authorization checked (permission + store scope, in backend)
+- [ ] Error handling added (standard JSON envelope)
+- [ ] Tests added/updated (critical logic mandatory)
+- [ ] Existing tests pass
+- [ ] Static analysis passes (`flutter analyze`; PHP: tool chosen in TASK-001)
+- [ ] Formatter passes (`dart format`; PHP: tool chosen in TASK-001)
+- [ ] Git diff reviewed
+- [ ] Docs updated if needed
+- [ ] Migration added if schema changed (never edit old ones)
+- [ ] CLAUDE.md updated
+
+### Git
+Commit prefixes: `feat:` `fix:` `refactor:` `test:` `docs:` `chore:` `perf:` (e.g. `feat: add POS checkout`). Commit only when the user asks. If uncommitted changes you didn't create exist: don't reset, delete, or overwrite.
+Repo is not yet initialised (TASK-001 asks the user to confirm `git init` at the project root).
+
+---
+
+## 2. Architecture (summary; details in [docs/architecture.md](docs/architecture.md))
+
+### Backend
+```
+Request → Middleware → Form Request → Controller (thin) → Action/Service → Eloquent Model (Repository only if real value) → DB
+```
+Use: Form Requests, API Resources, Policies, Services, Actions, Jobs, Events, Notifications.
+- API base: `/api/v1/...` (e.g. `/api/v1/auth/login`, `/products`, `/orders`, `/inventory`). Don't break the contract Flutter uses; breaking change ⇒ new version or documented migration.
+- Response envelope (always):
+  - success: `{"success": true, "message": "Success", "data": {}}`
+  - error: `{"success": false, "message": "...", "errors": {}}`
+  - Correct HTTP codes (401, 403, 404, 422, 429, 500). Never leak SQL, stack traces, secrets, internals (also when `APP_DEBUG=true` for `/api/*` JSON).
+- AuthZ: `Role → Permission → Policy/Middleware → Controller`. Prefer permissions/policies over hard-coded role checks. Users act only on stores they belong to (`store_user`). Backend is the source of truth.
+- Roles: Super Admin, Owner, Manager, Cashier, Warehouse. Permissions e.g. `products.{view,create,update,delete}`, `orders.{view,create,cancel,refund}`, `inventory.{view,adjust}`, `reports.view`.
+- PHP 8.5 / Laravel 13 (see §0).
+
+### Inventory (business-critical)
+- Never just update quantity: every stock change writes an `inventory_transactions` row (purchase, sale, adjustment, transfer).
+- Critical ops in `DB::transaction`; use `lockForUpdate()` on inventory rows; prevent negative stock per business rule.
+- Dispatch non-critical jobs/events **after commit** (`DB::afterCommit` / `->afterCommit()`).
+
+### Checkout (critical transaction)
+```
+BEGIN → validate → load products → lock inventory rows → check stock → subtotal → discount → tax → total
+      → create order → order items → payment → decrease inventory → inventory transactions → COMMIT
+      → (after commit) dispatch events/jobs.   Any error ⇒ ROLLBACK. Never half-done state.
+```
+
+### Redis / Queue / WebSocket / Notifications
+- Redis: cache, queue, rate limiting, temp data. Every cache entry must document **key, TTL, invalidation** (register them in docs/architecture.md §Cache registry). No ad-hoc caching.
+- Queue: email, push, exports, heavy reports. Jobs need `tries`/`backoff`, `failed()` handling, idempotency where applicable. Never queue what must be synchronous.
+- Realtime: `Business Action → Domain Event → Broadcast → WebSocket → Flutter/Admin`. No business logic in the socket layer. Server choice pending (ADR-008).
+- Notifications: in-app, FCM, email — via queue.
+
+### Flutter
+```
+UI (Widget) → Riverpod → UseCase → Repository → DataSource → Dio → Laravel API
+```
+- Riverpod (`flutter_riverpod 2.6.x` — use classic `Notifier`/`AsyncNotifier`; check API of installed version before codegen choice), Dio, GoRouter, Flutter Secure Storage (tokens only there), Freezed/json_serializable where helpful.
+- Widgets never call Dio. Feature-first: `lib/{core,features/{auth,dashboard,pos,products,inventory,orders,customers,purchases,reports,profile},shared}`; each feature may have `data/ domain/ presentation/` — skip layers for trivial features.
+- Dart code must follow `analysis_options.yaml`; run `flutter analyze` and `dart format`.
+
+### Offline POS (advanced, TASK-029/030 only)
+Only after online POS is stable. Drift/SQLite local DB; `pending_sync → synced`; explicit conflict strategy required (ADR-006).
+
+### Security
+Validate uploads (MIME, extension, size, storage path). Rate-limit auth. Don't log secrets. `.env` never committed.
+
+### Testing (mandatory for critical logic)
+- Backend: Feature + Unit (PHPUnit 9 present). Inventory: purchase increases, sale decreases, cannot oversell, adjustment creates transaction, transfer correct. Orders: checkout creates order/items/payment, inventory decreased, failure rolls back. AuthZ: cashier can't do owner ops, user can't access other store.
+- Flutter: POS calculation, cart, quantity, discount, error handling, API state.
+- Test DB: must NOT be the dev `shopflow` DB (use a separate `shopflow_testing` schema or sqlite — decide in TASK-001; `RefreshDatabase` would wipe data otherwise). Note `phpunit.xml` currently does not set DB env.
+
+---
+
+## 3. Database (incremental — details in [docs/database.md](docs/database.md))
+
+MariaDB 10.11 (Homebrew, port 3307; see ADR-010). **No Docker MySQL.** Set `Schema::defaultStringLength` not needed (utf8mb4 + modern InnoDB). Tables are created per feature, never all at once; no duplicate tables; never edit used migrations.
+Planned domains (NOT created yet): Organization (companies, stores, users, roles, permissions, role_user, permission_role, store_user) · Product (categories, brands, products, product_variants, units) · Inventory (inventories, inventory_transactions, stock_adjustments, stock_transfers, stock_transfer_items) · Sales (customers, orders, order_items, payments) · Purchasing (suppliers, purchase_orders, purchase_order_items) · Promotion (coupons, promotions, promotion_products) · System (notifications, audit_logs, attachments).
+Existing tables (migrated on `shopflow`): `users`, `password_reset_tokens`, `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `personal_access_tokens`.
+
+---
+
+## 4. Current State (update on task completion)
+
+Status values: TODO / IN_PROGRESS / BLOCKED / DONE.
+
+Backend
+- Foundation (TASK-001): DONE — Laravel 13, `/api/v1/health`, JSON envelope + exception rendering, Pint, Larastan, 3 tests green
+- Authentication (TASK-002): DONE — login/logout/me with Sanctum Bearer tokens (30-day expiry), login throttle 5/min per email+IP, 12 tests green
+- Authorization: TODO
+- Products: TODO
+- Inventory: TODO
+- Orders: TODO
+- Purchases: TODO
+- Reports: TODO
+
+Flutter
+- Foundation (TASK-001): DONE — core/{config,network,router}, ProviderScope + GoRouter shell, Dio provider with envelope error mapping, 4 tests, analyze clean
+- Authentication (TASK-002): DONE — login page, secure-storage token, Dio auth interceptor (401 ⇒ session cleared), GoRouter auth redirect, session restore, logout; 13 tests green
+- Dashboard: TODO
+- Products: TODO
+- POS: TODO
+- Orders: TODO
+- Inventory: TODO
+
+Infrastructure
+- MariaDB: DONE for local dev — 10.11 on :3307 (`bin/services.sh`)
+- Redis: INSTALLED (:6380, predis); not wired — CACHE_STORE/QUEUE still `database` until TASK-023/024
+- Queue: TODO (database driver default)
+- WebSocket: TODO (Reverb, install in TASK-026)
+- FCM: TODO
+- CI/CD: TODO
+- Git: initialised, no commits
+
+Initialization (first session): DONE — environment inspected, CLAUDE.md + docs created. No business code written.
+
+---
+
+## 5. Backlog
+
+Format: `TASK-ID | Title | Priority | Status | Dependencies | Acceptance Criteria`. P0 critical · P1 high · P2 medium · P3 low.
+
+### Phase 1 — Foundation
+- **TASK-001 | Project Foundation | P0 | DONE (2026-10-06) | — |** AC (all met except noted):
+  1. User decisions on Open Decisions D1–D4 recorded as ADRs.
+  2. `git init` at root (if user agrees) + root `.gitignore` (backend/mobile ones exist), first commit.
+  3. `Schema::defaultStringLength(191)`; DB charset/collation verified; default 4 migrations run on `shopflow` (non-destructive `migrate`).
+  4. `/api/v1` route group; JSON envelope helper + `Handler` rendering for API (401/403/404/422/500, no leaks); `GET /api/v1/health`.
+  5. Base `ApiResponse` trait/helper, folders `app/{Actions,Services,Http/{Requests,Resources}}`, `app/Policies`.
+  6. Test DB isolated from dev DB; PHPUnit runs green with an envelope test.
+  7. PHP static analysis + formatter chosen (Larastan + Pint) and wired.
+  8. Flutter: replace counter app; `lib/` skeleton (core/features/shared), Dio client with base URL config + interceptor + envelope parsing, GoRouter shell, ProviderScope, `flutter analyze` + `flutter test` green.
+  9. `.env.example` updated; docs/environment.md setup steps verified.
+- **TASK-002 | Authentication | P0 | DONE (2026-10-06) | 001 |** AC met: `POST /api/v1/auth/login` (token+user, 401 on bad creds with identical response for unknown email, 422 validation, 429 throttle), `GET /api/v1/auth/me`, `POST /api/v1/auth/logout` (revokes current token); token expiry 43200 min (`SANCTUM_TOKEN_EXPIRATION`); Flutter login/logout/restore, token only in Flutter Secure Storage. Out of scope (later): refresh tokens, password reset, registration (users are created by admins/seeders), roles (TASK-003). API contract in docs/api.md.
+- **TASK-003 | Roles & Permissions | P0 | TODO | 002 |** companies/stores/roles/permissions tables, seeders for 5 roles, permission middleware/policies, store scoping, authZ tests.
+
+### Phase 2 — Product
+- TASK-004 Categories | P1 | TODO | 003
+- TASK-005 Brands | P1 | TODO | 003
+- TASK-006 Products | P0 | TODO | 004, 005
+- TASK-007 Product Variants | P1 | TODO | 006
+- TASK-008 Barcode | P2 | TODO | 006
+
+### Phase 3 — Inventory
+- TASK-009 Inventory | P0 | TODO | 006
+- TASK-010 Inventory Transactions | P0 | TODO | 009
+- TASK-011 Stock Adjustment | P1 | TODO | 010
+- TASK-012 Stock Transfer | P1 | TODO | 010
+
+### Phase 4 — Sales
+- TASK-013 Customers | P2 | TODO | 003
+- TASK-014 POS Cart (Flutter) | P0 | TODO | 006
+- TASK-015 Orders | P0 | TODO | 009
+- TASK-016 Payments | P0 | TODO | 015
+- TASK-017 Checkout Transaction | P0 | TODO | 010, 015, 016
+
+### Phase 5 — Purchasing
+- TASK-018 Suppliers | P2 | TODO | 003
+- TASK-019 Purchase Orders | P1 | TODO | 018, 006
+- TASK-020 Receive Purchase | P1 | TODO | 019, 010
+
+### Phase 6 — Dashboard
+- TASK-021 Dashboard | P2 | TODO | 017
+- TASK-022 Reports | P2 | TODO | 017
+
+### Phase 7 — Infrastructure
+- TASK-023 Redis Cache | P2 | TODO | 001 (needs Redis install)
+- TASK-024 Queue | P2 | TODO | 023
+- TASK-025 Notifications | P2 | TODO | 024
+- TASK-026 WebSocket | P2 | TODO | 024, ADR-008
+
+### Phase 8 — Advanced
+- TASK-027 Audit Log | P3 | TODO | 003
+- TASK-028 Export | P3 | TODO | 022, 024
+- TASK-029 Offline POS | P3 | TODO | 017 stable
+- TASK-030 Sync | P3 | TODO | 029
+
+### Phase 9 — Production
+- TASK-031 Testing | P1 | TODO | all features
+- TASK-032 Security Audit | P1 | TODO | 031
+- TASK-033 CI/CD (GitHub Actions) | P2 | TODO | 031
+- TASK-034 Production Deployment | P3 | TODO | 033
+- TASK-035 Portfolio Documentation | P2 | TODO | all
+
+Notes on TASK-001 deviations: PHP static analysis = Larastan level 5; formatter = Pint; test DB = MariaDB `shopflow_testing`; Flutter skeleton has no auth/token handling yet (TASK-002); first commit not made (user must ask).
+
+(Acceptance criteria for tasks other than 001 are written when the task starts, using the DoD in §1.)
+
+---
+
+## 6. Decisions resolved / open
+
+Resolved 2026-10-06 (user approved "go"): D1 upgrade → Laravel 13 / PHP 8.5 isolated to ShopFlow (ADR-010) · D2 own MariaDB 10.11 on :3307 (ADR-010) · D3 Reverb (ADR-008) · D5 git init done · D6 Redis via Homebrew :6380.
+Open: **D4 Admin panel** — Filament now installable (PHP 8.5); deferred, no data to manage yet. Decide after TASK-003.
+
+---
+
+## 7. Session Handoff
+
+- **Last completed:** TASK-002 Authentication (2026-10-06).
+- **Currently working on:** nothing.
+- **Next task:** TASK-003 Roles & Permissions (companies/stores/roles/permissions tables, seeders for 5 roles, permission middleware/policies, store scoping, authZ tests). Write its acceptance criteria into §5 first. Decide D4 (Filament) afterwards.
+- **Files changed (TASK-002):** backend `AuthController`, `LoginUser` action, `LoginRequest`, `UserResource`, `routes/api.php`, `AppServiceProvider` (login limiter), `config/sanctum.php`, `User` (HasApiTokens), seeder (dev account `admin@shopflow.test` / `password`, local only), `tests/Feature/Api/V1/Auth/AuthTest.php`; mobile `core/storage`, `core/network/dio_client.dart`, `features/auth/**`, `features/dashboard/presentation/home_page.dart`, router, tests. Earlier (TASK-001): whole `backend/` regenerated as Laravel 13 (+ `app/Support/ApiResponse.php`, `HealthController`, `routes/api.php`, `bootstrap/app.php`, `phpunit.xml`, `phpstan.neon`, `tests/Feature/Api/V1/HealthTest.php`); `mobile/lib/**` skeleton + tests; `bin/*`; root `.gitignore`; docs.
+- **Known issues:** port 8000 is used by the user's other project (baophapluat) — ShopFlow uses 8010 (AppConfig default updated); services don't auto-start after reboot (`bin/services.sh start`); `backend-laravel8-old/` still present (git-ignored) — ask user before deleting; Laravel default `web` welcome route still exists; `APP_DEBUG=true` locally (API errors still sanitized); no commits yet; docs/environment.md & architecture.md partly updated — re-check them if inconsistent with §0 (§0 wins).
+- **Tests:** backend 12 passed; phpstan 0 errors; pint pass; flutter analyze clean; flutter test 13 passed. Manual curl against `artisan serve` on :8010: login ok / bad password 401.
+- **Important decisions:** ADR-010 (isolated toolchain), ADR-003/007 superseded.
+
+---
+
+## 8. Architecture Decisions
+
+Format: ID — Decision — Reason — Alternatives — Date. Never reverse without adding a new ADR.
+
+- **ADR-001 — Laravel REST API, layered (Form Request → thin Controller → Action/Service → Eloquent), `/api/v1`, Sanctum tokens.** Reason: simple, testable, matches spec. Alternatives: fat controllers; Repository everywhere (rejected: needless abstraction). Date 2026-10-06. *Note:* actual installed Laravel is 8.83 (see D1).
+- **ADR-002 — Flutter: Riverpod + Dio + GoRouter + Secure Storage, feature-first, UI→Riverpod→UseCase→Repository→DataSource→Dio.** Reason: testability, spec. Alternatives: Bloc, Provider, GetX. Date 2026-10-06.
+- **ADR-003 — (SUPERSEDED by ADR-010 for engine/location) MariaDB/MySQL for local dev; no Docker MySQL.** Still true: no Docker MySQL. Date 2026-10-06.
+- **ADR-004 — Redis for cache, queue, rate limiting.** Reason: standard Laravel stack. Alternatives: DB queue/file cache (interim only). Not installed yet. Date 2026-10-06.
+- **ADR-005 — Realtime via Domain Event → Broadcast → WebSocket; no business logic in socket layer.** Reason: separation. Alternatives: polling. Date 2026-10-06. Server product: ADR-008/D3.
+- **ADR-006 — Offline POS is deferred until online POS is stable; Drift/SQLite, pending_sync→synced, explicit conflict strategy.** Reason: complexity. Alternatives: build offline-first from start. Date 2026-10-06.
+- **ADR-007 — (updated) Version-compat rule: all Laravel/PHP-specific code must match the *installed* versions (currently Laravel 8.83 / PHP 7.4).** Reason: spec CRITICAL RULE; `install:api`, Reverb, Filament 3 unavailable. Alternatives: assume latest Laravel. Date 2026-10-06. Status: ACTIVE — installed versions are now Laravel 13 / PHP 8.5 (ADR-010).
+- **ADR-008 — Realtime server: Laravel Reverb** (now compatible with Laravel 13). Installed in TASK-026. Date 2026-10-06.
+- **ADR-009 — Test DB must be isolated from dev DB `shopflow`.** Reason: `RefreshDatabase` would wipe dev data. Alternatives: share DB (rejected). Date 2026-10-06.
+
+---
+
+- **ADR-010 — Project-isolated toolchain: Laravel 13 + PHP 8.5 (`bin/php`), MariaDB 10.11 on :3307 and Redis on :6380 managed by `bin/services.sh`, data in `~/.shopflow`.** Reason: XAMPP MariaDB 10.1 / PHP 7.4 too old for modern Laravel, and user's other project must keep using them. Alternatives: upgrade XAMPP globally (rejected: breaks other project); Docker MySQL (forbidden). Date 2026-10-06.
+
+---
+
+## 9. Portfolio Quality Gate (before release)
+
+Architecture: [ ] documented [ ] ERD [ ] API docs
+Backend: [ ] Auth [ ] AuthZ [ ] Validation [ ] Transactions [ ] Cache [ ] Queue [ ] WebSocket
+Flutter: [ ] Riverpod [ ] API layer [ ] Error handling [ ] Loading state [ ] Empty state [ ] Offline (if implemented)
+Testing: [ ] Backend [ ] Flutter [ ] Critical flows
+DevOps: [ ] Env config [ ] Docker where appropriate (Redis/others, never MySQL) [ ] CI/CD [ ] Logging [ ] Backup strategy
+Docs: [ ] README [ ] Setup guide [ ] Architecture [ ] ERD [ ] API docs [ ] Demo instructions
