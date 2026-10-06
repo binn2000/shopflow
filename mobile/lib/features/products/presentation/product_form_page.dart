@@ -11,6 +11,7 @@ import '../domain/catalog.dart';
 import '../domain/product.dart';
 import 'brands_controller.dart';
 import 'categories_controller.dart';
+import 'product_variants_section.dart';
 import 'products_controller.dart';
 import 'units_controller.dart';
 
@@ -217,7 +218,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
               enabled: canSave,
               maxLength: 64,
               decoration: InputDecoration(
-                labelText: 'SKU',
+                labelText: 'SKU (default variant)',
                 errorText: _apiError('sku'),
               ),
               validator: (v) =>
@@ -230,7 +231,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
               keyboardType: TextInputType.number,
               inputFormatters: digitsOnly,
               decoration: InputDecoration(
-                labelText: 'Price (VND)',
+                labelText: 'Price (VND, default variant)',
                 errorText: _apiError('price'),
               ),
               validator: (v) =>
@@ -299,6 +300,11 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                   _error!,
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
+              ),
+            if (_isEdit)
+              ProductVariantsSection(
+                productId: _p!.id,
+                canEdit: user?.can('products.update') ?? false,
               ),
           ],
         ),

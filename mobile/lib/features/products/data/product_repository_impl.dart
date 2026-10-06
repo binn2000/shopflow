@@ -1,6 +1,7 @@
 import '../../../core/network/paginated.dart';
 import '../domain/product.dart';
 import '../domain/product_repository.dart';
+import '../domain/product_variant.dart';
 import 'product_remote_data_source.dart';
 
 class ProductRepositoryImpl implements ProductRepository {
@@ -32,4 +33,25 @@ class ProductRepositoryImpl implements ProductRepository {
 
   @override
   Future<void> delete(int id) => _remote.delete(id);
+
+  @override
+  Future<ProductVariant> createVariant(
+    int productId,
+    VariantInput input,
+  ) async => ProductVariant.fromJson(
+    await _remote.createVariant(productId, input.toJson()),
+  );
+
+  @override
+  Future<ProductVariant> updateVariant(
+    int productId,
+    int variantId,
+    VariantInput input,
+  ) async => ProductVariant.fromJson(
+    await _remote.updateVariant(productId, variantId, input.toJson()),
+  );
+
+  @override
+  Future<void> deleteVariant(int productId, int variantId) =>
+      _remote.deleteVariant(productId, variantId);
 }

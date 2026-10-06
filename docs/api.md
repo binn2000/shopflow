@@ -30,13 +30,19 @@ Envelope — success: `{"success":true,"message":"...","data":{}}` · error: `{"
 | GET | /products | `products.view` | query `q` (name or SKU contains), `category_id`, `brand_id`, `is_active`, `sort` (`name`,`-name`,`price`,`-price`,`created_at`,`-created_at`; default `name`), `page`, `per_page` (1–100) |
 | POST | /products | `products.create` | body: `name` (req, ≤200), `sku` (req, ≤64, `[A-Za-z0-9._-]`, unique per company incl. deleted products), `price` (req, integer VND 0–1e12), `cost_price` (integer VND, nullable), `category_id`/`brand_id`/`unit_id` (nullable, must belong to the company), `description` (≤5000), `track_inventory` (default true), `is_active` (default true). 201 |
 | GET | /products/{id} | `products.view` | |
-| PATCH | /products/{id} | `products.update` | any create field; `null` clears a lookup |
-| DELETE | /products/{id} | `products.delete` | **soft delete**; SKU stays reserved |
+| PATCH | /products/{id} | `products.update` | any create field; `null` clears a lookup. `sku`/`price`/`cost_price` update the **default variant** |
+| DELETE | /products/{id} | `products.delete` | **soft delete**; variant SKUs stay reserved |
+| GET | /products/{id}/variants | `products.view` | all non-deleted variants, default first |
+| POST | /products/{id}/variants | `products.update` | body `name` (req, ≤120), `sku` (req, unique per company across all variants incl. deleted), `price` (req, int VND), `cost_price`, `is_default` (true → becomes the only default), `is_active`, `sort_order`. 201 |
+| GET | /products/{id}/variants/{variantId} | `products.view` | variant must belong to the product (else 404) |
+| PATCH | /products/{id}/variants/{variantId} | `products.update` | any create field. `is_default:false` on the default → 422; deactivating the default → 422 |
+| DELETE | /products/{id}/variants/{variantId} | `products.update` | soft delete; default variant → **409** |
 
 Deleting a category/brand/unit that is referenced by any product (including soft-deleted) → **409** `"This {category|brand|unit} is used by products and cannot be deleted."`.
 
 Store resource: `{id,company_id,name,code,address,phone,is_active}`.
-Product resource: `{id,name,sku,description,price,cost_price,track_inventory,is_active,category:{id,name}|null,brand:{id,name}|null,unit:{id,name}|null,created_at,updated_at}`.
+Product resource: `{id,name,sku,description,price,cost_price,track_inventory,is_active,category|null,brand|null,unit|null,default_variant_id,variants_count (list),variants[] (detail/create/update),created_at,updated_at}` — `sku`/`price`/`cost_price` = default variant (backward-compatible shortcut, ADR-014). `q` searches product name and **any variant SKU**; `sort=price` uses the default variant price.
+Variant resource: `{id,product_id,name,sku,price,cost_price,is_default,is_active,sort_order}`.
 
 ## Money
 All amounts are **integer VND** in JSON (no decimals, no strings). Decimal values are rejected with 422 (ADR-013).

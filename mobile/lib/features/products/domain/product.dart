@@ -1,3 +1,5 @@
+import 'product_variant.dart';
+
 /// {id, name} reference to a category / brand / unit.
 class LookupRef {
   const LookupRef({required this.id, required this.name});
@@ -9,7 +11,9 @@ class LookupRef {
       : null;
 }
 
-/// Money fields are integer VND (ADR-013).
+/// Money fields are integer VND (ADR-013). [sku]/[price]/[costPrice] are the
+/// default variant's values (API shortcut, ADR-014); [variants] is only filled
+/// by the detail endpoint.
 class Product {
   const Product({
     required this.id,
@@ -23,6 +27,9 @@ class Product {
     this.category,
     this.brand,
     this.unit,
+    this.defaultVariantId,
+    this.variantsCount = 1,
+    this.variants = const [],
   });
 
   final int id;
@@ -36,6 +43,9 @@ class Product {
   final LookupRef? category;
   final LookupRef? brand;
   final LookupRef? unit;
+  final int? defaultVariantId;
+  final int variantsCount;
+  final List<ProductVariant> variants;
 
   factory Product.fromJson(Map<String, dynamic> json) => Product(
     id: json['id'] as int,
@@ -49,6 +59,14 @@ class Product {
     category: LookupRef.fromJson(json['category']),
     brand: LookupRef.fromJson(json['brand']),
     unit: LookupRef.fromJson(json['unit']),
+    defaultVariantId: json['default_variant_id'] as int?,
+    variantsCount:
+        json['variants_count'] as int? ??
+        (json['variants'] as List<dynamic>?)?.length ??
+        1,
+    variants: (json['variants'] as List<dynamic>? ?? const [])
+        .map((v) => ProductVariant.fromJson(v as Map<String, dynamic>))
+        .toList(),
   );
 }
 

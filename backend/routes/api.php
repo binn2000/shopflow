@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\BrandController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\ProductController;
+use App\Http\Controllers\Api\V1\ProductVariantController;
 use App\Http\Controllers\Api\V1\StoreController;
 use App\Http\Controllers\Api\V1\UnitController;
 use Illuminate\Support\Facades\Route;
@@ -24,6 +25,7 @@ Route::prefix('v1')->group(function () {
         Route::apiResource('brands', BrandController::class);
         Route::apiResource('units', UnitController::class);
         Route::apiResource('products', ProductController::class);
+        Route::apiResource('products.variants', ProductVariantController::class)->scoped();
 
         Route::get('stores', [StoreController::class, 'index']);
 

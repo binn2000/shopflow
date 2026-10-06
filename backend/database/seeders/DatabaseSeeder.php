@@ -2,10 +2,12 @@
 
 namespace Database\Seeders;
 
+use App\Actions\Products\CreateProduct;
+use App\Actions\Products\ManageVariants;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Company;
-use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\Role;
 use App\Models\Store;
 use App\Models\Unit;
@@ -69,26 +71,34 @@ class DatabaseSeeder extends Seeder
         }
 
         $id = fn (string $model, string $name) => $model::where('company_id', $company->id)->where('name', $name)->value('id');
-        // [sku, name, price VND, cost VND, category, brand, unit]
+        // [sku, name, price VND, cost VND, category, brand, unit] — sku/price go to the default variant.
         $products = [
-            ['COKE-330', 'Coca-Cola 330ml', 12000, 9000, 'Beverages', 'Coca-Cola', 'Can'],
+            ['COKE-330', 'Coca-Cola', 12000, 9000, 'Beverages', 'Coca-Cola', 'Can'],
             ['MILK-180', 'Vinamilk Fresh Milk 180ml', 8000, 6200, 'Dairy', 'Vinamilk', 'Box'],
             ['CHOCOPIE-12', 'Orion Choco Pie 12pcs', 55000, 43000, 'Snacks', 'Orion', 'Box'],
             ['OMO-800', 'OMO Detergent 800g', 45000, 36000, 'Household', 'Unilever', 'Pack'],
             ['BAG', 'Plastic bag', 0, null, null, null, 'Piece'],
         ];
         foreach ($products as [$sku, $name, $price, $cost, $category, $brand, $unit]) {
-            Product::withTrashed()->firstOrNew(['company_id' => $company->id, 'sku' => $sku])
-                ->forceFill([
-                    'company_id' => $company->id,
-                    'name' => $name,
-                    'price' => $price,
-                    'cost_price' => $cost,
-                    'category_id' => $category ? $id(Category::class, $category) : null,
-                    'brand_id' => $brand ? $id(Brand::class, $brand) : null,
-                    'unit_id' => $id(Unit::class, $unit),
-                ])
-                ->save();
+            if (ProductVariant::withTrashed()->where('company_id', $company->id)->where('sku', $sku)->exists()) {
+                continue;
+            }
+            app(CreateProduct::class)->execute($company->id, [
+                'name' => $name,
+                'sku' => $sku,
+                'price' => $price,
+                'cost_price' => $cost,
+                'category_id' => $category ? $id(Category::class, $category) : null,
+                'brand_id' => $brand ? $id(Brand::class, $brand) : null,
+                'unit_id' => $id(Unit::class, $unit),
+            ]);
+        }
+
+        // A multi-variant demo product.
+        $coke = ProductVariant::where('company_id', $company->id)->where('sku', 'COKE-330')->first()?->product;
+        if ($coke && ! ProductVariant::withTrashed()->where('company_id', $company->id)->where('sku', 'COKE-1500')->exists()) {
+            $coke->defaultVariant?->update(['name' => 'Can 330ml']);
+            app(ManageVariants::class)->create($coke, ['name' => 'Bottle 1.5L', 'sku' => 'COKE-1500', 'price' => 22000, 'cost_price' => 17000]);
         }
     }
 }

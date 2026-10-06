@@ -6,14 +6,16 @@ use App\Support\Money;
 use Illuminate\Validation\Rule;
 
 /**
- * Shared validation for product create/update. Lookups must belong to the same company.
+ * Shared validation for products and variants. Lookups must belong to the same company.
+ * SKUs are unique per company across all variants, including soft-deleted ones (ADR-014).
  */
 trait ProductRules
 {
     /**
+     * @param  int|null  $ignoreVariantId  default variant being updated (its own SKU is allowed)
      * @return array<string, array<int, mixed>>
      */
-    protected function productRules(int $companyId, ?int $ignoreId, bool $partial): array
+    protected function productRules(int $companyId, ?int $ignoreVariantId, bool $partial): array
     {
         $req = $partial ? ['sometimes', 'required'] : ['required'];
         $opt = $partial ? ['sometimes', 'nullable'] : ['nullable'];
@@ -21,18 +23,34 @@ trait ProductRules
 
         return [
             'name' => [...$req, 'string', 'max:200'],
-            'sku' => [
-                ...$req, 'string', 'max:64', 'regex:/^[A-Za-z0-9._\-]+$/',
-                Rule::unique('products', 'sku')->where('company_id', $companyId)->ignore($ignoreId),
-            ],
             'description' => [...$opt, 'string', 'max:5000'],
-            'price' => [...$req, 'integer', 'min:0', 'max:'.Money::MAX],
-            'cost_price' => [...$opt, 'integer', 'min:0', 'max:'.Money::MAX],
             'category_id' => [...$opt, 'integer', $lookup('categories')],
             'brand_id' => [...$opt, 'integer', $lookup('brands')],
             'unit_id' => [...$opt, 'integer', $lookup('units')],
             'track_inventory' => ['sometimes', 'boolean'],
             'is_active' => ['sometimes', 'boolean'],
+            // Default-variant shortcut fields.
+            ...$this->sellableRules($companyId, $ignoreVariantId, $partial),
+        ];
+    }
+
+    /**
+     * sku / price / cost_price — shared by the product shortcut and the variant endpoints.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    protected function sellableRules(int $companyId, ?int $ignoreVariantId, bool $partial): array
+    {
+        $req = $partial ? ['sometimes', 'required'] : ['required'];
+        $opt = $partial ? ['sometimes', 'nullable'] : ['nullable'];
+
+        return [
+            'sku' => [
+                ...$req, 'string', 'max:64', 'regex:/^[A-Za-z0-9._\-]+$/',
+                Rule::unique('product_variants', 'sku')->where('company_id', $companyId)->ignore($ignoreVariantId),
+            ],
+            'price' => [...$req, 'integer', 'min:0', 'max:'.Money::MAX],
+            'cost_price' => [...$opt, 'integer', 'min:0', 'max:'.Money::MAX],
         ];
     }
 

@@ -12,6 +12,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class ProductsTable
 {
@@ -20,9 +21,16 @@ class ProductsTable
         return $table
             ->columns([
                 TextColumn::make('name')->searchable()->sortable(),
-                TextColumn::make('sku')->label('SKU')->searchable()->sortable(),
-                TextColumn::make('price')->sortable()->alignEnd()->formatStateUsing(fn (?int $state) => Money::format($state)),
-                TextColumn::make('cost_price')->label('Cost')->alignEnd()->formatStateUsing(fn (?int $state) => Money::format($state))->toggleable(),
+                TextColumn::make('defaultVariant.sku')->label('SKU')
+                    ->searchable(query: fn (Builder $query, string $search) => $query->whereHas(
+                        'variants',
+                        fn (Builder $v) => $v->where('sku', 'like', '%'.addcslashes($search, '%_\\').'%'),
+                    )),
+                TextColumn::make('defaultVariant.price')->label('Price')->alignEnd()
+                    ->sortable(query: fn (Builder $query, string $direction) => $query->scopes(['orderByDefaultPrice' => [$direction]]))
+                    ->formatStateUsing(fn (?int $state) => Money::format($state)),
+                TextColumn::make('defaultVariant.cost_price')->label('Cost')->alignEnd()->formatStateUsing(fn (?int $state) => Money::format($state))->toggleable(),
+                TextColumn::make('variants_count')->counts('variants')->label('Variants')->toggleable(),
                 TextColumn::make('category.name')->label('Category')->sortable()->toggleable(),
                 TextColumn::make('brand.name')->label('Brand')->toggleable(),
                 TextColumn::make('unit.name')->label('Unit')->toggleable(isToggledHiddenByDefault: true),

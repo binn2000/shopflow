@@ -4,16 +4,17 @@ namespace App\Filament\Resources\Products\Schemas;
 
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\Product;
 use App\Models\Unit;
 use App\Support\Money;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Validation\Rule;
 
 /**
  * Mirrors the API rules in App\Http\Requests\Products\ProductRules (same limits, tenant-scoped uniqueness/lookups).
@@ -38,15 +39,18 @@ class ProductForm
         return $schema->components([
             Section::make('Product')->columns(2)->schema([
                 TextInput::make('name')->required()->maxLength(200),
+                // Default variant fields (ADR-014): stored on product_variants via Create/UpdateProduct.
                 TextInput::make('sku')
-                    ->label('SKU')
+                    ->label('SKU (default variant)')
                     ->required()
                     ->maxLength(64)
                     ->regex('/^[A-Za-z0-9._\-]+$/')
-                    // Soft-deleted products keep their SKU reserved (same as API + DB unique index).
-                    ->scopedUnique(modifyQueryUsing: fn (Builder $query) => $query->withoutGlobalScope(SoftDeletingScope::class)),
-                $money('price')->required(),
-                $money('cost_price')->label('Cost price'),
+                    // Explicit company filter (variants have no tenant scope); includes soft-deleted SKUs.
+                    ->rule(fn (?Product $record) => Rule::unique('product_variants', 'sku')
+                        ->where('company_id', Filament::getTenant()?->getKey())
+                        ->ignore($record?->defaultVariant?->id)),
+                $money('price')->label('Price (default variant)')->required(),
+                $money('cost_price')->label('Cost price (default variant)'),
                 $lookup('category', Category::class),
                 $lookup('brand', Brand::class),
                 $lookup('unit', Unit::class),

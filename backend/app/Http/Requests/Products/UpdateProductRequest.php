@@ -27,6 +27,6 @@ class UpdateProductRequest extends FormRequest
         /** @var Product $product */
         $product = $this->route('product');
 
-        return $this->productRules($product->company_id, $product->id, partial: true);
+        return $this->productRules($product->company_id, $product->defaultVariant?->id, partial: true);
     }
 }

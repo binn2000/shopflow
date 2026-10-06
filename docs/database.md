@@ -6,11 +6,13 @@ Engine: MariaDB 10.11 via Homebrew on :3307 (ADR-010). DB `shopflow`; tests use 
 - Build incrementally per feature; one migration per change; never edit a migration that has run/been committed.
 - No duplicate tables. Foreign keys + indexes on lookup columns; `store_id` on all store-scoped tables.
 - Money columns: unsigned BIGINT, integer VND (ADR-013). Never float/decimal.
+- Inventory and order lines reference `product_variant_id` (ADR-014), never product_id alone.
 - Inventory changes always paired with an `inventory_transactions` row.
 
 ## Existing
 Framework: users, password_reset_tokens, sessions, cache, cache_locks, jobs, job_batches, failed_jobs, personal_access_tokens.
-TASK-006: units (company-scoped, unique name); products (company_id, nullable category_id/brand_id/unit_id FKs **restrictOnDelete**, name, sku unique per company incl. soft-deleted, description, price/cost_price **unsigned BIGINT VND**, track_inventory, is_active, soft deletes; index company_id+is_active+name).
+TASK-007: product_variants (company_id denormalised, product_id FK restrict, name, sku **unique company_id+sku incl. soft-deleted**, price/cost_price BIGINT VND, is_default, is_active, sort_order, soft deletes). Migration `move_product_pricing_to_variants` copied products.sku/price/cost_price into a "Default" variant per product and dropped those columns (rollback restores them from the default variant; extra variants are lost on rollback).
+TASK-006: units (company-scoped, unique name); products (company_id, nullable category_id/brand_id/unit_id FKs **restrictOnDelete**, name, description, track_inventory, is_active, soft deletes; index company_id+is_active+name; sku/price moved to variants in TASK-007).
 TASK-005: brands (company_id FK, unique company_id+name, index company_id+is_active).
 TASK-004: categories (company_id FK, unique company_id+name, index company_id+is_active+sort_order).
 TASK-003: companies, stores (unique company_id+code), users.company_id (nullable FK, null = Super Admin), roles, permissions, permission_role, role_user, store_user.
@@ -18,7 +20,7 @@ TASK-003: companies, stores (unique company_id+code), users.company_id (nullable
 ## Planned (NOT created)
 | Domain | Tables | Task |
 |---|---|---|
-| Product | product_variants (+ barcode) | 007–008 |
+| Product | barcodes (on variants) | 008 |
 | Inventory | inventories, inventory_transactions, stock_adjustments, stock_transfers, stock_transfer_items | 009–012 |
 | Sales | customers, orders, order_items, payments | 013–017 |
 | Purchasing | suppliers, purchase_orders, purchase_order_items | 018–020 |
@@ -36,6 +38,7 @@ erDiagram
     categories |o--o{ products : classifies
     brands |o--o{ products : makes
     units |o--o{ products : measures
+    products ||--|{ product_variants : "sells as (1 default)"
     companies ||--o{ users : employs
     users }o--o{ roles : role_user
     roles }o--o{ permissions : permission_role

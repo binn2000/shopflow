@@ -6,6 +6,7 @@ import '../data/product_remote_data_source.dart';
 import '../data/product_repository_impl.dart';
 import '../domain/product.dart';
 import '../domain/product_repository.dart';
+import '../domain/product_variant.dart';
 
 final productRepositoryProvider = Provider<ProductRepository>(
   (ref) =>
@@ -95,3 +96,34 @@ class ProductsController extends AsyncNotifier<ProductListState> {
 final productProvider = FutureProvider.autoDispose.family<Product, int>(
   (ref, id) => ref.watch(productRepositoryProvider).get(id),
 );
+
+/// Variant mutations for one product. After each change the product detail
+/// and the list are refreshed (default variant may change the list price).
+final productVariantsControllerProvider = Provider.autoDispose
+    .family<ProductVariantsController, int>(
+      (ref, productId) => ProductVariantsController(ref, productId),
+    );
+
+class ProductVariantsController {
+  ProductVariantsController(this._ref, this.productId);
+  final Ref _ref;
+  final int productId;
+
+  ProductRepository get _repo => _ref.read(productRepositoryProvider);
+
+  /// Throws ApiException (validation / 409) for the dialog to display.
+  Future<void> create(VariantInput input) =>
+      _after(_repo.createVariant(productId, input));
+
+  Future<void> update(int variantId, VariantInput input) =>
+      _after(_repo.updateVariant(productId, variantId, input));
+
+  Future<void> delete(int variantId) =>
+      _after(_repo.deleteVariant(productId, variantId));
+
+  Future<void> _after(Future<Object?> op) async {
+    await op;
+    _ref.invalidate(productProvider(productId));
+    await _ref.read(productsControllerProvider.notifier).refresh();
+  }
+}

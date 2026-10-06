@@ -9,15 +9,15 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * Money columns (price, cost_price) are integer VND (ADR-013).
+ * Product = shared catalog data. SKU / price live on variants (ADR-014);
+ * every product has exactly one default variant (simple products have only that one).
  */
-#[Fillable([
-    'category_id', 'brand_id', 'unit_id', 'name', 'sku', 'description',
-    'price', 'cost_price', 'track_inventory', 'is_active',
-])]
+#[Fillable(['category_id', 'brand_id', 'unit_id', 'name', 'description', 'track_inventory', 'is_active'])]
 class Product extends Model
 {
     use BelongsToCompanyCatalog;
@@ -25,14 +25,18 @@ class Product extends Model
     /** @use HasFactory<ProductFactory> */
     use HasFactory, SoftDeletes;
 
+    /** Product-level attributes accepted from input (variant shortcut fields excluded). */
+    public const PRODUCT_FIELDS = ['category_id', 'brand_id', 'unit_id', 'name', 'description', 'track_inventory', 'is_active'];
+
+    /** Shortcut fields on the product API that read/write the default variant. */
+    public const DEFAULT_VARIANT_FIELDS = ['sku', 'price', 'cost_price'];
+
     /**
      * @return array<string, string>
      */
     protected function casts(): array
     {
         return [
-            'price' => 'integer',
-            'cost_price' => 'integer',
             'track_inventory' => 'boolean',
             'is_active' => 'boolean',
         ];
@@ -56,8 +60,20 @@ class Product extends Model
         return $this->belongsTo(Unit::class);
     }
 
+    /** @return HasMany<ProductVariant, $this> */
+    public function variants(): HasMany
+    {
+        return $this->hasMany(ProductVariant::class)->orderByDesc('is_default')->orderBy('sort_order')->orderBy('id');
+    }
+
+    /** @return HasOne<ProductVariant, $this> */
+    public function defaultVariant(): HasOne
+    {
+        return $this->hasOne(ProductVariant::class)->where('is_default', true);
+    }
+
     /**
-     * Name or SKU contains the term (literal % and _).
+     * Name or any variant SKU contains the term (literal % and _).
      *
      * @param  Builder<Product>  $query
      */
@@ -68,6 +84,25 @@ class Product extends Model
             return;
         }
         $like = '%'.addcslashes($term, '%_\\').'%';
-        $query->where(fn (Builder $q) => $q->where('name', 'like', $like)->orWhere('sku', 'like', $like));
+        $query->where(fn (Builder $q) => $q
+            ->where('products.name', 'like', $like)
+            ->orWhereHas('variants', fn (Builder $v) => $v->where('sku', 'like', $like)));
+    }
+
+    /**
+     * Order by the default variant's price.
+     *
+     * @param  Builder<Product>  $query
+     */
+    public function scopeOrderByDefaultPrice(Builder $query, string $direction = 'asc'): void
+    {
+        $query->orderBy(
+            ProductVariant::query()
+                ->select('price')
+                ->whereColumn('product_variants.product_id', 'products.id')
+                ->where('is_default', true)
+                ->limit(1),
+            $direction,
+        );
     }
 }

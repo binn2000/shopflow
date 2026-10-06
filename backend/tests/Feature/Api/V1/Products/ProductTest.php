@@ -72,7 +72,7 @@ class ProductTest extends TestCase
             ->assertJsonPath('data.brand.name', 'Coca-Cola')
             ->assertJsonPath('data.unit.name', 'Can');
 
-        $this->assertDatabaseHas('products', ['sku' => 'COKE-330', 'price' => 12000, 'company_id' => $this->company->id]);
+        $this->assertDatabaseHas('product_variants', ['sku' => 'COKE-330', 'price' => 12000, 'company_id' => $this->company->id, 'is_default' => true]);
     }
 
     public function test_lookups_are_optional(): void
@@ -182,7 +182,8 @@ class ProductTest extends TestCase
             $this->patchJson("/api/v1/products/{$product->id}", ['price' => 1])->assertForbidden();
             $this->deleteJson("/api/v1/products/{$product->id}")->assertForbidden();
         }
-        $this->assertDatabaseHas('products', ['id' => $product->id, 'price' => 5000, 'deleted_at' => null]);
+        $this->assertDatabaseHas('products', ['id' => $product->id, 'deleted_at' => null]);
+        $this->assertDatabaseHas('product_variants', ['product_id' => $product->id, 'price' => 5000]);
     }
 
     public function test_other_company_product_is_not_found(): void
@@ -193,7 +194,8 @@ class ProductTest extends TestCase
         $this->getJson("/api/v1/products/{$foreign->id}")->assertNotFound();
         $this->patchJson("/api/v1/products/{$foreign->id}", ['price' => 1])->assertNotFound();
         $this->deleteJson("/api/v1/products/{$foreign->id}")->assertNotFound();
-        $this->assertDatabaseHas('products', ['id' => $foreign->id, 'price' => 1000, 'deleted_at' => null]);
+        $this->assertDatabaseHas('products', ['id' => $foreign->id, 'deleted_at' => null]);
+        $this->assertDatabaseHas('product_variants', ['product_id' => $foreign->id, 'price' => 1000]);
     }
 
     public function test_company_id_cannot_be_injected(): void
@@ -202,7 +204,7 @@ class ProductTest extends TestCase
         $this->actingAsRole(P::OWNER);
 
         $this->postJson('/api/v1/products', $this->payload(['company_id' => $other->id]))->assertCreated();
-        $this->assertDatabaseHas('products', ['sku' => 'COKE-330', 'company_id' => $this->company->id]);
+        $this->assertDatabaseHas('product_variants', ['sku' => 'COKE-330', 'company_id' => $this->company->id]);
     }
 
     public function test_super_admin_uses_company_header(): void

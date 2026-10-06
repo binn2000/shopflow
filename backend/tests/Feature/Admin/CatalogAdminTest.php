@@ -40,8 +40,11 @@ class CatalogAdminTest extends AdminTestCase
             ->call('create')
             ->assertHasNoFormErrors();
 
-        $this->assertDatabaseHas('products', [
-            'sku' => 'COKE-1', 'price' => 12000, 'company_id' => $this->company->id, 'category_id' => $category->id,
+        $product = Product::where('name', 'Coke')->firstOrFail();
+        $this->assertSame($this->company->id, $product->company_id);
+        $this->assertSame($category->id, $product->category_id);
+        $this->assertDatabaseHas('product_variants', [
+            'product_id' => $product->id, 'sku' => 'COKE-1', 'price' => 12000, 'is_default' => true, 'company_id' => $this->company->id,
         ]);
     }
 
@@ -62,7 +65,7 @@ class CatalogAdminTest extends AdminTestCase
         $form(['price' => -1])->assertHasFormErrors(['price']);
         $form(['price' => 10.5])->assertHasFormErrors(['price']);
         $form(['category_id' => $foreignCategory->id])->assertHasFormErrors(['category_id']);
-        $this->assertDatabaseMissing('products', ['sku' => 'NEW-1']);
+        $this->assertDatabaseMissing('product_variants', ['sku' => 'NEW-1']);
     }
 
     public function test_sku_of_another_company_is_allowed(): void

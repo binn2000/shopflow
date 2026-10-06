@@ -10,6 +10,7 @@ import 'package:mobile/features/products/domain/brand.dart';
 import 'package:mobile/features/products/domain/category.dart';
 import 'package:mobile/features/products/domain/product.dart';
 import 'package:mobile/features/products/domain/product_repository.dart';
+import 'package:mobile/features/products/domain/product_variant.dart';
 import 'package:mobile/features/products/domain/unit.dart';
 import 'package:mobile/features/products/presentation/brands_controller.dart';
 import 'package:mobile/features/products/presentation/categories_controller.dart';
@@ -55,8 +56,113 @@ class FakeProductRepository implements ProductRepository {
     );
   }
 
+  /// productId -> variants (detail endpoint).
+  final Map<int, List<ProductVariant>> variants = {};
+  int _nextVariantId = 500;
+
+  List<ProductVariant> _variantsOf(Product p) =>
+      variants[p.id] ??
+      [
+        ProductVariant(
+          id: p.id * 10,
+          name: 'Default',
+          sku: p.sku,
+          price: p.price,
+          isDefault: true,
+        ),
+      ];
+
+  Product _withVariants(Product p) {
+    final vs = _variantsOf(p);
+    final d = vs.firstWhere((v) => v.isDefault);
+    return Product(
+      id: p.id,
+      name: p.name,
+      sku: d.sku,
+      price: d.price,
+      costPrice: p.costPrice,
+      category: p.category,
+      variantsCount: vs.length,
+      variants: vs,
+    );
+  }
+
   @override
-  Future<Product> get(int id) async => items.firstWhere((p) => p.id == id);
+  Future<Product> get(int id) async =>
+      _withVariants(items.firstWhere((p) => p.id == id));
+
+  @override
+  Future<ProductVariant> createVariant(
+    int productId,
+    VariantInput input,
+  ) async {
+    final p = items.firstWhere((x) => x.id == productId);
+    final vs = _variantsOf(p);
+    if (vs.any((v) => v.sku == input.sku)) {
+      throw const ApiException(
+        message: 'The given data was invalid.',
+        statusCode: 422,
+        errors: {
+          'sku': ['The sku has already been taken.'],
+        },
+      );
+    }
+    final v = ProductVariant(
+      id: _nextVariantId++,
+      name: input.name!,
+      sku: input.sku!,
+      price: input.price!,
+    );
+    variants[productId] = [...vs, v];
+    return v;
+  }
+
+  @override
+  Future<ProductVariant> updateVariant(
+    int productId,
+    int variantId,
+    VariantInput input,
+  ) async {
+    final p = items.firstWhere((x) => x.id == productId);
+    final vs = _variantsOf(p);
+    final makeDefault = input.isDefault == true;
+    final updated = [
+      for (final v in vs)
+        if (v.id == variantId)
+          ProductVariant(
+            id: v.id,
+            name: input.name ?? v.name,
+            sku: input.sku ?? v.sku,
+            price: input.price ?? v.price,
+            isDefault: makeDefault || v.isDefault,
+            isActive: input.isActive ?? v.isActive,
+          )
+        else
+          ProductVariant(
+            id: v.id,
+            name: v.name,
+            sku: v.sku,
+            price: v.price,
+            isDefault: makeDefault ? false : v.isDefault,
+            isActive: v.isActive,
+          ),
+    ];
+    variants[productId] = updated;
+    return updated.firstWhere((v) => v.id == variantId);
+  }
+
+  @override
+  Future<void> deleteVariant(int productId, int variantId) async {
+    final p = items.firstWhere((x) => x.id == productId);
+    final vs = _variantsOf(p);
+    if (vs.firstWhere((v) => v.id == variantId).isDefault) {
+      throw const ApiException(
+        message: 'The default variant cannot be deleted.',
+        statusCode: 409,
+      );
+    }
+    variants[productId] = vs.where((v) => v.id != variantId).toList();
+  }
 
   @override
   Future<Product> create(ProductInput input) async {
@@ -201,6 +307,44 @@ void main() {
     expect(p.costPrice, isNull);
     expect(p.category!.name, 'Beverages');
     expect(p.brand, isNull);
+  });
+
+  test('Product.fromJson parses variants and default variant id', () {
+    final p = Product.fromJson({
+      'id': 1,
+      'name': 'Coke',
+      'sku': 'COKE-330',
+      'price': 12000,
+      'cost_price': null,
+      'default_variant_id': 10,
+      'variants': [
+        {
+          'id': 10,
+          'name': 'Can',
+          'sku': 'COKE-330',
+          'price': 12000,
+          'is_default': true,
+        },
+        {
+          'id': 11,
+          'name': 'Bottle',
+          'sku': 'COKE-1500',
+          'price': 22000,
+          'is_default': false,
+          'is_active': false,
+        },
+      ],
+    });
+    expect(p.variantsCount, 2);
+    expect(p.defaultVariantId, 10);
+    expect(p.variants[1].isActive, isFalse);
+  });
+
+  test('VariantInput sends only provided fields and can clear cost', () {
+    expect(const VariantInput(price: 1000).toJson(), {'price': 1000});
+    expect(const VariantInput(clearCostPrice: true).toJson(), {
+      'cost_price': null,
+    });
   });
 
   test('ProductInput sends explicit nulls so lookups can be cleared', () {
@@ -359,5 +503,103 @@ void main() {
 
     expect(repo.items, isEmpty);
     expect(find.text('No products found'), findsOneWidget);
+  });
+
+  group('variants on the edit page', () {
+    Future<FakeProductRepository> openEdit(WidgetTester tester) async {
+      final repo = await _pumpApp(tester, products: [_coke]);
+      await tester.tap(find.text('Coca-Cola 330ml'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Variants'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      return repo;
+    }
+
+    testWidgets('lists the default variant without a delete button', (
+      tester,
+    ) async {
+      await openEdit(tester);
+      expect(find.text('COKE-330 · Default'), findsOneWidget);
+      expect(find.byTooltip('Delete variant'), findsNothing);
+    });
+
+    testWidgets('add a variant; duplicate SKU error shown in dialog', (
+      tester,
+    ) async {
+      final repo = await openEdit(tester);
+
+      await tester.tap(find.text('Add variant'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('variant-name')), 'Bottle');
+      await tester.enterText(find.byKey(const Key('variant-sku')), 'COKE-330');
+      await tester.enterText(find.byKey(const Key('variant-price')), '22000');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save').last);
+      await tester.pumpAndSettle();
+      expect(find.text('The sku has already been taken.'), findsOneWidget);
+
+      await tester.enterText(find.byKey(const Key('variant-sku')), 'COKE-1500');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save').last);
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(repo.variants[1]!.length, 2);
+      expect(find.text('COKE-1500'), findsOneWidget);
+      expect(find.text('22.000 ₫'), findsOneWidget);
+    });
+
+    testWidgets('make another variant default and delete the old one', (
+      tester,
+    ) async {
+      final repo = await openEdit(tester);
+      await repo.createVariant(
+        1,
+        const VariantInput(name: 'Bottle', sku: 'COKE-1500', price: 22000),
+      );
+      // Re-open to load the new variant.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Coca-Cola 330ml'));
+      await tester.pumpAndSettle();
+      final bottle = find.byKey(const ValueKey('variant-500'));
+      await tester.scrollUntilVisible(
+        bottle,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(bottle);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+      await tester.pumpAndSettle();
+
+      await tester.tap(bottle);
+      await tester.pumpAndSettle();
+      final defaultSwitch = find.widgetWithText(
+        SwitchListTile,
+        'Default variant',
+      );
+      await tester.tap(defaultSwitch);
+      await tester.tap(find.widgetWithText(FilledButton, 'Save').last);
+      await tester.pumpAndSettle();
+      expect(find.text('COKE-1500 · Default'), findsOneWidget);
+
+      final deleteOld = find.byTooltip('Delete variant');
+      await tester.ensureVisible(deleteOld);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+      await tester.pumpAndSettle();
+      await tester.tap(deleteOld);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+      await tester.pumpAndSettle();
+      expect(repo.variants[1]!.map((v) => v.sku), ['COKE-1500']);
+    });
+
+    testWidgets('view-only users cannot change variants', (tester) async {
+      await _pumpApp(tester, products: [_coke], permissions: {'products.view'});
+      await tester.tap(find.text('Coca-Cola 330ml'));
+      await tester.pumpAndSettle();
+      expect(find.text('Add variant'), findsNothing);
+    });
   });
 }

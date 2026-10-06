@@ -29,10 +29,17 @@ Request → Middleware → FormRequest → Controller → Action/Service → Elo
 - Lookups referenced by products (category/brand/unit) use `HasCatalogProducts` + `Actions\Catalog\DeleteCatalogLookup` (locks row, 409 if used, FK restrict as backstop).
 - Catalog building blocks (reuse, don't copy): model trait `Models\Concerns\BelongsToCompanyCatalog` (`forCompany`, `nameContains`), `Policies\CompanyCatalogPolicy` (extend it), `Http\Requests\CatalogIndexRequest` (q / is_active / per_page).
 
+## Products & variants (ADR-014)
+- Product = shared data; `ProductVariant` = sellable unit (SKU, price, cost). Every product has exactly one **active default** variant.
+- All writes go through `Actions/Products/{CreateProduct,UpdateProduct,ManageVariants}` (transaction + `lockForUpdate` on the product row). Never write `is_default` directly.
+- API/admin keep `sku`/`price`/`cost_price` on the product as a shortcut to the default variant.
+- Tests: `Product::factory()->create(['sku'=>…,'price'=>…])` still works — the factory moves those fields to the default variant.
+
 ## Admin panel (Filament 5, ADR-015)
 - Panel: `app/Providers/Filament/AdminPanelProvider.php`, path `/admin`, tenant `Company` (URL `/admin/{company}`), ownership relationship `company`. `User` implements `FilamentUser` (`canAccessPanel`: Super Admin or `admin.access`) and `HasTenants` (own company; Super Admin: all).
 - Resources in `app/Filament/Resources/<Plural>/` (Resource, Pages, Schemas/<X>Form, Tables/<X>Table). Filament calls the same Policies as the API.
 - Tenant safety: global tenant scope applies inside the panel only. Use `scopedUnique()` / `scopedExists()` (never `unique()`/`exists()` for company data); relationship pickers (CheckboxList/Select) also need a server-side rule that ids belong to `Filament::getTenant()`.
+- Product edit page: `VariantsRelationManager` (create/edit/delete via ManageVariants; rule errors → danger notification; no bulk actions). Create/Edit product pages call Create/UpdateProduct (`handleRecordCreation/Update`).
 - Guarded deletes (category/brand/unit) go through `DeleteCatalogLookup` via `Filament/Support/CatalogLookup::deleteAction()`; no bulk delete for them. Products: soft delete + restore, no force delete.
 - Assets: published by `php artisan filament:upgrade` (composer post-autoload-dump), git-ignored.
 - Tests: `tests/Feature/Admin/AdminTestCase` (`loginToPanel()` sets tenant + boots panel); Livewire `Livewire::test(Page::class)`.

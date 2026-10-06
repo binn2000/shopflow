@@ -142,6 +142,7 @@ class _ProductTile extends StatelessWidget {
     final subtitle = [
       product.sku,
       if (product.category != null) product.category!.name,
+      if (product.variantsCount > 1) '${product.variantsCount} variants',
       if (!product.isActive) 'Inactive',
     ].join(' · ');
     return ListTile(
