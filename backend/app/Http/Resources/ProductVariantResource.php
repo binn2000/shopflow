@@ -23,6 +23,7 @@ class ProductVariantResource extends JsonResource
             'product_id' => $this->product_id,
             'name' => $this->name,
             'sku' => $this->sku,
+            'barcode' => $this->barcode,
             'price' => $this->price,
             'cost_price' => $this->cost_price,
             'is_default' => $this->is_default,

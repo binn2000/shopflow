@@ -44,4 +44,11 @@ class ProductRemoteDataSource {
       apiRequest<dynamic>(
         () => _dio.delete<dynamic>('/products/$productId/variants/$variantId'),
       );
+
+  Future<Map<String, dynamic>> lookup(String code) => apiRequest(
+    () => _dio.get<dynamic>(
+      '/variants/lookup',
+      queryParameters: {'code': code.trim()},
+    ),
+  );
 }

@@ -29,7 +29,7 @@ class Product extends Model
     public const PRODUCT_FIELDS = ['category_id', 'brand_id', 'unit_id', 'name', 'description', 'track_inventory', 'is_active'];
 
     /** Shortcut fields on the product API that read/write the default variant. */
-    public const DEFAULT_VARIANT_FIELDS = ['sku', 'price', 'cost_price'];
+    public const DEFAULT_VARIANT_FIELDS = ['sku', 'barcode', 'price', 'cost_price'];
 
     /**
      * @return array<string, string>
@@ -73,7 +73,7 @@ class Product extends Model
     }
 
     /**
-     * Name or any variant SKU contains the term (literal % and _).
+     * Name or any variant SKU contains the term, or a variant barcode equals it (literal % and _).
      *
      * @param  Builder<Product>  $query
      */
@@ -86,7 +86,9 @@ class Product extends Model
         $like = '%'.addcslashes($term, '%_\\').'%';
         $query->where(fn (Builder $q) => $q
             ->where('products.name', 'like', $like)
-            ->orWhereHas('variants', fn (Builder $v) => $v->where('sku', 'like', $like)));
+            ->orWhereHas('variants', fn (Builder $v) => $v->where(
+                fn (Builder $w) => $w->where('sku', 'like', $like)->orWhere('barcode', $term),
+            )));
     }
 
     /**

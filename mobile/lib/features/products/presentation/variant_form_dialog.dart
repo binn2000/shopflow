@@ -22,6 +22,7 @@ class _VariantFormDialogState extends State<VariantFormDialog> {
   late final ProductVariant? _v = widget.variant;
   late final _name = TextEditingController(text: _v?.name);
   late final _sku = TextEditingController(text: _v?.sku);
+  late final _barcode = TextEditingController(text: _v?.barcode);
   late final _price = TextEditingController(text: _v?.price.toString());
   late final _cost = TextEditingController(text: _v?.costPrice?.toString());
   late bool _active = _v?.isActive ?? true;
@@ -32,7 +33,7 @@ class _VariantFormDialogState extends State<VariantFormDialog> {
 
   @override
   void dispose() {
-    for (final c in [_name, _sku, _price, _cost]) {
+    for (final c in [_name, _sku, _barcode, _price, _cost]) {
       c.dispose();
     }
     super.dispose();
@@ -56,6 +57,7 @@ class _VariantFormDialogState extends State<VariantFormDialog> {
         VariantInput(
           name: _name.text,
           sku: _sku.text,
+          barcode: _barcode.text,
           price: parseVnd(_price.text),
           costPrice: cost,
           clearCostPrice: cost == null,
@@ -116,6 +118,15 @@ class _VariantFormDialogState extends State<VariantFormDialog> {
                 ),
                 validator: (v) =>
                     (v == null || v.trim().isEmpty) ? 'SKU is required' : null,
+              ),
+              TextFormField(
+                key: const Key('variant-barcode'),
+                controller: _barcode,
+                maxLength: 64,
+                decoration: InputDecoration(
+                  labelText: 'Barcode (optional)',
+                  errorText: _apiError('barcode'),
+                ),
               ),
               TextFormField(
                 key: const Key('variant-price'),

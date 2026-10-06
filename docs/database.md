@@ -11,6 +11,7 @@ Engine: MariaDB 10.11 via Homebrew on :3307 (ADR-010). DB `shopflow`; tests use 
 
 ## Existing
 Framework: users, password_reset_tokens, sessions, cache, cache_locks, jobs, job_batches, failed_jobs, personal_access_tokens.
+TASK-008: product_variants.barcode (nullable, unique company_id+barcode incl. soft-deleted; NULLs allowed many times).
 TASK-007: product_variants (company_id denormalised, product_id FK restrict, name, sku **unique company_id+sku incl. soft-deleted**, price/cost_price BIGINT VND, is_default, is_active, sort_order, soft deletes). Migration `move_product_pricing_to_variants` copied products.sku/price/cost_price into a "Default" variant per product and dropped those columns (rollback restores them from the default variant; extra variants are lost on rollback).
 TASK-006: units (company-scoped, unique name); products (company_id, nullable category_id/brand_id/unit_id FKs **restrictOnDelete**, name, description, track_inventory, is_active, soft deletes; index company_id+is_active+name; sku/price moved to variants in TASK-007).
 TASK-005: brands (company_id FK, unique company_id+name, index company_id+is_active).
@@ -20,7 +21,6 @@ TASK-003: companies, stores (unique company_id+code), users.company_id (nullable
 ## Planned (NOT created)
 | Domain | Tables | Task |
 |---|---|---|
-| Product | barcodes (on variants) | 008 |
 | Inventory | inventories, inventory_transactions, stock_adjustments, stock_transfers, stock_transfer_items | 009–012 |
 | Sales | customers, orders, order_items, payments | 013–017 |
 | Purchasing | suppliers, purchase_orders, purchase_order_items | 018–020 |

@@ -16,4 +16,7 @@ abstract class ProductRepository {
     VariantInput input,
   );
   Future<void> deleteVariant(int productId, int variantId);
+
+  /// Barcode first, then SKU. Throws ApiException(404) when nothing sellable matches.
+  Future<VariantLookup> lookupByCode(String code);
 }

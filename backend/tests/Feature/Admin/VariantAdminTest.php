@@ -86,4 +86,21 @@ class VariantAdminTest extends AdminTestCase
             ->assertCanSeeTableRecords([$cheap])
             ->assertCanNotSeeTableRecords([$pricey]);
     }
+
+    public function test_admin_validates_barcode_check_digit_and_uniqueness(): void
+    {
+        $product = Product::factory()->for($this->company)->create(['sku' => 'A-1', 'barcode' => '8934588012112']);
+        $this->loginToPanel($this->userWithRole(P::OWNER, $this->company));
+
+        $this->manager($product)
+            ->callAction(TestAction::make(CreateAction::class)->table(), ['name' => 'Bad', 'sku' => 'A-2', 'price' => 1, 'barcode' => '8934588012113'])
+            ->assertHasFormErrors(['barcode']);
+        $this->manager($product)
+            ->callAction(TestAction::make(CreateAction::class)->table(), ['name' => 'Dup', 'sku' => 'A-3', 'price' => 1, 'barcode' => '8934588012112'])
+            ->assertHasFormErrors(['barcode']);
+        $this->manager($product)
+            ->callAction(TestAction::make(CreateAction::class)->table(), ['name' => 'Ok', 'sku' => 'A-4', 'price' => 1, 'barcode' => '8934588063053'])
+            ->assertHasNoFormErrors();
+        $this->assertDatabaseHas('product_variants', ['sku' => 'A-4', 'barcode' => '8934588063053']);
+    }
 }

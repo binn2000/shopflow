@@ -10,7 +10,7 @@ use WeakMap;
 
 /**
  * Creates a product AND its default variant (ADR-014).
- * `sku`, `price`, `cost_price` passed to the factory go to the default variant.
+ * `sku`, `barcode`, `price`, `cost_price` passed to the factory go to the default variant.
  *
  * @extends Factory<Product>
  */
@@ -33,6 +33,7 @@ class ProductFactory extends Factory
             // Default-variant fields (moved off the model in configure()).
             'sku' => strtoupper(fake()->unique()->bothify('SKU-#####')),
             'price' => fake()->numberBetween(5, 500) * 1000,
+            'barcode' => null,
             'cost_price' => null,
         ];
     }

@@ -33,6 +33,7 @@ Request → Middleware → FormRequest → Controller → Action/Service → Elo
 - Product = shared data; `ProductVariant` = sellable unit (SKU, price, cost). Every product has exactly one **active default** variant.
 - All writes go through `Actions/Products/{CreateProduct,UpdateProduct,ManageVariants}` (transaction + `lockForUpdate` on the product row). Never write `is_default` directly.
 - API/admin keep `sku`/`price`/`cost_price` on the product as a shortcut to the default variant.
+- Barcode validation: `App\Rules\Barcode` (charset + GTIN check digit via `App\Support\Gtin`); POS lookup: `VariantLookupController` (`/variants/lookup`). Flutter: `ProductRepository.lookupByCode()` (scanner UI comes with POS, TASK-014).
 - Tests: `Product::factory()->create(['sku'=>…,'price'=>…])` still works — the factory moves those fields to the default variant.
 
 ## Admin panel (Filament 5, ADR-015)

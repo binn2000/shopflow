@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProductVariantController;
 use App\Http\Controllers\Api\V1\StoreController;
 use App\Http\Controllers\Api\V1\UnitController;
+use App\Http\Controllers\Api\V1\VariantLookupController;
 use Illuminate\Support\Facades\Route;
 
 // All routes here are served under /api (framework prefix); versioned as /api/v1.
@@ -24,6 +25,8 @@ Route::prefix('v1')->group(function () {
         Route::apiResource('categories', CategoryController::class);
         Route::apiResource('brands', BrandController::class);
         Route::apiResource('units', UnitController::class);
+        // POS scan / quick entry: barcode first, then SKU.
+        Route::get('variants/lookup', VariantLookupController::class);
         Route::apiResource('products', ProductController::class);
         Route::apiResource('products.variants', ProductVariantController::class)->scoped();
 

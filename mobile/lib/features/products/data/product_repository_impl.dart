@@ -54,4 +54,8 @@ class ProductRepositoryImpl implements ProductRepository {
   @override
   Future<void> deleteVariant(int productId, int variantId) =>
       _remote.deleteVariant(productId, variantId);
+
+  @override
+  Future<VariantLookup> lookupByCode(String code) async =>
+      VariantLookup.fromJson(await _remote.lookup(code));
 }

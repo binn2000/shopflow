@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Products;
 
+use App\Rules\Barcode;
 use App\Support\Money;
 use Illuminate\Validation\Rule;
 
@@ -35,7 +36,7 @@ trait ProductRules
     }
 
     /**
-     * sku / price / cost_price — shared by the product shortcut and the variant endpoints.
+     * sku / barcode / price / cost_price — shared by the product shortcut and the variant endpoints.
      *
      * @return array<string, array<int, mixed>>
      */
@@ -48,6 +49,10 @@ trait ProductRules
             'sku' => [
                 ...$req, 'string', 'max:64', 'regex:/^[A-Za-z0-9._\-]+$/',
                 Rule::unique('product_variants', 'sku')->where('company_id', $companyId)->ignore($ignoreVariantId),
+            ],
+            'barcode' => [
+                ...$opt, 'string', new Barcode,
+                Rule::unique('product_variants', 'barcode')->where('company_id', $companyId)->ignore($ignoreVariantId),
             ],
             'price' => [...$req, 'integer', 'min:0', 'max:'.Money::MAX],
             'cost_price' => [...$opt, 'integer', 'min:0', 'max:'.Money::MAX],

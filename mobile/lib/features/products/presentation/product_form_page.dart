@@ -58,6 +58,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
   late final Product? _p = widget.product;
   late final _name = TextEditingController(text: _p?.name);
   late final _sku = TextEditingController(text: _p?.sku);
+  late final _barcode = TextEditingController(text: _p?.barcode);
   late final _price = TextEditingController(text: _p?.price.toString());
   late final _cost = TextEditingController(text: _p?.costPrice?.toString());
   late final _description = TextEditingController(text: _p?.description);
@@ -74,7 +75,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
 
   @override
   void dispose() {
-    for (final c in [_name, _sku, _price, _cost, _description]) {
+    for (final c in [_name, _sku, _barcode, _price, _cost, _description]) {
       c.dispose();
     }
     super.dispose();
@@ -90,6 +91,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
     final input = ProductInput(
       name: _name.text,
       sku: _sku.text,
+      barcode: _barcode.text,
       price: parseVnd(_price.text)!,
       costPrice: parseVnd(_cost.text),
       description: _description.text,
@@ -223,6 +225,17 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
               ),
               validator: (v) =>
                   (v == null || v.trim().isEmpty) ? 'SKU is required' : null,
+            ),
+            TextFormField(
+              key: const Key('product-barcode'),
+              controller: _barcode,
+              enabled: canSave,
+              maxLength: 64,
+              keyboardType: TextInputType.visiblePassword, // no autocorrect
+              decoration: InputDecoration(
+                labelText: 'Barcode (EAN/UPC or internal, optional)',
+                errorText: _apiError('barcode'),
+              ),
             ),
             TextFormField(
               key: const Key('product-price'),

@@ -20,6 +20,7 @@ class Product {
     required this.name,
     required this.sku,
     required this.price,
+    this.barcode,
     this.description,
     this.costPrice,
     this.trackInventory = true,
@@ -35,6 +36,7 @@ class Product {
   final int id;
   final String name;
   final String sku;
+  final String? barcode;
   final String? description;
   final int price;
   final int? costPrice;
@@ -51,6 +53,7 @@ class Product {
     id: json['id'] as int,
     name: json['name'] as String,
     sku: json['sku'] as String,
+    barcode: json['barcode'] as String?,
     description: json['description'] as String?,
     price: json['price'] as int,
     costPrice: json['cost_price'] as int?,
@@ -76,6 +79,7 @@ class ProductInput {
     required this.name,
     required this.sku,
     required this.price,
+    this.barcode,
     this.description,
     this.costPrice,
     this.categoryId,
@@ -88,6 +92,7 @@ class ProductInput {
   final String name;
   final String sku;
   final int price;
+  final String? barcode;
   final String? description;
   final int? costPrice;
   final int? categoryId;
@@ -100,6 +105,7 @@ class ProductInput {
     'name': name.trim(),
     'sku': sku.trim(),
     'price': price,
+    'barcode': (barcode?.trim().isEmpty ?? true) ? null : barcode!.trim(),
     'description': (description?.trim().isEmpty ?? true)
         ? null
         : description!.trim(),

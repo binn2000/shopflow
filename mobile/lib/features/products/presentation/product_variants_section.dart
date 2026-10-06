@@ -72,6 +72,7 @@ class ProductVariantsSection extends ConsumerWidget {
                   subtitle: Text(
                     [
                       v.sku,
+                      if (v.barcode != null) v.barcode!,
                       if (v.isDefault) 'Default',
                       if (!v.isActive) 'Inactive',
                     ].join(' · '),

@@ -32,6 +32,7 @@ Envelope — success: `{"success":true,"message":"...","data":{}}` · error: `{"
 | GET | /products/{id} | `products.view` | |
 | PATCH | /products/{id} | `products.update` | any create field; `null` clears a lookup. `sku`/`price`/`cost_price` update the **default variant** |
 | DELETE | /products/{id} | `products.delete` | **soft delete**; variant SKUs stay reserved |
+| GET | /variants/lookup?code= | `products.view` | POS scan/quick entry. Exact **barcode** match first, then exact SKU (case-insensitive), code trimmed. Only sellable: active variant of an active, non-deleted product of the company; otherwise 404. Returns variant + `product:{id,name,track_inventory,unit,category}` |
 | GET | /products/{id}/variants | `products.view` | all non-deleted variants, default first |
 | POST | /products/{id}/variants | `products.update` | body `name` (req, ≤120), `sku` (req, unique per company across all variants incl. deleted), `price` (req, int VND), `cost_price`, `is_default` (true → becomes the only default), `is_active`, `sort_order`. 201 |
 | GET | /products/{id}/variants/{variantId} | `products.view` | variant must belong to the product (else 404) |
@@ -42,7 +43,10 @@ Deleting a category/brand/unit that is referenced by any product (including soft
 
 Store resource: `{id,company_id,name,code,address,phone,is_active}`.
 Product resource: `{id,name,sku,description,price,cost_price,track_inventory,is_active,category|null,brand|null,unit|null,default_variant_id,variants_count (list),variants[] (detail/create/update),created_at,updated_at}` — `sku`/`price`/`cost_price` = default variant (backward-compatible shortcut, ADR-014). `q` searches product name and **any variant SKU**; `sort=price` uses the default variant price.
-Variant resource: `{id,product_id,name,sku,price,cost_price,is_default,is_active,sort_order}`.
+Variant resource: `{id,product_id,name,sku,barcode,price,cost_price,is_default,is_active,sort_order}`.
+
+## Barcodes (TASK-008)
+`barcode` (nullable) on variants and as product shortcut (default variant). Allowed: `[A-Za-z0-9.-]{1,64}`. All-digit codes of length 8/12/13/14 must have a valid GTIN check digit (EAN-8, UPC-A, EAN-13, GTIN-14) → otherwise 422 `"The barcode has an invalid EAN/UPC check digit."`. Unique per company across variants (incl. soft-deleted). `null`/empty clears. Product search `q` also matches an exact barcode.
 
 ## Money
 All amounts are **integer VND** in JSON (no decimals, no strings). Decimal values are rejected with 422 (ADR-013).

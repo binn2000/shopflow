@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * sku / price / cost_price are the default variant's values (backward-compatible shortcut, ADR-014).
+ * sku / barcode / price / cost_price are the default variant's values (backward-compatible shortcut, ADR-014).
  * Money fields are integer VND (ADR-013).
  *
  * @mixin Product
@@ -26,6 +26,7 @@ class ProductResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'sku' => $default?->sku,
+            'barcode' => $default?->barcode,
             'description' => $this->description,
             'price' => $default?->price,
             'cost_price' => $default?->cost_price,

@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * Sellable unit of a product (ADR-014). Money is integer VND (ADR-013).
  * company_id is always copied from the product — never taken from input.
  */
-#[Fillable(['name', 'sku', 'price', 'cost_price', 'is_active', 'sort_order'])]
+#[Fillable(['name', 'sku', 'barcode', 'price', 'cost_price', 'is_active', 'sort_order'])]
 class ProductVariant extends Model
 {
     /** @use HasFactory<ProductVariantFactory> */

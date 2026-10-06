@@ -24,7 +24,9 @@ class ProductsTable
                 TextColumn::make('defaultVariant.sku')->label('SKU')
                     ->searchable(query: fn (Builder $query, string $search) => $query->whereHas(
                         'variants',
-                        fn (Builder $v) => $v->where('sku', 'like', '%'.addcslashes($search, '%_\\').'%'),
+                        fn (Builder $v) => $v->where(fn (Builder $w) => $w
+                            ->where('sku', 'like', '%'.addcslashes($search, '%_\\').'%')
+                            ->orWhere('barcode', $search)),
                     )),
                 TextColumn::make('defaultVariant.price')->label('Price')->alignEnd()
                     ->sortable(query: fn (Builder $query, string $direction) => $query->scopes(['orderByDefaultPrice' => [$direction]]))

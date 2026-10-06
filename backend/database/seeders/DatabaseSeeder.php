@@ -100,5 +100,15 @@ class DatabaseSeeder extends Seeder
             $coke->defaultVariant?->update(['name' => 'Can 330ml']);
             app(ManageVariants::class)->create($coke, ['name' => 'Bottle 1.5L', 'sku' => 'COKE-1500', 'price' => 22000, 'cost_price' => 17000]);
         }
+
+        // Demo EAN-13 barcodes (valid check digits, fictitious 893 prefix numbers). Only fills empty ones.
+        $barcodes = [
+            'COKE-330' => '8930000000019', 'COKE-1500' => '8930000000026', 'MILK-180' => '8930000000033',
+            'CHOCOPIE-12' => '8930000000040', 'OMO-800' => '8930000000057',
+        ];
+        foreach ($barcodes as $sku => $barcode) {
+            ProductVariant::where('company_id', $company->id)->where('sku', $sku)->whereNull('barcode')
+                ->update(['barcode' => $barcode]);
+        }
     }
 }

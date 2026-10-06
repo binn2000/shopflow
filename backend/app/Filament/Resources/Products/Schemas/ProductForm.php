@@ -6,6 +6,7 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Unit;
+use App\Rules\Barcode;
 use App\Support\Money;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
@@ -47,6 +48,13 @@ class ProductForm
                     ->regex('/^[A-Za-z0-9._\-]+$/')
                     // Explicit company filter (variants have no tenant scope); includes soft-deleted SKUs.
                     ->rule(fn (?Product $record) => Rule::unique('product_variants', 'sku')
+                        ->where('company_id', Filament::getTenant()?->getKey())
+                        ->ignore($record?->defaultVariant?->id)),
+                TextInput::make('barcode')
+                    ->label('Barcode (default variant)')
+                    ->maxLength(64)
+                    ->rule(new Barcode)
+                    ->rule(fn (?Product $record) => Rule::unique('product_variants', 'barcode')
                         ->where('company_id', Filament::getTenant()?->getKey())
                         ->ignore($record?->defaultVariant?->id)),
                 $money('price')->label('Price (default variant)')->required(),

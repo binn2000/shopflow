@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Products\RelationManagers;
 use App\Actions\Products\ManageVariants;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Rules\Barcode;
 use App\Support\Money;
 use Closure;
 use Filament\Actions\Action;
@@ -48,6 +49,12 @@ class VariantsRelationManager extends RelationManager
                 ->rule(fn (?ProductVariant $record) => Rule::unique('product_variants', 'sku')
                     ->where('company_id', $product->company_id)
                     ->ignore($record?->id)),
+            TextInput::make('barcode')
+                ->maxLength(64)
+                ->rule(new Barcode)
+                ->rule(fn (?ProductVariant $record) => Rule::unique('product_variants', 'barcode')
+                    ->where('company_id', $product->company_id)
+                    ->ignore($record?->id)),
             $money('price')->required(),
             $money('cost_price')->label('Cost price'),
             TextInput::make('sort_order')->integer()->minValue(0)->maxValue(65535)->default(0),
@@ -63,6 +70,7 @@ class VariantsRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('name'),
                 TextColumn::make('sku')->label('SKU')->searchable(),
+                TextColumn::make('barcode')->searchable()->toggleable(),
                 TextColumn::make('price')->alignEnd()->formatStateUsing(fn (?int $state) => Money::format($state)),
                 TextColumn::make('cost_price')->label('Cost')->alignEnd()->formatStateUsing(fn (?int $state) => Money::format($state)),
                 IconColumn::make('is_default')->boolean()->label('Default'),
@@ -108,7 +116,11 @@ class VariantsRelationManager extends RelationManager
                 $data[$key] = (int) $data[$key];
             }
         }
-        $data['cost_price'] = ($data['cost_price'] ?? '') === '' ? null : $data['cost_price'];
+        foreach (['cost_price', 'barcode'] as $key) {
+            if (array_key_exists($key, $data) && ($data[$key] ?? '') === '') {
+                $data[$key] = null;
+            }
+        }
         foreach (['is_default', 'is_active'] as $key) {
             if (array_key_exists($key, $data)) {
                 $data[$key] = (bool) $data[$key];

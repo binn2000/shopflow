@@ -5,6 +5,7 @@ class ProductVariant {
     required this.name,
     required this.sku,
     required this.price,
+    this.barcode,
     this.costPrice,
     this.isDefault = false,
     this.isActive = true,
@@ -14,6 +15,7 @@ class ProductVariant {
   final int id;
   final String name;
   final String sku;
+  final String? barcode;
   final int price;
   final int? costPrice;
   final bool isDefault;
@@ -24,6 +26,7 @@ class ProductVariant {
     id: json['id'] as int,
     name: json['name'] as String,
     sku: json['sku'] as String,
+    barcode: json['barcode'] as String?,
     price: json['price'] as int,
     costPrice: json['cost_price'] as int?,
     isDefault: json['is_default'] as bool? ?? false,
@@ -37,6 +40,7 @@ class VariantInput {
   const VariantInput({
     this.name,
     this.sku,
+    this.barcode,
     this.price,
     this.costPrice,
     this.clearCostPrice = false,
@@ -46,6 +50,9 @@ class VariantInput {
 
   final String? name;
   final String? sku;
+
+  /// Empty string clears the barcode.
+  final String? barcode;
   final int? price;
   final int? costPrice;
   final bool clearCostPrice;
@@ -55,9 +62,40 @@ class VariantInput {
   Map<String, dynamic> toJson() => {
     if (name != null) 'name': name!.trim(),
     if (sku != null) 'sku': sku!.trim(),
+    if (barcode != null)
+      'barcode': barcode!.trim().isEmpty ? null : barcode!.trim(),
     if (price != null) 'price': price,
     if (costPrice != null || clearCostPrice) 'cost_price': costPrice,
     if (isDefault != null) 'is_default': isDefault,
     if (isActive != null) 'is_active': isActive,
   };
+}
+
+/// Result of `GET /variants/lookup?code=` — what a POS line needs.
+class VariantLookup {
+  const VariantLookup({
+    required this.variant,
+    required this.productId,
+    required this.productName,
+    this.unitName,
+    this.trackInventory = true,
+  });
+
+  final ProductVariant variant;
+  final int productId;
+  final String productName;
+  final String? unitName;
+  final bool trackInventory;
+
+  factory VariantLookup.fromJson(Map<String, dynamic> json) {
+    final product = json['product'] as Map<String, dynamic>;
+    final unit = product['unit'] as Map<String, dynamic>?;
+    return VariantLookup(
+      variant: ProductVariant.fromJson(json),
+      productId: product['id'] as int,
+      productName: product['name'] as String,
+      unitName: unit?['name'] as String?,
+      trackInventory: product['track_inventory'] as bool? ?? true,
+    );
+  }
 }

@@ -152,6 +152,10 @@ class FakeProductRepository implements ProductRepository {
   }
 
   @override
+  Future<VariantLookup> lookupByCode(String code) async =>
+      throw const ApiException(message: 'Resource not found.', statusCode: 404);
+
+  @override
   Future<void> deleteVariant(int productId, int variantId) async {
     final p = items.firstWhere((x) => x.id == productId);
     final vs = _variantsOf(p);
@@ -340,6 +344,46 @@ void main() {
     expect(p.variants[1].isActive, isFalse);
   });
 
+  test('blank barcodes are sent as null (clears the barcode)', () {
+    expect(
+      const ProductInput(
+        name: 'A',
+        sku: 'A',
+        price: 1,
+        barcode: ' ',
+      ).toJson()['barcode'],
+      isNull,
+    );
+    expect(const VariantInput(barcode: '').toJson(), {'barcode': null});
+    expect(const VariantInput(barcode: ' X1 ').toJson(), {'barcode': 'X1'});
+  });
+
+  test('VariantLookup parses the lookup response', () {
+    final l = VariantLookup.fromJson({
+      'id': 10,
+      'product_id': 1,
+      'name': 'Can 330ml',
+      'sku': 'COKE-330',
+      'barcode': '8930000000019',
+      'price': 12000,
+      'cost_price': 9000,
+      'is_default': true,
+      'is_active': true,
+      'sort_order': 0,
+      'product': {
+        'id': 1,
+        'name': 'Coca-Cola',
+        'track_inventory': true,
+        'unit': {'id': 2, 'name': 'Can'},
+        'category': null,
+      },
+    });
+    expect(l.variant.barcode, '8930000000019');
+    expect(l.variant.price, 12000);
+    expect(l.productName, 'Coca-Cola');
+    expect(l.unitName, 'Can');
+  });
+
   test('VariantInput sends only provided fields and can clear cost', () {
     expect(const VariantInput(price: 1000).toJson(), {'price': 1000});
     expect(const VariantInput(clearCostPrice: true).toJson(), {
@@ -455,9 +499,14 @@ void main() {
     expect(find.text('The sku has already been taken.'), findsOneWidget);
 
     await tester.enterText(find.byKey(const Key('product-sku')), 'COKE-2');
+    await tester.enterText(
+      find.byKey(const Key('product-barcode')),
+      ' 8930000000019 ',
+    );
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(repo.lastInput!.price, 15000);
+    expect(repo.lastInput!.toJson()['barcode'], '8930000000019');
     expect(find.text('Coke 2'), findsOneWidget); // back on the list
     expect(find.text('15.000 ₫'), findsOneWidget);
   });
