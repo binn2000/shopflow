@@ -5,8 +5,10 @@ namespace Database\Seeders;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Company;
+use App\Models\Product;
 use App\Models\Role;
 use App\Models\Store;
+use App\Models\Unit;
 use App\Models\User;
 use App\Support\Authorization\PermissionCatalog;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
@@ -57,6 +59,35 @@ class DatabaseSeeder extends Seeder
         foreach (['Vinamilk', 'Coca-Cola', 'Orion', 'Unilever'] as $name) {
             Brand::firstOrNew(['company_id' => $company->id, 'name' => $name])
                 ->forceFill(['company_id' => $company->id])
+                ->save();
+        }
+
+        foreach (['Bottle', 'Can', 'Pack', 'Box', 'Piece'] as $name) {
+            Unit::firstOrNew(['company_id' => $company->id, 'name' => $name])
+                ->forceFill(['company_id' => $company->id])
+                ->save();
+        }
+
+        $id = fn (string $model, string $name) => $model::where('company_id', $company->id)->where('name', $name)->value('id');
+        // [sku, name, price VND, cost VND, category, brand, unit]
+        $products = [
+            ['COKE-330', 'Coca-Cola 330ml', 12000, 9000, 'Beverages', 'Coca-Cola', 'Can'],
+            ['MILK-180', 'Vinamilk Fresh Milk 180ml', 8000, 6200, 'Dairy', 'Vinamilk', 'Box'],
+            ['CHOCOPIE-12', 'Orion Choco Pie 12pcs', 55000, 43000, 'Snacks', 'Orion', 'Box'],
+            ['OMO-800', 'OMO Detergent 800g', 45000, 36000, 'Household', 'Unilever', 'Pack'],
+            ['BAG', 'Plastic bag', 0, null, null, null, 'Piece'],
+        ];
+        foreach ($products as [$sku, $name, $price, $cost, $category, $brand, $unit]) {
+            Product::withTrashed()->firstOrNew(['company_id' => $company->id, 'sku' => $sku])
+                ->forceFill([
+                    'company_id' => $company->id,
+                    'name' => $name,
+                    'price' => $price,
+                    'cost_price' => $cost,
+                    'category_id' => $category ? $id(Category::class, $category) : null,
+                    'brand_id' => $brand ? $id(Brand::class, $brand) : null,
+                    'unit_id' => $id(Unit::class, $unit),
+                ])
                 ->save();
         }
     }

@@ -5,7 +5,10 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/dashboard/presentation/home_page.dart';
+import '../../features/products/domain/product.dart';
 import '../../features/products/presentation/catalog_pages.dart';
+import '../../features/products/presentation/product_form_page.dart';
+import '../../features/products/presentation/products_page.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   // Re-run redirects whenever the session changes.
@@ -28,6 +31,21 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/', builder: (_, _) => const HomePage()),
       GoRoute(path: '/categories', builder: (_, _) => const CategoriesPage()),
       GoRoute(path: '/brands', builder: (_, _) => const BrandsPage()),
+      GoRoute(path: '/units', builder: (_, _) => const UnitsPage()),
+      GoRoute(
+        path: '/products',
+        builder: (_, _) => const ProductsPage(),
+        routes: [
+          GoRoute(path: 'new', builder: (_, _) => const ProductFormPage()),
+          GoRoute(
+            path: ':id',
+            builder: (_, state) => ProductFormPage(
+              productId: int.parse(state.pathParameters['id']!),
+              initial: state.extra is Product ? state.extra! as Product : null,
+            ),
+          ),
+        ],
+      ),
       GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
       GoRoute(
         path: '/splash',

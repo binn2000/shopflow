@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\Catalog\DeleteCatalogLookup;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Brands\StoreBrandRequest;
 use App\Http\Requests\Brands\UpdateBrandRequest;
@@ -52,12 +53,11 @@ class BrandController extends Controller
         return ApiResponse::success(new BrandResource($brand), 'Brand updated');
     }
 
-    public function destroy(Brand $brand): JsonResponse
+    public function destroy(Brand $brand, DeleteCatalogLookup $delete): JsonResponse
     {
         Gate::authorize('delete', $brand);
 
-        // TASK-006: block deleting a brand that still has products (FK restrict + 409).
-        $brand->delete();
+        $delete->execute($brand, 'brand');
 
         return ApiResponse::success(null, 'Brand deleted');
     }

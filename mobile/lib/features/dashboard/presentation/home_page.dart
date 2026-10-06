@@ -25,18 +25,19 @@ class HomePage extends ConsumerWidget {
       body: ListView(
         children: [
           ListTile(title: Text('Hello, ${user?.name ?? ''}')),
-          if (user?.can('products.view') ?? false)
-            ListTile(
-              leading: const Icon(Icons.category_outlined),
-              title: const Text('Categories'),
-              onTap: () => context.push('/categories'),
-            ),
-          if (user?.can('products.view') ?? false)
-            ListTile(
-              leading: const Icon(Icons.sell_outlined),
-              title: const Text('Brands'),
-              onTap: () => context.push('/brands'),
-            ),
+          if (user?.can('products.view') ?? false) ...[
+            for (final (icon, label, path) in const [
+              (Icons.inventory_2_outlined, 'Products', '/products'),
+              (Icons.category_outlined, 'Categories', '/categories'),
+              (Icons.sell_outlined, 'Brands', '/brands'),
+              (Icons.straighten, 'Units', '/units'),
+            ])
+              ListTile(
+                leading: Icon(icon),
+                title: Text(label),
+                onTap: () => context.push(path),
+              ),
+          ],
         ],
       ),
     );

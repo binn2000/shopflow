@@ -4,7 +4,9 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BrandController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\StoreController;
+use App\Http\Controllers\Api\V1\UnitController;
 use Illuminate\Support\Facades\Route;
 
 // All routes here are served under /api (framework prefix); versioned as /api/v1.
@@ -20,6 +22,8 @@ Route::prefix('v1')->group(function () {
         // Company-scoped catalog (CompanyContext).
         Route::apiResource('categories', CategoryController::class);
         Route::apiResource('brands', BrandController::class);
+        Route::apiResource('units', UnitController::class);
+        Route::apiResource('products', ProductController::class);
 
         Route::get('stores', [StoreController::class, 'index']);
 

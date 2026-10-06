@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\Catalog\DeleteCatalogLookup;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CatalogIndexRequest;
 use App\Http\Requests\Categories\StoreCategoryRequest;
@@ -53,12 +54,11 @@ class CategoryController extends Controller
         return ApiResponse::success(new CategoryResource($category), 'Category updated');
     }
 
-    public function destroy(Category $category): JsonResponse
+    public function destroy(Category $category, DeleteCatalogLookup $delete): JsonResponse
     {
         Gate::authorize('delete', $category);
 
-        // TASK-006: block deleting a category that still has products (FK restrict + 409).
-        $category->delete();
+        $delete->execute($category, 'category');
 
         return ApiResponse::success(null, 'Category deleted');
     }
