@@ -1,7 +1,6 @@
 import 'package:dio/dio.dart';
 
-import '../../../core/network/api_exception.dart';
-import '../../../core/network/api_response.dart';
+import '../../../core/network/api_request.dart';
 
 class LoginResult {
   const LoginResult({required this.token, required this.user});
@@ -37,19 +36,5 @@ class AuthRemoteDataSource {
 
   Future<Map<String, dynamic>> _call(
     Future<Response<dynamic>> Function() request,
-  ) async {
-    try {
-      final res = await request();
-      return unwrapData<Map<String, dynamic>>(
-        res.data,
-        statusCode: res.statusCode,
-      );
-    } on DioException catch (e) {
-      final err = e.error;
-      if (err is ApiException && e.response != null) throw err;
-      throw const ApiException(
-        message: 'Cannot reach the server. Check your connection.',
-      );
-    }
-  }
+  ) => apiRequest<Map<String, dynamic>>(request);
 }

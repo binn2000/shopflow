@@ -14,7 +14,8 @@ Request → Middleware → FormRequest → Controller → Action/Service → Elo
 ## API conventions
 - Prefix `/api/v1`. Bearer Sanctum token. JSON only (`Accept: application/json` enforced).
 - Envelope: success `{success:true,message,data}`; error `{success:false,message,errors}`.
-- Lists: paginated `data` with `meta`/`links` (decide format in TASK-001 and keep consistent).
+- Lists: `ApiResponse::paginated()` → `data: {items: [...], meta: {current_page, per_page, total, last_page}}` (decided TASK-004).
+- Company scope: `App\Support\CompanyContext::id($request)` — user's company, or `X-Company-Id` for Super Admin. Never take company_id from the request body. Policies return `Response::denyAsNotFound()` for other companies' records; FormRequests return `Gate::inspect(...)` (a Response, not bool) to keep that 404.
 - Money: integer minor units or `decimal(14,2)` — decide in TASK-006 (one choice for the whole project, record as ADR).
 - Status codes: 200/201/204, 401, 403, 404, 409 (conflict, e.g. stock), 422, 429, 500.
 
@@ -24,11 +25,14 @@ Request → Middleware → FormRequest → Controller → Action/Service → Elo
 - Every permission is a Gate ability (`$user->can('products.create')`, route middleware `can:products.create`). Super Admin bypass only in `Gate::before` (AppServiceProvider).
 - Store scope: `User::canAccessStore()` / `accessibleStores()`; routes with `{store}` must use `store.access` middleware (`EnsureStoreAccess`): other company → 404, same company unassigned → 403. Owner gets all company stores via `stores.access_all`.
 - Never check role names in feature code; check permissions.
+- Catalog (categories, brands, products, variants, units) uses `products.*` permissions — no separate `categories.*` (ADR-012).
 
 ## Inventory & checkout
 See CLAUDE.md §2. Row locking: `Inventory::where(...)->lockForUpdate()` inside `DB::transaction`, lock in deterministic order (by id) to avoid deadlocks; retry on deadlock (`DB::transaction($fn, 3)`).
 
 ## Flutter
+- Shared: `core/network/api_request.dart` (`apiRequest<T>()` → envelope data or ApiException), `core/network/paginated.dart`.
+- Thin CRUD features may merge DataSource into Repository and skip UseCases (categories does). Widgets still only talk to Riverpod.
 ```
 Widget → Riverpod (Notifier/AsyncNotifier) → UseCase → Repository → DataSource → Dio → API
 ```

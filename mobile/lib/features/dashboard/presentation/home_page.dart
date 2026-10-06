@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../auth/presentation/auth_controller.dart';
 
@@ -21,7 +22,17 @@ class HomePage extends ConsumerWidget {
           ),
         ],
       ),
-      body: Center(child: Text('Hello, ${user?.name ?? ''}')),
+      body: ListView(
+        children: [
+          ListTile(title: Text('Hello, ${user?.name ?? ''}')),
+          if (user?.can('products.view') ?? false)
+            ListTile(
+              leading: const Icon(Icons.category_outlined),
+              title: const Text('Categories'),
+              onTap: () => context.push('/categories'),
+            ),
+        ],
+      ),
     );
   }
 }

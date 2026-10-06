@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/dashboard/presentation/home_page.dart';
+import '../../features/products/presentation/categories_page.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   // Re-run redirects whenever the session changes.
@@ -25,6 +26,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: '/', builder: (_, _) => const HomePage()),
+      GoRoute(path: '/categories', builder: (_, _) => const CategoriesPage()),
       GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
       GoRoute(
         path: '/splash',

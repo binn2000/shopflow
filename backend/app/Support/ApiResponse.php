@@ -2,7 +2,10 @@
 
 namespace App\Support;
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
  * Standard JSON envelope for every API response.
@@ -24,6 +27,27 @@ final class ApiResponse
     public static function created(mixed $data = null, string $message = 'Created'): JsonResponse
     {
         return self::success($data, $message, 201);
+    }
+
+    /**
+     * Paginated list: data = {items: [...], meta: {current_page, per_page, total, last_page}}.
+     *
+     * @template TModel of Model
+     *
+     * @param  LengthAwarePaginator<int, TModel>  $paginator
+     * @param  class-string<JsonResource>  $resource
+     */
+    public static function paginated(LengthAwarePaginator $paginator, string $resource, string $message = 'Success'): JsonResponse
+    {
+        return self::success([
+            'items' => $resource::collection($paginator->getCollection()),
+            'meta' => [
+                'current_page' => $paginator->currentPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'last_page' => $paginator->lastPage(),
+            ],
+        ], $message);
     }
 
     /**

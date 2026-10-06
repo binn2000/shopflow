@@ -14,7 +14,20 @@ Envelope — success: `{"success":true,"message":"...","data":{}}` · error: `{"
 | GET | /stores/{store} | `stores.view` + store scope | 403 same company not assigned · 404 other company/unknown |
 | PATCH | /stores/{store} | `stores.update` + store scope | body any of `name`, `code` (unique per company, alpha_dash), `address`, `phone`, `is_active` |
 
+| GET | /categories | `products.view` | query `q` (name contains, literal), `is_active` (0/1), `page`, `per_page` (1–100, default 20). Sorted by sort_order, name |
+| POST | /categories | `products.create` | body `name` (required, ≤120, unique per company), `description` (≤500, nullable), `is_active`, `sort_order` (0–65535). 201 |
+| GET | /categories/{id} | `products.view` | |
+| PATCH | /categories/{id} | `products.update` | any of the create fields |
+| DELETE | /categories/{id} | `products.delete` | hard delete (TASK-006 will block when products reference it) |
+
 Store resource: `{id,company_id,name,code,address,phone,is_active}`.
+Category resource: `{id,name,description,is_active,sort_order,created_at,updated_at}`.
+
+## Lists (pagination)
+`data = {"items": [...], "meta": {"current_page", "per_page", "total", "last_page"}}`.
+
+## Company-scoped resources
+Catalog resources (categories, later brands/products/...) belong to the user's company; `company_id` in the body is ignored. Super Admin (no company) must send header `X-Company-Id: <id>`, otherwise 403. Another company's record → 404.
 
 ## Authorization rules
 - Every route with `{store}` uses the `store.access` middleware (scope) + a Policy/Gate (permission).

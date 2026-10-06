@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Category;
 use App\Models\Company;
 use App\Models\Role;
 use App\Models\Store;
@@ -44,6 +45,12 @@ class DatabaseSeeder extends Seeder
             $user->save();
             $user->roles()->sync([Role::where('name', $role)->value('id')]);
             $user->stores()->sync($storeIds);
+        }
+
+        foreach (['Beverages', 'Snacks', 'Dairy', 'Bakery', 'Household'] as $i => $name) {
+            Category::firstOrNew(['company_id' => $company->id, 'name' => $name])
+                ->forceFill(['company_id' => $company->id, 'sort_order' => $i])
+                ->save();
         }
     }
 }

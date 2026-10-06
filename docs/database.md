@@ -9,12 +9,13 @@ Engine: MariaDB 10.11 via Homebrew on :3307 (ADR-010). DB `shopflow`; tests use 
 
 ## Existing
 Framework: users, password_reset_tokens, sessions, cache, cache_locks, jobs, job_batches, failed_jobs, personal_access_tokens.
+TASK-004: categories (company_id FK, unique company_id+name, index company_id+is_active+sort_order).
 TASK-003: companies, stores (unique company_id+code), users.company_id (nullable FK, null = Super Admin), roles, permissions, permission_role, role_user, store_user.
 
 ## Planned (NOT created)
 | Domain | Tables | Task |
 |---|---|---|
-| Product | categories, brands, units, products, product_variants | 004–008 |
+| Product | brands, units, products, product_variants | 005–008 |
 | Inventory | inventories, inventory_transactions, stock_adjustments, stock_transfers, stock_transfer_items | 009–012 |
 | Sales | customers, orders, order_items, payments | 013–017 |
 | Purchasing | suppliers, purchase_orders, purchase_order_items | 018–020 |
@@ -25,6 +26,7 @@ TASK-003: companies, stores (unique company_id+code), users.company_id (nullable
 ```mermaid
 erDiagram
     companies ||--o{ stores : has
+    companies ||--o{ categories : catalog
     companies ||--o{ users : employs
     users }o--o{ roles : role_user
     roles }o--o{ permissions : permission_role
