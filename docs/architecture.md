@@ -26,13 +26,15 @@ Request → Middleware → FormRequest → Controller → Action/Service → Elo
 - Store scope: `User::canAccessStore()` / `accessibleStores()`; routes with `{store}` must use `store.access` middleware (`EnsureStoreAccess`): other company → 404, same company unassigned → 403. Owner gets all company stores via `stores.access_all`.
 - Never check role names in feature code; check permissions.
 - Catalog (categories, brands, products, variants, units) uses `products.*` permissions — no separate `categories.*` (ADR-012).
+- Catalog building blocks (reuse, don't copy): model trait `Models\Concerns\BelongsToCompanyCatalog` (`forCompany`, `nameContains`), `Policies\CompanyCatalogPolicy` (extend it), `Http\Requests\CatalogIndexRequest` (q / is_active / per_page).
 
 ## Inventory & checkout
 See CLAUDE.md §2. Row locking: `Inventory::where(...)->lockForUpdate()` inside `DB::transaction`, lock in deterministic order (by id) to avoid deadlocks; retry on deadlock (`DB::transaction($fn, 3)`).
 
 ## Flutter
 - Shared: `core/network/api_request.dart` (`apiRequest<T>()` → envelope data or ApiException), `core/network/paginated.dart`.
-- Thin CRUD features may merge DataSource into Repository and skip UseCases (categories does). Widgets still only talk to Riverpod.
+- Thin CRUD features may merge DataSource into Repository and skip UseCases. Widgets still only talk to Riverpod.
+- Simple catalog resources (categories, brands) share `features/products`: `domain/catalog.dart` (CatalogItem, CatalogInput, CatalogRepository<T>), `data/catalog_api_repository.dart`, `presentation/catalog_controller.dart`, `catalog_list_page.dart`, `catalog_form_dialog.dart`. A new simple resource = model + provider pair + page wrapper in `catalog_pages.dart`. Shared widgets live in `lib/shared/widgets/` (StateMessage).
 ```
 Widget → Riverpod (Notifier/AsyncNotifier) → UseCase → Repository → DataSource → Dio → API
 ```

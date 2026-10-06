@@ -2,16 +2,17 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToCompanyCatalog;
 use Database\Factories\CategoryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable(['name', 'description', 'is_active', 'sort_order'])]
 class Category extends Model
 {
+    use BelongsToCompanyCatalog;
+
     /** @use HasFactory<CategoryFactory> */
     use HasFactory;
 
@@ -24,19 +25,5 @@ class Category extends Model
             'is_active' => 'boolean',
             'sort_order' => 'integer',
         ];
-    }
-
-    /** @return BelongsTo<Company, $this> */
-    public function company(): BelongsTo
-    {
-        return $this->belongsTo(Company::class);
-    }
-
-    /**
-     * @param  Builder<Category>  $query
-     */
-    public function scopeForCompany(Builder $query, int $companyId): void
-    {
-        $query->where('company_id', $companyId);
     }
 }

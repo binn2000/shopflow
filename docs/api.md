@@ -20,7 +20,14 @@ Envelope — success: `{"success":true,"message":"...","data":{}}` · error: `{"
 | PATCH | /categories/{id} | `products.update` | any of the create fields |
 | DELETE | /categories/{id} | `products.delete` | hard delete (TASK-006 will block when products reference it) |
 
+| GET | /brands | `products.view` | query `q`, `is_active`, `page`, `per_page` (1–100). Sorted by name |
+| POST | /brands | `products.create` | body `name` (required, ≤120, unique per company), `description` (≤500, nullable), `is_active`. 201 |
+| GET | /brands/{id} | `products.view` | |
+| PATCH | /brands/{id} | `products.update` | any of the create fields |
+| DELETE | /brands/{id} | `products.delete` | hard delete (TASK-006 will block when products reference it) |
+
 Store resource: `{id,company_id,name,code,address,phone,is_active}`.
+Brand resource: `{id,name,description,is_active,created_at,updated_at}`.
 Category resource: `{id,name,description,is_active,sort_order,created_at,updated_at}`.
 
 ## Lists (pagination)

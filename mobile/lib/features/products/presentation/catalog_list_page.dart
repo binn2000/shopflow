@@ -2,33 +2,54 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../shared/widgets/state_message.dart';
 import '../../auth/presentation/auth_controller.dart';
-import '../domain/category.dart';
-import 'categories_controller.dart';
-import 'category_form_dialog.dart';
+import '../domain/catalog.dart';
+import 'catalog_controller.dart';
+import 'catalog_form_dialog.dart';
 
-class CategoriesPage extends ConsumerWidget {
-  const CategoriesPage({super.key});
+/// List + search + create/edit/delete screen shared by simple catalog resources.
+class CatalogListPage<T extends CatalogItem> extends ConsumerWidget {
+  const CatalogListPage({
+    super.key,
+    required this.title,
+    required this.entityLabel,
+    required this.emptyIcon,
+    required this.provider,
+  });
+
+  final String title;
+  final String entityLabel;
+  final IconData emptyIcon;
+  final AsyncNotifierProvider<CatalogController<T>, List<T>> provider;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(categoriesControllerProvider);
+    final state = ref.watch(provider);
+    final controller = ref.read(provider.notifier);
     final user = ref.watch(authControllerProvider).valueOrNull;
-    final controller = ref.read(categoriesControllerProvider.notifier);
     // UI hints only — the API enforces these permissions.
     final canCreate = user?.can('products.create') ?? false;
     final canUpdate = user?.can('products.update') ?? false;
     final canDelete = user?.can('products.delete') ?? false;
 
+    Future<void> openForm([T? item]) => showDialog<bool>(
+      context: context,
+      builder: (_) => CatalogFormDialog(
+        entityLabel: entityLabel,
+        item: item,
+        onSubmit: item == null
+            ? controller.create
+            : (input) => controller.save(item.id, input),
+      ),
+    );
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Categories')),
+      appBar: AppBar(title: Text(title)),
       floatingActionButton: canCreate
           ? FloatingActionButton(
-              tooltip: 'New category',
-              onPressed: () => showDialog<bool>(
-                context: context,
-                builder: (_) => CategoryFormDialog(onSubmit: controller.create),
-              ),
+              tooltip: 'New $entityLabel',
+              onPressed: openForm,
               child: const Icon(Icons.add),
             )
           : null,
@@ -37,10 +58,10 @@ class CategoriesPage extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: TextField(
-              key: const Key('category-search'),
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Search categories',
+              key: const Key('catalog-search'),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: 'Search ${title.toLowerCase()}',
               ),
               textInputAction: TextInputAction.search,
               onSubmitted: controller.search,
@@ -52,33 +73,24 @@ class CategoriesPage extends ConsumerWidget {
               child: state.when(
                 skipLoadingOnRefresh: true,
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (e, _) => _Message(
+                error: (e, _) => StateMessage(
                   icon: Icons.error_outline,
                   text: e is ApiException ? e.message : 'Something went wrong',
                   actionLabel: 'Retry',
                   onAction: controller.refresh,
                 ),
                 data: (items) => items.isEmpty
-                    ? const _Message(
-                        icon: Icons.category_outlined,
-                        text: 'No categories yet',
+                    ? StateMessage(
+                        icon: emptyIcon,
+                        text: 'No ${title.toLowerCase()} yet',
                       )
                     : ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
                         itemCount: items.length,
                         separatorBuilder: (_, _) => const Divider(height: 1),
-                        itemBuilder: (context, i) => _CategoryTile(
-                          category: items[i],
-                          onEdit: canUpdate
-                              ? () => showDialog<bool>(
-                                  context: context,
-                                  builder: (_) => CategoryFormDialog(
-                                    category: items[i],
-                                    onSubmit: (input) =>
-                                        controller.save(items[i].id, input),
-                                  ),
-                                )
-                              : null,
+                        itemBuilder: (context, i) => _CatalogTile(
+                          item: items[i],
+                          onEdit: canUpdate ? () => openForm(items[i]) : null,
                           onDelete: canDelete
                               ? () => _confirmDelete(
                                   context,
@@ -98,15 +110,15 @@ class CategoriesPage extends ConsumerWidget {
 
   Future<void> _confirmDelete(
     BuildContext context,
-    Category category,
-    CategoriesController controller,
+    T item,
+    CatalogController<T> controller,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete category?'),
-        content: Text('"${category.name}" will be removed.'),
+        title: Text('Delete $entityLabel?'),
+        content: Text('"${item.name}" will be removed.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -121,30 +133,28 @@ class CategoriesPage extends ConsumerWidget {
     );
     if (ok != true) return;
     try {
-      await controller.delete(category.id);
+      await controller.delete(item.id);
     } on ApiException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 }
 
-class _CategoryTile extends StatelessWidget {
-  const _CategoryTile({required this.category, this.onEdit, this.onDelete});
+class _CatalogTile extends StatelessWidget {
+  const _CatalogTile({required this.item, this.onEdit, this.onDelete});
 
-  final Category category;
+  final CatalogItem item;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      title: Text(category.name),
-      subtitle: category.description == null
-          ? null
-          : Text(category.description!),
+      title: Text(item.name),
+      subtitle: item.description == null ? null : Text(item.description!),
       leading: Icon(
-        category.isActive ? Icons.check_circle : Icons.pause_circle,
-        color: category.isActive ? Colors.green : Colors.grey,
+        item.isActive ? Icons.check_circle : Icons.pause_circle,
+        color: item.isActive ? Colors.green : Colors.grey,
       ),
       onTap: onEdit,
       trailing: onDelete == null
@@ -154,38 +164,6 @@ class _CategoryTile extends StatelessWidget {
               icon: const Icon(Icons.delete_outline),
               onPressed: onDelete,
             ),
-    );
-  }
-}
-
-class _Message extends StatelessWidget {
-  const _Message({
-    required this.icon,
-    required this.text,
-    this.actionLabel,
-    this.onAction,
-  });
-
-  final IconData icon;
-  final String text;
-  final String? actionLabel;
-  final VoidCallback? onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    // ListView so pull-to-refresh also works on empty/error states.
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      children: [
-        const SizedBox(height: 120),
-        Icon(icon, size: 48),
-        const SizedBox(height: 12),
-        Center(child: Text(text)),
-        if (onAction != null)
-          Center(
-            child: TextButton(onPressed: onAction, child: Text(actionLabel!)),
-          ),
-      ],
     );
   }
 }

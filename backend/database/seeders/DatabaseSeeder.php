@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Company;
 use App\Models\Role;
@@ -50,6 +51,12 @@ class DatabaseSeeder extends Seeder
         foreach (['Beverages', 'Snacks', 'Dairy', 'Bakery', 'Household'] as $i => $name) {
             Category::firstOrNew(['company_id' => $company->id, 'name' => $name])
                 ->forceFill(['company_id' => $company->id, 'sort_order' => $i])
+                ->save();
+        }
+
+        foreach (['Vinamilk', 'Coca-Cola', 'Orion', 'Unilever'] as $name) {
+            Brand::firstOrNew(['company_id' => $company->id, 'name' => $name])
+                ->forceFill(['company_id' => $company->id])
                 ->save();
         }
     }

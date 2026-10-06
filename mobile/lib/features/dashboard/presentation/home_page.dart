@@ -31,6 +31,12 @@ class HomePage extends ConsumerWidget {
               title: const Text('Categories'),
               onTap: () => context.push('/categories'),
             ),
+          if (user?.can('products.view') ?? false)
+            ListTile(
+              leading: const Icon(Icons.sell_outlined),
+              title: const Text('Brands'),
+              onTap: () => context.push('/brands'),
+            ),
         ],
       ),
     );

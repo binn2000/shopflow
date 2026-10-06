@@ -1,27 +1,33 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/network/api_exception.dart';
-import '../domain/category.dart';
+import '../domain/catalog.dart';
 
-/// Create (category == null) or edit dialog. [onSubmit] may throw ApiException;
-/// validation errors from the API are shown under the matching field.
-class CategoryFormDialog extends StatefulWidget {
-  const CategoryFormDialog({super.key, this.category, required this.onSubmit});
+/// Create (item == null) or edit dialog for name / description / active.
+/// [onSubmit] may throw ApiException; API validation errors show under fields.
+class CatalogFormDialog extends StatefulWidget {
+  const CatalogFormDialog({
+    super.key,
+    required this.entityLabel,
+    this.item,
+    required this.onSubmit,
+  });
 
-  final Category? category;
-  final Future<void> Function(CategoryInput input) onSubmit;
+  final String entityLabel;
+  final CatalogItem? item;
+  final Future<void> Function(CatalogInput input) onSubmit;
 
   @override
-  State<CategoryFormDialog> createState() => _CategoryFormDialogState();
+  State<CatalogFormDialog> createState() => _CatalogFormDialogState();
 }
 
-class _CategoryFormDialogState extends State<CategoryFormDialog> {
+class _CatalogFormDialogState extends State<CatalogFormDialog> {
   final _formKey = GlobalKey<FormState>();
-  late final _name = TextEditingController(text: widget.category?.name);
+  late final _name = TextEditingController(text: widget.item?.name);
   late final _description = TextEditingController(
-    text: widget.category?.description,
+    text: widget.item?.description,
   );
-  late bool _active = widget.category?.isActive ?? true;
+  late bool _active = widget.item?.isActive ?? true;
   bool _saving = false;
   String? _error;
   Map<String, dynamic> _fieldErrors = const {};
@@ -47,7 +53,7 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
     });
     try {
       await widget.onSubmit(
-        CategoryInput(
+        CatalogInput(
           name: _name.text,
           description: _description.text,
           isActive: _active,
@@ -67,15 +73,16 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final label = widget.entityLabel;
     return AlertDialog(
-      title: Text(widget.category == null ? 'New category' : 'Edit category'),
+      title: Text(widget.item == null ? 'New $label' : 'Edit $label'),
       content: Form(
         key: _formKey,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextFormField(
-              key: const Key('category-name'),
+              key: const Key('catalog-name'),
               controller: _name,
               autofocus: true,
               maxLength: 120,

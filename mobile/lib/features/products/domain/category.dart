@@ -1,4 +1,6 @@
-class Category {
+import 'catalog.dart';
+
+class Category implements CatalogItem {
   const Category({
     required this.id,
     required this.name,
@@ -7,9 +9,13 @@ class Category {
     this.sortOrder = 0,
   });
 
+  @override
   final int id;
+  @override
   final String name;
+  @override
   final String? description;
+  @override
   final bool isActive;
   final int sortOrder;
 
@@ -20,27 +26,4 @@ class Category {
     isActive: json['is_active'] as bool? ?? true,
     sortOrder: json['sort_order'] as int? ?? 0,
   );
-}
-
-/// Fields sent on create/update. Null = leave unchanged on update.
-class CategoryInput {
-  const CategoryInput({
-    this.name,
-    this.description,
-    this.isActive,
-    this.sortOrder,
-  });
-
-  final String? name;
-  final String? description;
-  final bool? isActive;
-  final int? sortOrder;
-
-  Map<String, dynamic> toJson() => {
-    if (name != null) 'name': name!.trim(),
-    if (description != null)
-      'description': description!.trim().isEmpty ? null : description!.trim(),
-    if (isActive != null) 'is_active': isActive,
-    if (sortOrder != null) 'sort_order': sortOrder,
-  };
 }
