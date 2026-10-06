@@ -27,6 +27,11 @@ Envelope — success: `{"success":true,"message":"...","data":{}}` · error: `{"
 | GET | /stores/{store}/stock-transfers/{id} | `inventory.view` + store scope | {store} must be source or destination, else 404 |
 | POST | /stores/{store}/stock-transfers/{id}/receive | `inventory.adjust` + **destination** store | optional `items` `[{product_variant_id, quantity_received 0..sent}]` (unlisted = as sent), `note`. Adds to destination (`transfer_in`); shortfall recorded as `shortage`, not refunded. Not destination → 403; not in transit → 409 |
 | POST | /stores/{store}/stock-transfers/{id}/cancel | `inventory.adjust` + **source** store | returns everything sent to the source (`transfer_in`). Not source → 403; not in transit → 409 |
+| GET | /customers | `customers.view` | query `q` (name / code / email contains; phone digits contained, "+84…" → "0…"), `phone` (exact after normalisation), `is_active`, `page`, `per_page` |
+| POST | /customers | `customers.create` (Cashier too) | body `name` (req, ≤120), `phone` (normalised: digits, +84→0; must be 0 + 8–10 digits; unique per company incl. deleted), `email` (lower-cased, unique per company), `address`, `note`, `is_active`. Code `CUS-000001` assigned. 201 |
+| GET | /customers/{id} | `customers.view` | other company → 404 |
+| PATCH | /customers/{id} | `customers.update` (Manager, Owner) | any create field; null clears phone/email |
+| DELETE | /customers/{id} | `customers.delete` (Manager, Owner) | soft delete; phone/email stay reserved |
 | GET | /categories | `products.view` | query `q` (name contains, literal), `is_active` (0/1), `page`, `per_page` (1–100, default 20). Sorted by sort_order, name |
 | POST | /categories | `products.create` | body `name` (required, ≤120, unique per company), `description` (≤500, nullable), `is_active`, `sort_order` (0–65535). 201 |
 | GET | /categories/{id} | `products.view` | |
@@ -55,6 +60,7 @@ Envelope — success: `{"success":true,"message":"...","data":{}}` · error: `{"
 Deleting a category/brand/unit that is referenced by any product (including soft-deleted) → **409** `"This {category|brand|unit} is used by products and cannot be deleted."`.
 
 Store resource: `{id,company_id,name,code,address,phone,is_active}`.
+Customer resource: `{id,code,name,phone,email,address,note,is_active,created_at,updated_at}`.
 Transfer resource: `{id,code,status,from_store:{id,name,code},to_store,note,receive_note,sent_by,sent_at,received_by,received_at,cancelled_by,cancelled_at,items_count (list),items[] (detail): {product_variant_id,sku,variant_name,product_name,quantity_sent,quantity_received,shortage},created_at}`.
 Product resource: `{id,name,sku,description,price,cost_price,track_inventory,is_active,category|null,brand|null,unit|null,default_variant_id,variants_count (list),variants[] (detail/create/update),created_at,updated_at}` — `sku`/`price`/`cost_price` = default variant (backward-compatible shortcut, ADR-014). `q` searches product name and **any variant SKU**; `sort=price` uses the default variant price.
 Variant resource: `{id,product_id,name,sku,barcode,price,cost_price,is_default,is_active,sort_order}`.

@@ -46,6 +46,10 @@ final class PermissionCatalog
         'inventory.view' => 'View inventory',
         'inventory.adjust' => 'Adjust inventory',
         'reports.view' => 'View reports',
+        'customers.view' => 'View customers',
+        'customers.create' => 'Create customers (also at the till)',
+        'customers.update' => 'Update customers',
+        'customers.delete' => 'Delete customers',
     ];
 
     /**
@@ -67,12 +71,14 @@ final class PermissionCatalog
                 'orders.view', 'orders.create', 'orders.cancel', 'orders.refund',
                 'inventory.view', 'inventory.adjust',
                 'reports.view',
+                'customers.view', 'customers.create', 'customers.update', 'customers.delete',
             ],
             self::CASHIER => [
                 'stores.view',
                 'products.view',
                 'orders.view', 'orders.create',
                 'inventory.view',
+                'customers.view', 'customers.create',
             ],
             self::WAREHOUSE => [
                 'stores.view',

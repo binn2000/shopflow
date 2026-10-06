@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BrandController;
 use App\Http\Controllers\Api\V1\CategoryController;
+use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProductVariantController;
@@ -32,6 +33,9 @@ Route::prefix('v1')->group(function () {
         Route::get('variants/lookup', VariantLookupController::class);
         Route::apiResource('products', ProductController::class);
         Route::apiResource('products.variants', ProductVariantController::class)->scoped();
+
+        // Company-scoped customers (Cashier may view + create at the till).
+        Route::apiResource('customers', CustomerController::class);
 
         Route::get('stores', [StoreController::class, 'index']);
 

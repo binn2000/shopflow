@@ -36,6 +36,11 @@ Request → Middleware → FormRequest → Controller → Action/Service → Elo
 - Barcode validation: `App\Rules\Barcode` (charset + GTIN check digit via `App\Support\Gtin`); POS lookup: `VariantLookupController` (`/variants/lookup`). Flutter: `ProductRepository.lookupByCode()` (scanner UI comes with POS, TASK-014).
 - Tests: `Product::factory()->create(['sku'=>…,'price'=>…])` still works — the factory moves those fields to the default variant.
 
+## Customers (TASK-013)
+- `customers.*` permissions: Cashier view + create (at the till), Manager/Owner all. `CustomerPolicy` extends `CompanyCatalogPolicy` with `$permission = 'customers'`.
+- Phone: `App\Support\Phone::normalize()` (digits, +84/84 → 0) applied in the request (`prepareForValidation`, so uniqueness checks the stored form) and in the model mutator; `normalizeForSearch()` for partial "+84 …" input.
+- Customer code `CUS-000001` is assigned in the model `created` event (`assignCode()`), so API, admin and seeders all get it. DatabaseSeeder no longer uses `WithoutModelEvents`.
+
 ## Admin panel (Filament 5, ADR-015)
 - Panel: `app/Providers/Filament/AdminPanelProvider.php`, path `/admin`, tenant `Company` (URL `/admin/{company}`), ownership relationship `company`. `User` implements `FilamentUser` (`canAccessPanel`: Super Admin or `admin.access`) and `HasTenants` (own company; Super Admin: all).
 - Resources in `app/Filament/Resources/<Plural>/` (Resource, Pages, Schemas/<X>Form, Tables/<X>Table). Filament calls the same Policies as the API.

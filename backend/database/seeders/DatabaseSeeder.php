@@ -8,6 +8,7 @@ use App\Enums\InventoryTransactionType;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Company;
+use App\Models\Customer;
 use App\Models\Inventory;
 use App\Models\ProductVariant;
 use App\Models\Role;
@@ -17,12 +18,11 @@ use App\Models\User;
 use App\Services\InventoryService;
 use App\Services\StockLine;
 use App\Support\Authorization\PermissionCatalog;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
+    // Model events stay ON: seeders must go through the same paths as the app (e.g. Customer codes).
 
     /**
      * Seed the application's database.
@@ -134,5 +134,13 @@ class DatabaseSeeder extends Seeder
             app(InventoryService::class)->move($store, InventoryTransactionType::AdjustmentIn, $lines, note: 'Demo opening stock');
             Inventory::where('store_id', $store->id)->update(['low_stock_threshold' => 10]);
         }
+
+        // Demo customers (idempotent by phone).
+        foreach ([['Nguyễn Văn An', '0912345678', 'an.nguyen@example.com'], ['Trần Thị Bình', '0987654321', null], ['Lê Văn Cường', '0909111222', null]] as [$name, $phone, $email]) {
+            Customer::firstOrNew(['company_id' => $company->id, 'phone' => $phone])
+                ->forceFill(['company_id' => $company->id, 'name' => $name, 'email' => $email])
+                ->save();
+        }
+        Customer::withTrashed()->whereNull('code')->each(fn (Customer $c) => $c->assignCode()); // backfill
     }
 }

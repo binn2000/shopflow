@@ -12,6 +12,7 @@ Engine: MariaDB 10.11 via Homebrew on :3307 (ADR-010). DB `shopflow`; tests use 
 
 ## Existing
 Framework: users, password_reset_tokens, sessions, cache, cache_locks, jobs, job_batches, failed_jobs, personal_access_tokens.
+TASK-013: customers (company_id, code CUS-000001 unique, name, phone normalised, email lower-cased, address, note, is_active, soft deletes; unique company_id+phone and company_id+email incl. soft-deleted; index company_id+name).
 TASK-012: stock_transfers (company_id, code TRF-000001, from_store_id, to_store_id, status in_transit/received/cancelled, note, receive_note, sent_by/at, received_by/at, cancelled_by/at) + stock_transfer_items (stock_transfer_id, product_variant_id, quantity_sent, quantity_received nullable; unique `stock_trf_items_trf_variant_unique`).
 TASK-011: stock_adjustments (company_id, store_id, code ADJ-000001 unique, reason, note, user_id, timestamps) + stock_adjustment_items (stock_adjustment_id, product_variant_id, counted_quantity nullable, quantity_change signed ≠0, quantity_before/after; unique `stock_adj_items_adj_variant_unique` — explicit name because the default exceeds MariaDB's 64-char limit).
 TASK-009/010: inventories (company_id, store_id, product_variant_id, quantity **UNSIGNED INT**, low_stock_threshold, unique store_id+product_variant_id); inventory_transactions (append-only: company_id, store_id, product_variant_id, type, quantity_change signed, quantity_before/after unsigned, nullable morph `reference` (morph-map aliases), user_id, note, created_at only).
@@ -25,7 +26,7 @@ TASK-003: companies, stores (unique company_id+code), users.company_id (nullable
 ## Planned (NOT created)
 | Domain | Tables | Task |
 |---|---|---|
-| Sales | customers, orders, order_items, payments | 013–017 |
+| Sales | orders, order_items, payments | 015–017 |
 | Purchasing | suppliers, purchase_orders, purchase_order_items | 018–020 |
 | Promotion | coupons, promotions, promotion_products | post-017 |
 | System | notifications, audit_logs, attachments | 025, 027 |
@@ -38,6 +39,7 @@ erDiagram
     companies ||--o{ brands : catalog
     companies ||--o{ units : catalog
     companies ||--o{ products : catalog
+    companies ||--o{ customers : serves
     categories |o--o{ products : classifies
     brands |o--o{ products : makes
     units |o--o{ products : measures
