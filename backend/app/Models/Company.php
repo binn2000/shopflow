@@ -52,4 +52,16 @@ class Company extends Model
     {
         return $this->hasMany(Product::class);
     }
+
+    /** @return HasMany<Inventory, $this> */
+    public function inventories(): HasMany
+    {
+        return $this->hasMany(Inventory::class);
+    }
+
+    /** @return HasMany<InventoryTransaction, $this> */
+    public function inventoryTransactions(): HasMany
+    {
+        return $this->hasMany(InventoryTransaction::class);
+    }
 }

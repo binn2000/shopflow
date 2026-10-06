@@ -4,14 +4,18 @@ namespace Database\Seeders;
 
 use App\Actions\Products\CreateProduct;
 use App\Actions\Products\ManageVariants;
+use App\Enums\InventoryTransactionType;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Company;
+use App\Models\Inventory;
 use App\Models\ProductVariant;
 use App\Models\Role;
 use App\Models\Store;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\InventoryService;
+use App\Services\StockLine;
 use App\Support\Authorization\PermissionCatalog;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -94,6 +98,10 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
+        // Plastic bags are sold but not stock-tracked (no inventory, never blocks a sale).
+        ProductVariant::where('company_id', $company->id)->where('sku', 'BAG')->first()?->product
+            ?->update(['track_inventory' => false]);
+
         // A multi-variant demo product.
         $coke = ProductVariant::where('company_id', $company->id)->where('sku', 'COKE-330')->first()?->product;
         if ($coke && ! ProductVariant::withTrashed()->where('company_id', $company->id)->where('sku', 'COKE-1500')->exists()) {
@@ -109,6 +117,22 @@ class DatabaseSeeder extends Seeder
         foreach ($barcodes as $sku => $barcode) {
             ProductVariant::where('company_id', $company->id)->where('sku', $sku)->whereNull('barcode')
                 ->update(['barcode' => $barcode]);
+        }
+
+        // Demo opening stock through InventoryService (writes ledger rows). Only for stores without stock yet.
+        $opening = ['MAIN' => ['COKE-330' => 48, 'COKE-1500' => 12, 'MILK-180' => 60, 'CHOCOPIE-12' => 6, 'OMO-800' => 0],
+            'BR01' => ['COKE-330' => 24, 'MILK-180' => 3]];
+        foreach ($opening as $code => $stock) {
+            $store = Store::where('company_id', $company->id)->where('code', $code)->firstOrFail();
+            if (Inventory::where('store_id', $store->id)->exists()) {
+                continue;
+            }
+            $lines = [];
+            foreach (array_filter($stock) as $sku => $qty) {
+                $lines[] = new StockLine(ProductVariant::where('company_id', $company->id)->where('sku', $sku)->value('id'), $qty);
+            }
+            app(InventoryService::class)->move($store, InventoryTransactionType::AdjustmentIn, $lines, note: 'Demo opening stock');
+            Inventory::where('store_id', $store->id)->update(['low_stock_threshold' => 10]);
         }
     }
 }

@@ -14,6 +14,10 @@ Envelope — success: `{"success":true,"message":"...","data":{}}` · error: `{"
 | GET | /stores/{store} | `stores.view` + store scope | 403 same company not assigned · 404 other company/unknown |
 | PATCH | /stores/{store} | `stores.update` + store scope | body any of `name`, `code` (unique per company, alpha_dash), `address`, `phone`, `is_active` |
 
+| GET | /stores/{store}/inventory | `inventory.view` + store scope | tracked variants of the company with stock in this store (0 when never stocked). Query `q` (product name / SKU contains, barcode exact), `category_id`, `low_stock` (1 = quantity ≤ threshold), `in_stock` (1/0), `page`, `per_page`. Item: `{product_variant_id,product_id,product_name,variant_name,sku,barcode,is_active,quantity,low_stock_threshold,is_low}` |
+| GET | /stores/{store}/inventory/{variant} | `inventory.view` + store scope | one stock level; untracked / other company → 404 |
+| PATCH | /stores/{store}/inventory/{variant} | `inventory.adjust` + store scope | body `low_stock_threshold` (required key, int ≥ 0 or null). **Never changes quantity** |
+| GET | /stores/{store}/inventory-transactions | `inventory.view` + store scope | stock ledger, newest first. Query `product_variant_id`, `type`, `from`, `to` (dates), `page`, `per_page`. Item: `{id,type,quantity_change,quantity_before,quantity_after,product_variant:{id,sku,name,product_name},reference:{type,id}\|null,user:{id,name}\|null,note,created_at}` |
 | GET | /categories | `products.view` | query `q` (name contains, literal), `is_active` (0/1), `page`, `per_page` (1–100, default 20). Sorted by sort_order, name |
 | POST | /categories | `products.create` | body `name` (required, ≤120, unique per company), `description` (≤500, nullable), `is_active`, `sort_order` (0–65535). 201 |
 | GET | /categories/{id} | `products.view` | |
@@ -64,3 +68,10 @@ Catalog resources (categories, later brands/products/...) belong to the user's c
 - Permission catalog & role matrix: `backend/app/Support/Authorization/PermissionCatalog.php`.
 
 Tokens expire after `SANCTUM_TOKEN_EXPIRATION` minutes (default 43200 = 30 days); expired/revoked ⇒ 401.
+
+## Stock rules (ADR-016, ADR-017)
+- Quantities are whole units (integer ≥ 0). Stock changes **only** through server-side business actions (adjustments TASK-011, sales TASK-017, purchases TASK-020, transfers TASK-012) — there is no endpoint that sets a quantity.
+- A decrease that would go below zero is refused with **409**:
+  `{"success":false,"message":"Insufficient stock.","errors":{"stock":[{"product_variant_id":2,"sku":"MILK-180","available":1,"requested":3}]}}` — every short line is listed and nothing is written.
+- Products with `track_inventory=false` are never stocked and never block a sale.
+- Transaction types: `purchase`, `sale`, `sale_return`, `adjustment_in`, `adjustment_out`, `transfer_in`, `transfer_out`.

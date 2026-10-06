@@ -38,6 +38,12 @@ class HomePage extends ConsumerWidget {
                 onTap: () => context.push(path),
               ),
           ],
+          if (user?.can('inventory.view') ?? false)
+            ListTile(
+              leading: const Icon(Icons.warehouse_outlined),
+              title: const Text('Stock'),
+              onTap: () => context.push('/inventory'),
+            ),
         ],
       ),
     );

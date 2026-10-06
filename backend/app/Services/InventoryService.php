@@ -1,0 +1,179 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\InventoryTransactionType;
+use App\Exceptions\InsufficientStockException;
+use App\Models\Inventory;
+use App\Models\InventoryTransaction;
+use App\Models\ProductVariant;
+use App\Models\Store;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+
+/**
+ * The ONLY way to change stock (ADR-016). Every change writes an inventory_transactions row.
+ *
+ * - Runs in a DB transaction (joins the caller's transaction, e.g. checkout).
+ * - Locks the affected inventory rows FOR UPDATE in ascending variant id order (deadlock-safe).
+ * - Refuses to go below zero (ADR-017): throws InsufficientStockException listing every shortage,
+ *   before anything is written.
+ * - Variants of products with track_inventory = false are skipped (no stock, no ledger row).
+ */
+class InventoryService
+{
+    /**
+     * @param  list<StockLine>  $lines
+     * @return list<InventoryTransaction>
+     *
+     * @throws InsufficientStockException
+     */
+    public function move(
+        Store $store,
+        InventoryTransactionType $type,
+        array $lines,
+        ?Model $reference = null,
+        ?User $user = null,
+        ?string $note = null,
+    ): array {
+        $quantities = $this->mergeLines($lines);
+        if ($quantities->isEmpty()) {
+            return [];
+        }
+
+        return DB::transaction(function () use ($store, $type, $quantities, $reference, $user, $note) {
+            $variants = $this->trackedVariants($store, $quantities->keys()->all());
+            if ($variants->isEmpty()) {
+                return [];
+            }
+            $ids = $variants->keys()->sort()->values()->all();
+
+            // Make sure every row exists, then lock them in a fixed order.
+            DB::table('inventories')->insertOrIgnore(array_map(fn (int $id) => [
+                'company_id' => $store->company_id,
+                'store_id' => $store->id,
+                'product_variant_id' => $id,
+                'quantity' => 0,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ], $ids));
+
+            /** @var Collection<int, Inventory> $rows */
+            $rows = Inventory::query()
+                ->where('store_id', $store->id)
+                ->whereIn('product_variant_id', $ids)
+                ->orderBy('product_variant_id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('product_variant_id');
+
+            $direction = $type->direction();
+            if ($direction < 0) {
+                $this->assertAvailable($rows, $variants, $quantities);
+            }
+
+            $transactions = [];
+            foreach ($ids as $id) {
+                $inventory = $rows[$id];
+                $change = $direction * (int) $quantities[$id];
+                $before = $inventory->quantity;
+                $after = $before + $change;
+
+                $inventory->forceFill(['quantity' => $after])->save();
+
+                $transaction = new InventoryTransaction;
+                $transaction->forceFill([
+                    'company_id' => $store->company_id,
+                    'store_id' => $store->id,
+                    'product_variant_id' => $id,
+                    'type' => $type,
+                    'quantity_change' => $change,
+                    'quantity_before' => $before,
+                    'quantity_after' => $after,
+                    'reference_type' => $reference?->getMorphClass(),
+                    'reference_id' => $reference?->getKey(),
+                    'user_id' => $user?->id,
+                    'note' => $note,
+                ])->save();
+                $transactions[] = $transaction;
+            }
+
+            return $transactions;
+        });
+    }
+
+    /**
+     * Current quantity (0 when the store never had the variant).
+     */
+    public function quantity(Store $store, ProductVariant $variant): int
+    {
+        return (int) Inventory::query()
+            ->where('store_id', $store->id)
+            ->where('product_variant_id', $variant->id)
+            ->value('quantity');
+    }
+
+    /**
+     * @param  list<StockLine>  $lines
+     * @return Collection<int, int> variant id => total quantity
+     */
+    private function mergeLines(array $lines): Collection
+    {
+        return collect($lines)
+            ->groupBy(fn (StockLine $line) => $line->variantId)
+            ->map(fn (Collection $group) => (int) $group->sum(fn (StockLine $line) => $line->quantity));
+    }
+
+    /**
+     * @param  list<int>  $variantIds
+     * @return Collection<int, ProductVariant> keyed by id
+     */
+    private function trackedVariants(Store $store, array $variantIds): Collection
+    {
+        $variants = ProductVariant::query()
+            ->withTrashed()
+            ->whereIn('id', $variantIds)
+            ->with(['product' => fn ($q) => $q->withTrashed()])
+            ->get()
+            ->keyBy('id');
+
+        foreach ($variantIds as $id) {
+            $variant = $variants->get($id);
+            if ($variant === null || $variant->company_id !== $store->company_id) {
+                throw new InvalidArgumentException("Variant {$id} does not belong to the store's company.");
+            }
+        }
+
+        return $variants->filter(fn (ProductVariant $v) => $v->product->track_inventory);
+    }
+
+    /**
+     * @param  Collection<int, Inventory>  $rows
+     * @param  Collection<int, ProductVariant>  $variants
+     * @param  Collection<int, int>  $quantities
+     *
+     * @throws InsufficientStockException
+     */
+    private function assertAvailable(Collection $rows, Collection $variants, Collection $quantities): void
+    {
+        $shortages = [];
+        foreach ($rows as $id => $inventory) {
+            $requested = (int) $quantities[$id];
+            if ($inventory->quantity < $requested) {
+                $shortages[] = [
+                    'product_variant_id' => (int) $id,
+                    'sku' => $variants[$id]->sku,
+                    'available' => $inventory->quantity,
+                    'requested' => $requested,
+                ];
+            }
+        }
+
+        if ($shortages !== []) {
+            throw new InsufficientStockException($shortages);
+        }
+    }
+}

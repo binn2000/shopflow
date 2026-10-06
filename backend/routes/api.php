@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProductVariantController;
 use App\Http\Controllers\Api\V1\StoreController;
+use App\Http\Controllers\Api\V1\StoreInventoryController;
 use App\Http\Controllers\Api\V1\UnitController;
 use App\Http\Controllers\Api\V1\VariantLookupController;
 use Illuminate\Support\Facades\Route;
@@ -36,6 +37,12 @@ Route::prefix('v1')->group(function () {
         Route::middleware('store.access')->prefix('stores/{store}')->group(function () {
             Route::get('/', [StoreController::class, 'show']);
             Route::patch('/', [StoreController::class, 'update']);
+
+            // Stock (read + settings). Quantities change only via InventoryService.
+            Route::get('inventory', [StoreInventoryController::class, 'index']);
+            Route::get('inventory/{variant}', [StoreInventoryController::class, 'show']);
+            Route::patch('inventory/{variant}', [StoreInventoryController::class, 'update']);
+            Route::get('inventory-transactions', [StoreInventoryController::class, 'transactions']);
         });
     });
 });

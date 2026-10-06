@@ -11,6 +11,7 @@ Engine: MariaDB 10.11 via Homebrew on :3307 (ADR-010). DB `shopflow`; tests use 
 
 ## Existing
 Framework: users, password_reset_tokens, sessions, cache, cache_locks, jobs, job_batches, failed_jobs, personal_access_tokens.
+TASK-009/010: inventories (company_id, store_id, product_variant_id, quantity **UNSIGNED INT**, low_stock_threshold, unique store_id+product_variant_id); inventory_transactions (append-only: company_id, store_id, product_variant_id, type, quantity_change signed, quantity_before/after unsigned, nullable morph `reference` (morph-map aliases), user_id, note, created_at only).
 TASK-008: product_variants.barcode (nullable, unique company_id+barcode incl. soft-deleted; NULLs allowed many times).
 TASK-007: product_variants (company_id denormalised, product_id FK restrict, name, sku **unique company_id+sku incl. soft-deleted**, price/cost_price BIGINT VND, is_default, is_active, sort_order, soft deletes). Migration `move_product_pricing_to_variants` copied products.sku/price/cost_price into a "Default" variant per product and dropped those columns (rollback restores them from the default variant; extra variants are lost on rollback).
 TASK-006: units (company-scoped, unique name); products (company_id, nullable category_id/brand_id/unit_id FKs **restrictOnDelete**, name, description, track_inventory, is_active, soft deletes; index company_id+is_active+name; sku/price moved to variants in TASK-007).
@@ -21,7 +22,7 @@ TASK-003: companies, stores (unique company_id+code), users.company_id (nullable
 ## Planned (NOT created)
 | Domain | Tables | Task |
 |---|---|---|
-| Inventory | inventories, inventory_transactions, stock_adjustments, stock_transfers, stock_transfer_items | 009–012 |
+| Inventory | stock_adjustments, stock_transfers, stock_transfer_items | 011–012 |
 | Sales | customers, orders, order_items, payments | 013–017 |
 | Purchasing | suppliers, purchase_orders, purchase_order_items | 018–020 |
 | Promotion | coupons, promotions, promotion_products | post-017 |
@@ -39,6 +40,10 @@ erDiagram
     brands |o--o{ products : makes
     units |o--o{ products : measures
     products ||--|{ product_variants : "sells as (1 default)"
+    stores ||--o{ inventories : holds
+    product_variants ||--o{ inventories : "stocked as"
+    stores ||--o{ inventory_transactions : ledger
+    product_variants ||--o{ inventory_transactions : moves
     companies ||--o{ users : employs
     users }o--o{ roles : role_user
     roles }o--o{ permissions : permission_role

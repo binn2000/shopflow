@@ -41,9 +41,17 @@ Request → Middleware → FormRequest → Controller → Action/Service → Elo
 - Resources in `app/Filament/Resources/<Plural>/` (Resource, Pages, Schemas/<X>Form, Tables/<X>Table). Filament calls the same Policies as the API.
 - Tenant safety: global tenant scope applies inside the panel only. Use `scopedUnique()` / `scopedExists()` (never `unique()`/`exists()` for company data); relationship pickers (CheckboxList/Select) also need a server-side rule that ids belong to `Filament::getTenant()`.
 - Product edit page: `VariantsRelationManager` (create/edit/delete via ManageVariants; rule errors → danger notification; no bulk actions). Create/Edit product pages call Create/UpdateProduct (`handleRecordCreation/Update`).
+- Inventory admin: read-only `Inventories` (Stock) and `InventoryTransactions` (Stock ledger) resources, store-scoped via `Filament/Support/StoreScope` (also used by StoreResource).
 - Guarded deletes (category/brand/unit) go through `DeleteCatalogLookup` via `Filament/Support/CatalogLookup::deleteAction()`; no bulk delete for them. Products: soft delete + restore, no force delete.
 - Assets: published by `php artisan filament:upgrade` (composer post-autoload-dump), git-ignored.
 - Tests: `tests/Feature/Admin/AdminTestCase` (`loginToPanel()` sets tenant + boots panel); Livewire `Livewire::test(Page::class)`.
+
+## Inventory (ADR-016, ADR-017)
+- `App\Services\InventoryService::move(Store, InventoryTransactionType, list<StockLine>, ?reference, ?user, ?note)` is the **only** writer of `inventories.quantity`. It: merges duplicate lines → `insertOrIgnore` missing rows → `lockForUpdate` rows ordered by variant id → for decreases checks all lines and throws `InsufficientStockException` (409, all shortages) before writing → updates quantities and writes one immutable `InventoryTransaction` per variant. Joins the caller's DB transaction (checkout).
+- Untracked products (`track_inventory=false`) are skipped. Variants of another company → `InvalidArgumentException` (programming error).
+- DB backstop: `inventories.quantity` is UNSIGNED (strict mode rejects negatives). Ledger model throws on update/delete.
+- Verified with two concurrent processes (stock 1, two sales): the second waits for the lock, then gets 409; final stock 0, one sale row.
+- Polymorphic references use `Relation::morphMap` aliases (AppServiceProvider) — register each new reference model there.
 
 ## Inventory & checkout
 See CLAUDE.md §2. Row locking: `Inventory::where(...)->lockForUpdate()` inside `DB::transaction`, lock in deterministic order (by id) to avoid deadlocks; retry on deadlock (`DB::transaction($fn, 3)`).

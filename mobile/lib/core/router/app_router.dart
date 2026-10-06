@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/dashboard/presentation/home_page.dart';
+import '../../features/inventory/domain/stock.dart';
+import '../../features/inventory/presentation/stock_ledger_page.dart';
+import '../../features/inventory/presentation/stock_page.dart';
 import '../../features/products/domain/product.dart';
 import '../../features/products/presentation/catalog_pages.dart';
 import '../../features/products/presentation/product_form_page.dart';
@@ -32,6 +35,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/categories', builder: (_, _) => const CategoriesPage()),
       GoRoute(path: '/brands', builder: (_, _) => const BrandsPage()),
       GoRoute(path: '/units', builder: (_, _) => const UnitsPage()),
+      GoRoute(
+        path: '/inventory',
+        builder: (_, _) => const StockPage(),
+        routes: [
+          GoRoute(
+            path: ':storeId/ledger/:variantId',
+            builder: (_, state) => StockLedgerPage(
+              storeId: int.parse(state.pathParameters['storeId']!),
+              variantId: int.parse(state.pathParameters['variantId']!),
+              level: state.extra is StockLevel
+                  ? state.extra! as StockLevel
+                  : null,
+            ),
+          ),
+        ],
+      ),
       GoRoute(
         path: '/products',
         builder: (_, _) => const ProductsPage(),

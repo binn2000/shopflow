@@ -2,9 +2,11 @@
 
 namespace App\Providers;
 
+use App\Models\Store;
 use App\Models\User;
 use App\Support\Authorization\PermissionCatalog;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
@@ -25,6 +27,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Short, stable aliases in *_type columns (e.g. inventory_transactions.reference_type) instead of
+        // class names. Add every model used as a polymorphic reference here (adjustments, orders, …).
+        Relation::morphMap([
+            'user' => User::class,
+            'store' => Store::class,
+        ]);
+
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)
             ->by(strtolower($request->string('email')->toString()).'|'.$request->ip()));
 

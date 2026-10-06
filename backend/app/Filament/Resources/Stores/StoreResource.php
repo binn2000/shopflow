@@ -6,8 +6,8 @@ use App\Filament\Resources\Stores\Pages\EditStore;
 use App\Filament\Resources\Stores\Pages\ListStores;
 use App\Filament\Resources\Stores\Schemas\StoreForm;
 use App\Filament\Resources\Stores\Tables\StoresTable;
+use App\Filament\Support\StoreScope;
 use App\Models\Store;
-use App\Models\User;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -60,14 +60,6 @@ class StoreResource extends Resource
      */
     public static function getEloquentQuery(): Builder
     {
-        /** @var User $user */
-        $user = auth()->user();
-        $query = parent::getEloquentQuery();
-
-        if (! $user->isSuperAdmin() && ! $user->hasPermission('stores.access_all')) {
-            $query->whereIn('stores.id', $user->stores()->select('stores.id'));
-        }
-
-        return $query;
+        return StoreScope::apply(parent::getEloquentQuery(), 'stores.id');
     }
 }
