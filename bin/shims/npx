@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# ShopFlow-only Node 22 (nvm). Global default (Node 18) is untouched.
+exec "$HOME/.nvm/versions/node/v22.23.3/bin/npx" "$@"

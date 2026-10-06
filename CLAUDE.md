@@ -7,7 +7,7 @@ Read this file FIRST every session. Update it LAST every task. Detail docs live 
 shopflow/
 ├── backend/   Laravel REST API (Laravel 13, PHP 8.5 via bin/php)
 ├── mobile/    Flutter app (Flutter 3.41.4, Dart 3.11.1)
-├── bin/       php wrapper (8.5), env.sh, services.sh (MariaDB :3307, Redis :6380)
+├── bin/       php wrapper (8.5), shims (php, node, npm, npx), env.sh, services.sh (MariaDB :3307, Redis :6380)
 ├── docs/      environment.md, architecture.md, database.md
 └── CLAUDE.md
 ```
@@ -26,6 +26,7 @@ Project-isolated toolchain. The user's other project still uses PHP 7.4 / Larave
 | Flutter / Dart | 3.41.4 / 3.11.1 |
 | Database | **Homebrew MariaDB 10.11 on 127.0.0.1:3307**, data in `~/.shopflow/mysql`, root without password (local only). DBs: `shopflow` (dev), `shopflow_testing` (PHPUnit). XAMPP MariaDB (:3306) is NOT used by ShopFlow |
 | Redis | Homebrew Redis on 127.0.0.1:**6380**, data in `~/.shopflow/redis`, client `predis` |
+| Node (for Vite/Tailwind) | **22.23.3 via nvm** for ShopFlow only (`.nvmrc` = 22, shims `bin/shims/{node,npm,npx}`); global nvm default stays 18 for the user's other projects. `cd backend && npm install && npm run build` |
 | Start/stop services | `bin/services.sh start\|stop\|status` (must be started after each reboot) |
 | Docker | not installed / not needed |
 | Git | repo initialised at project root (branch `main`), **no commits yet** (commit only when user asks) |
@@ -136,7 +137,7 @@ Validate uploads (MIME, extension, size, storage path). Rate-limit auth. Don't l
 
 MariaDB 10.11 (Homebrew, port 3307; see ADR-010). **No Docker MySQL.** Set `Schema::defaultStringLength` not needed (utf8mb4 + modern InnoDB). Tables are created per feature, never all at once; no duplicate tables; never edit used migrations.
 Planned domains (NOT created yet): Organization (companies, stores, users, roles, permissions, role_user, permission_role, store_user) · Product (categories, brands, products, product_variants, units) · Inventory (inventories, inventory_transactions, stock_adjustments, stock_transfers, stock_transfer_items) · Sales (customers, orders, order_items, payments) · Purchasing (suppliers, purchase_orders, purchase_order_items) · Promotion (coupons, promotions, promotion_products) · System (notifications, audit_logs, attachments).
-Existing tables (migrated on `shopflow`): brands (TASK-005), categories (TASK-004); companies, stores, roles, permissions, permission_role, role_user, store_user (TASK-003); `users`, `password_reset_tokens`, `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `personal_access_tokens`.
+Existing tables (migrated on `shopflow`): units, products (TASK-006), brands (TASK-005), categories (TASK-004); companies, stores, roles, permissions, permission_role, role_user, store_user (TASK-003); `users`, `password_reset_tokens`, `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `personal_access_tokens`.
 
 ---
 
@@ -148,7 +149,7 @@ Backend
 - Foundation (TASK-001): DONE — Laravel 13, `/api/v1/health`, JSON envelope + exception rendering, Pint, Larastan, 3 tests green
 - Authentication (TASK-002): DONE — login/logout/me with Sanctum Bearer tokens (30-day expiry), login throttle 5/min per email+IP, 12 tests green
 - Authorization (TASK-003): DONE — companies/stores/roles/permissions, Gate per permission + Super Admin `Gate::before`, `store.access` middleware, StorePolicy, `/stores` index/show/update; 30 backend tests green
-- Products: IN_PROGRESS — Categories (TASK-004) and Brands (TASK-005) DONE: company-scoped CRUD `/categories`, `/brands`, shared catalog trait/policy/index request; 48 backend tests green. Products/Variants/Barcode TODO
+- Products: IN_PROGRESS — Categories (004), Brands (005), Units + Products (006) DONE: company-scoped CRUD, integer VND prices, soft-deleted products, 409 guard on deleting used lookups; 65 backend tests green. Variants (007) / Barcode (008) TODO
 - Inventory: TODO
 - Orders: TODO
 - Purchases: TODO
@@ -159,10 +160,13 @@ Flutter
 - Authorization data (TASK-003): User model parses roles/permissions/stores; `user.can()` for UI only
 - Authentication (TASK-002): DONE — login page, secure-storage token, Dio auth interceptor (401 ⇒ session cleared), GoRouter auth redirect, session restore, logout; 13 tests green
 - Dashboard: TODO
-- Products: IN_PROGRESS — generic catalog list/form (Categories + Brands pages: list/search/create/edit/delete, loading/empty/error, permission-aware), 27 Flutter tests green
+- Products: IN_PROGRESS — Products list (search, category chips, infinite scroll, VND formatting) + full-page product form (lookups dropdowns, API errors per field, delete); Categories/Brands/Units via generic catalog page; 41 Flutter tests green
 - POS: TODO
 - Orders: TODO
 - Inventory: TODO
+
+Admin panel (Filament 5.9, `/admin`)
+- TASK-036: DONE — tenant = company, access via `admin.access` (Owner, Manager; Super Admin switches companies); resources Products, Categories, Brands, Units, Stores (view/edit only), Users (roles + stores); 18 admin tests
 
 Infrastructure
 - MariaDB: DONE for local dev — 10.11 on :3307 (`bin/services.sh`)
@@ -198,7 +202,7 @@ Format: `TASK-ID | Title | Priority | Status | Dependencies | Acceptance Criteri
 ### Phase 2 — Product
 - **TASK-004 | Categories | P1 | DONE (2026-10-06) | 003 |** AC met: `categories` table (company-scoped, unique name per company); `GET/POST /categories`, `GET/PATCH/DELETE /categories/{id}` with `products.*` permissions; search `q`, `is_active` filter, pagination envelope; other company → 404; Super Admin via `X-Company-Id`; company_id never from body; Flutter categories page + tests. Out of scope: nested categories, images, soft delete; deletion guard when products exist → TASK-006.
 - **TASK-005 | Brands | P1 | DONE (2026-10-06) | 003 |** AC met: `brands` table (company-scoped, unique name per company); `GET/POST /brands`, `GET/PATCH/DELETE /brands/{id}` with `products.*`; search/filter/pagination; other company → 404; Super Admin via `X-Company-Id`; refactored shared catalog code (backend trait/base policy/index request; Flutter generic catalog repository/controller/page/dialog) with categories behaviour unchanged; tests. Out of scope: logos/images; deletion guard → TASK-006.
-- TASK-006 Products | P0 | TODO | 004, 005
+- **TASK-006 | Products | P0 | DONE (2026-10-06) | 004, 005 |** AC met: `units` + `products` tables; CRUD `/units`, `/products` (`products.*`); SKU unique per company (incl. soft-deleted), lookups must belong to company, integer VND validation (ADR-013); list search (name/SKU), filters, whitelisted sort, pagination; soft delete; 409 when deleting category/brand/unit in use (row lock + FK restrict); Flutter products list/form + units page; tests. Out of scope: images, barcode (008), variants (007), tax rate (decide at checkout TASK-017), stock (009).
 - TASK-007 Product Variants | P1 | TODO | 006
 - TASK-008 Barcode | P2 | TODO | 006
 
@@ -236,6 +240,11 @@ Format: `TASK-ID | Title | Priority | Status | Dependencies | Acceptance Criteri
 - TASK-029 Offline POS | P3 | TODO | 017 stable
 - TASK-030 Sync | P3 | TODO | 029
 
+### Phase 8b — Web interfaces (approved 2026-10-06, plan in ADR-015)
+- **TASK-036 | Filament Admin Panel | P1 | DONE (2026-10-06) | 003, 006 |** AC met: Filament 5.9 at `/admin`, company multi-tenancy (`/admin/{company}`), `admin.access` / `users.view` / `users.manage` permissions, Cashier/Warehouse 403, other company 404, Super Admin can open any company; Products (soft delete + restore, no force delete, integer VND, SKU unique incl. trashed, lookups tenant-checked), Categories/Brands/Units (shared `Filament/Support/CatalogLookup`, in-use delete → notification, no bulk delete), Stores (edit only, store scope like API), Users (password hashed, blank keeps, Super Admin role not grantable, only tenant stores assignable — server-side rule, cannot delete self); tests `tests/Feature/Admin/*`.
+- TASK-037 | Flutter Web layout for staff (wide-screen navigation rail, `flutter build web`) | P2 | TODO | 014 (build together with POS)
+- TASK-038 | Public storefront (Blade + Tailwind + Alpine, `Web/` controllers, `resources/views/web`) | P3 | ON HOLD | **needs explicit user confirmation of scope** (online selling is not in the original spec)
+
 ### Phase 9 — Production
 - TASK-031 Testing | P1 | TODO | all features
 - TASK-032 Security Audit | P1 | TODO | 031
@@ -252,20 +261,25 @@ Notes on TASK-001 deviations: PHP static analysis = Larastan level 5; formatter 
 ## 6. Decisions resolved / open
 
 Resolved 2026-10-06 (user approved "go"): D1 upgrade → Laravel 13 / PHP 8.5 isolated to ShopFlow (ADR-010) · D2 own MariaDB 10.11 on :3307 (ADR-010) · D3 Reverb (ADR-008) · D5 git init done · D6 Redis via Homebrew :6380.
-Open: **D4 Admin panel** (ask after TASK-003 — now) — Filament now installable (PHP 8.5); deferred, no data to manage yet. Decide after TASK-003.
+Resolved 2026-10-06: **D7 default variant** — every product has ≥1 variant (simple product = 1 default variant); inventory and order items always reference `product_variant_id` (write ADR-014 in TASK-007) · **D4 Admin panel** — user approved installing Filament (v5.9 verified installable on Laravel 13 via composer dry-run).
+Resolved 2026-10-06: **D8 Web UI** — user approved ADR-015 plan (Filament admin now; Flutter Web with POS; storefront on hold until scope confirmed).
 
 ---
 
 ## 7. Session Handoff
 
-- **Last completed:** TASK-005 Brands (2026-10-06). **Not committed** — user commits only on request (TASK-004 committed as 3ddc28b).
+- **Last completed:** TASK-036 Filament Admin (2026-10-06). **Not committed** — TASK-006 and TASK-036 changes are both uncommitted (user commits only on request; TASK-005 = 4ab3905).
 - **Currently working on:** nothing.
-- **Next task:** TASK-006 Products (company-scoped; category_id/brand_id FKs with restrictOnDelete + 409 on deleting used category/brand; units table if needed; SKU unique per company; price as decimal or minor units — record ADR first). Write AC into §5 first. Ask about D4 (Filament) after TASK-006.
-- **Files changed (TASK-005, uncommitted):** migration `2026_10_06_065500_create_brands_table`, `Brand` model + factory, `Models/Concerns/BelongsToCompanyCatalog`, `Policies/CompanyCatalogPolicy` (Category/BrandPolicy extend it), `CatalogIndexRequest`, `Brands/{Store,Update}BrandRequest`, `BrandResource`, `BrandController`, `CategoryController`/`Category` refactored, routes, seeder (4 demo brands), `tests/Feature/Api/V1/Brands/BrandTest.php`; mobile `features/products/{domain/catalog.dart,domain/brand.dart,data/catalog_api_repository.dart,presentation/{catalog_controller,catalog_list_page,catalog_form_dialog,catalog_pages,brands_controller,categories_controller}.dart}`, `shared/widgets/state_message.dart`, router `/brands`, home link, `test/features/products/catalog_test.dart` (replaces categories_test.dart); removed category-specific repository/dialog/page files.
+- **Next task:** TASK-007 Product Variants — approved design (D7): every product has ≥1 variant, simple product = 1 default variant; inventory/order items reference `product_variant_id`. Write ADR-014 + AC first. Include the admin (Filament) part: variants relation manager on ProductResource. Order after that: TASK-008 … TASK-014 POS (+ TASK-037 Flutter Web).
+- **Files changed (TASK-036, uncommitted):** `composer.json/lock` (filament/filament ^5.9, post-autoload-dump `filament:upgrade`), `bootstrap/providers.php`, `app/Providers/Filament/AdminPanelProvider.php`, `app/Filament/Resources/{Products,Categories,Brands,Units,Stores,Users}/**`, `app/Filament/Support/CatalogLookup.php`, `app/Support/Money.php` (MAX + format; ProductRules uses Money::MAX), `User` (FilamentUser, HasTenants), `Company` (tenant relationships), `UserPolicy`, `PermissionCatalog` (admin.access, users.view, users.manage; manager gets admin.access + users.view), `.gitignore` (published Filament assets), `.nvmrc`, `bin/shims/{node,npm,npx}`, `tests/Feature/Admin/*`.
+- **Files changed (TASK-006, uncommitted):** migrations `2026_10_06_070306_create_units_table`, `2026_10_06_070307_create_products_table`; models `Unit`, `Product`, trait `HasCatalogProducts` (Category/Brand use it); `Actions/Catalog/DeleteCatalogLookup` (Category/Brand/UnitController destroy use it); `UnitPolicy`, `ProductPolicy`; requests `Units/*`, `Products/{ProductRules,Store,Update,ProductIndexRequest}`; resources `UnitResource`, `ProductResource`; controllers `UnitController`, `ProductController`; routes; factories; seeder (5 units, 5 demo products); tests `Units/UnitTest`, `Products/ProductTest`, `Products/LookupDeletionGuardTest`; mobile `core/utils/money.dart`, `features/products/{domain/{unit,product,product_repository}.dart, data/product_{remote_data_source,repository_impl}.dart, presentation/{units_controller,products_controller,products_page,product_form_page}.dart}`, `catalog_pages.dart` (UnitsPage), router `/units`, `/products`, `/products/new`, `/products/:id`, home links; tests `core/utils/money_test.dart`, `features/products/products_test.dart`.
+- **Files changed (TASK-005, committed 4ab3905):** migration `2026_10_06_065500_create_brands_table`, `Brand` model + factory, `Models/Concerns/BelongsToCompanyCatalog`, `Policies/CompanyCatalogPolicy` (Category/BrandPolicy extend it), `CatalogIndexRequest`, `Brands/{Store,Update}BrandRequest`, `BrandResource`, `BrandController`, `CategoryController`/`Category` refactored, routes, seeder (4 demo brands), `tests/Feature/Api/V1/Brands/BrandTest.php`; mobile `features/products/{domain/catalog.dart,domain/brand.dart,data/catalog_api_repository.dart,presentation/{catalog_controller,catalog_list_page,catalog_form_dialog,catalog_pages,brands_controller,categories_controller}.dart}`, `shared/widgets/state_message.dart`, router `/brands`, home link, `test/features/products/catalog_test.dart` (replaces categories_test.dart); removed category-specific repository/dialog/page files.
 - **Files changed (TASK-004, committed 3ddc28b):** migration `2026_10_06_064617_create_categories_table`, `Category` model + factory, `CategoryPolicy`, `Store/UpdateCategoryRequest`, `CategoryResource`, `CategoryController`, `CompanyContext`, `ApiResponse::paginated`, routes, seeder (5 demo categories), `tests/Feature/Api/V1/Categories/CategoryTest.php`; mobile `core/network/{api_request,paginated}.dart`, auth data source refactored to `apiRequest`, `features/products/**`, router `/categories`, home link, `test/features/products/categories_test.dart`.
 - **Files changed (TASK-003):** 5 migrations (2026_10_06_0508xx), models Company/Store/Role/Permission/User, `PermissionCatalog`, `RolesAndPermissionsSeeder`, `DatabaseSeeder` (demo company, 2 stores, 5 demo accounts `{admin,owner,manager,cashier,warehouse}@shopflow.test` / `password`, local only), `EnsureStoreAccess`, `StorePolicy`, `StoreController`, `UpdateStoreRequest`, `StoreResource`, `UserResource`, routes, tests (`tests/Concerns/CreatesUsersWithRoles.php`, `Feature/Authorization`, `Feature/Api/V1/Stores`); mobile `auth/domain/user.dart` + test.
 - **Files changed (TASK-002):** backend `AuthController`, `LoginUser` action, `LoginRequest`, `UserResource`, `routes/api.php`, `AppServiceProvider` (login limiter), `config/sanctum.php`, `User` (HasApiTokens), seeder (dev account `admin@shopflow.test` / `password`, local only), `tests/Feature/Api/V1/Auth/AuthTest.php`; mobile `core/storage`, `core/network/dio_client.dart`, `features/auth/**`, `features/dashboard/presentation/home_page.dart`, router, tests. Earlier (TASK-001): whole `backend/` regenerated as Laravel 13 (+ `app/Support/ApiResponse.php`, `HealthController`, `routes/api.php`, `bootstrap/app.php`, `phpunit.xml`, `phpstan.neon`, `tests/Feature/Api/V1/HealthTest.php`); `mobile/lib/**` skeleton + tests; `bin/*`; root `.gitignore`; docs.
 - **Known issues:** port 8000 is used by the user's other project (baophapluat) — ShopFlow uses 8010 (AppConfig default updated); services don't auto-start after reboot (`bin/services.sh start`); `backend-laravel8-old/` still present (git-ignored) — ask user before deleting; Laravel default `web` welcome route still exists; `APP_DEBUG=true` locally (API errors still sanitized); no commits yet; docs/environment.md & architecture.md partly updated — re-check them if inconsistent with §0 (§0 wins).
+- **Tests (after TASK-036):** backend 83 passed, phpstan 0, pint pass; mobile unchanged (41 passed). Manual: `/admin/login` 200, guest `/admin` → login, Filament CSS 200, API health 200. Admin test caught a real hole (CheckboxList accepted foreign store ids) — fixed with a server-side rule.
+- **Tests (after TASK-006):** backend 65 passed, phpstan 0, pint pass; flutter analyze clean, 41 passed; curl :8010 verified list sort/pagination, cashier create 403, decimal price + duplicate SKU 422, delete used category 409.
 - **Tests (after TASK-005):** backend 48 passed, phpstan 0, pint pass; flutter analyze clean, 27 passed; curl :8010 verified warehouse list ok / delete 403 / manager duplicate 422.
 - **Tests (after TASK-004):** backend 41 passed, phpstan 0, pint pass; flutter analyze clean, 24 passed; curl on :8010 verified cashier list ok / create 403 / owner duplicate 422.
 - **Tests (after TASK-003):** backend 30 passed, phpstan 0, pint pass; flutter analyze clean, 15 passed. Dev DB migrated + seeded.
@@ -293,6 +307,8 @@ Format: ID — Decision — Reason — Alternatives — Date. Never reverse with
 - **ADR-010 — Project-isolated toolchain: Laravel 13 + PHP 8.5 (`bin/php`), MariaDB 10.11 on :3307 and Redis on :6380 managed by `bin/services.sh`, data in `~/.shopflow`.** Reason: XAMPP MariaDB 10.1 / PHP 7.4 too old for modern Laravel, and user's other project must keep using them. Alternatives: upgrade XAMPP globally (rejected: breaks other project); Docker MySQL (forbidden). Date 2026-10-06.
 - **ADR-011 — Authorization model: global roles (role_user) + permissions (permission_role) defined in code (`PermissionCatalog`) and synced by seeder; store scope via store_user + `stores.access_all`; one role set per user across their company (no per-store roles).** Reason: simple, testable, matches spec. Alternatives: spatie/laravel-permission (extra dependency, teams feature for per-store roles — reconsider if per-store roles become a requirement); roles per store (more complex). Date 2026-10-06.
 - **ADR-012 — Catalog entities (categories, brands, products, variants, units) reuse `products.*` permissions and are company-scoped via `CompanyContext`; lists use the `{items, meta}` pagination envelope.** Reason: fewer permissions to manage, catalog shared by all stores of a company. Alternatives: per-entity permissions (`categories.*`) — add later only if a role needs finer control; store-scoped catalog (rejected: duplicates data per store; store-specific data like stock/price overrides belong to inventory). Date 2026-10-06.
+- **ADR-013 — Money is integer VND end-to-end** (DB unsigned BIGINT, PHP int, JSON number without decimals, Dart int; formatting only in UI). Reason: VND has no minor unit in practice; integers avoid float/decimal rounding bugs and conversion code. Alternatives: `decimal(14,2)` (needless fractional part, string/float handling in PHP/Dart); minor units ×100 (no benefit for VND). Consequence: percentage discounts/taxes (TASK-017) must round to whole VND in one documented place. Single currency only. Date 2026-10-06.
+- **ADR-015 — Web interfaces: (1) Filament 5 admin at `/admin` for Super Admin/Owner/Manager, Blade+Livewire server-rendered, company = Filament tenant, same Policies/Actions as the API (no duplicated business rules); (2) staff web app = Flutter Web build of `mobile/` (no second frontend); (3) optional public storefront in Blade + Tailwind + Alpine (`Web/` controllers) only if the user confirms the scope.** Reason: matches the user's previous Blade admin/frontend split, zero duplication of POS UI, Filament gives CRUD quickly with policies. Alternatives: custom Blade admin like baophapluat (much more code), Inertia/Vue SPA (second frontend stack), separate React web POS (duplicates Flutter). Rules: admin forms must mirror API validation (use `scopedUnique`/`scopedExists`, never plain `unique`/`exists`), relationship pickers need a server-side tenant check, no bulk delete for guarded entities. Date 2026-10-06.
 
 ---
 

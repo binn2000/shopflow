@@ -29,6 +29,9 @@ final class PermissionCatalog
 
     /** @var array<string, string> name => label */
     public const PERMISSIONS = [
+        'admin.access' => 'Access the admin panel',
+        'users.view' => 'View users',
+        'users.manage' => 'Create, update and delete users of the company',
         'stores.view' => 'View stores',
         'stores.update' => 'Update stores',
         'stores.access_all' => 'Access every store of the company',
@@ -58,6 +61,7 @@ final class PermissionCatalog
             self::SUPER_ADMIN => [],
             self::OWNER => $all,
             self::MANAGER => [
+                'admin.access', 'users.view',
                 'stores.view',
                 'products.view', 'products.create', 'products.update', 'products.delete',
                 'orders.view', 'orders.create', 'orders.cancel', 'orders.refund',

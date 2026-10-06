@@ -26,8 +26,21 @@ Envelope — success: `{"success":true,"message":"...","data":{}}` · error: `{"
 | PATCH | /brands/{id} | `products.update` | any of the create fields |
 | DELETE | /brands/{id} | `products.delete` | hard delete (TASK-006 will block when products reference it) |
 
+| GET/POST/GET/PATCH/DELETE | /units, /units/{id} | `products.*` | same shape and rules as brands |
+| GET | /products | `products.view` | query `q` (name or SKU contains), `category_id`, `brand_id`, `is_active`, `sort` (`name`,`-name`,`price`,`-price`,`created_at`,`-created_at`; default `name`), `page`, `per_page` (1–100) |
+| POST | /products | `products.create` | body: `name` (req, ≤200), `sku` (req, ≤64, `[A-Za-z0-9._-]`, unique per company incl. deleted products), `price` (req, integer VND 0–1e12), `cost_price` (integer VND, nullable), `category_id`/`brand_id`/`unit_id` (nullable, must belong to the company), `description` (≤5000), `track_inventory` (default true), `is_active` (default true). 201 |
+| GET | /products/{id} | `products.view` | |
+| PATCH | /products/{id} | `products.update` | any create field; `null` clears a lookup |
+| DELETE | /products/{id} | `products.delete` | **soft delete**; SKU stays reserved |
+
+Deleting a category/brand/unit that is referenced by any product (including soft-deleted) → **409** `"This {category|brand|unit} is used by products and cannot be deleted."`.
+
 Store resource: `{id,company_id,name,code,address,phone,is_active}`.
-Brand resource: `{id,name,description,is_active,created_at,updated_at}`.
+Product resource: `{id,name,sku,description,price,cost_price,track_inventory,is_active,category:{id,name}|null,brand:{id,name}|null,unit:{id,name}|null,created_at,updated_at}`.
+
+## Money
+All amounts are **integer VND** in JSON (no decimals, no strings). Decimal values are rejected with 422 (ADR-013).
+Brand / Unit resource: `{id,name,description,is_active,created_at,updated_at}`.
 Category resource: `{id,name,description,is_active,sort_order,created_at,updated_at}`.
 
 ## Lists (pagination)

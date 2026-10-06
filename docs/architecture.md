@@ -16,7 +16,7 @@ Request → Middleware → FormRequest → Controller → Action/Service → Elo
 - Envelope: success `{success:true,message,data}`; error `{success:false,message,errors}`.
 - Lists: `ApiResponse::paginated()` → `data: {items: [...], meta: {current_page, per_page, total, last_page}}` (decided TASK-004).
 - Company scope: `App\Support\CompanyContext::id($request)` — user's company, or `X-Company-Id` for Super Admin. Never take company_id from the request body. Policies return `Response::denyAsNotFound()` for other companies' records; FormRequests return `Gate::inspect(...)` (a Response, not bool) to keep that 404.
-- Money: integer minor units or `decimal(14,2)` — decide in TASK-006 (one choice for the whole project, record as ADR).
+- Money: **integer VND** everywhere — DB unsigned BIGINT, PHP int, JSON int, Dart int (ADR-013). Validate with `integer`; format only in UI (`core/utils/money.dart` `formatVnd`/`parseVnd`). Future percentage maths (discount/tax) must round to whole VND explicitly in one place.
 - Status codes: 200/201/204, 401, 403, 404, 409 (conflict, e.g. stock), 422, 429, 500.
 
 ## Authorization
@@ -26,7 +26,16 @@ Request → Middleware → FormRequest → Controller → Action/Service → Elo
 - Store scope: `User::canAccessStore()` / `accessibleStores()`; routes with `{store}` must use `store.access` middleware (`EnsureStoreAccess`): other company → 404, same company unassigned → 403. Owner gets all company stores via `stores.access_all`.
 - Never check role names in feature code; check permissions.
 - Catalog (categories, brands, products, variants, units) uses `products.*` permissions — no separate `categories.*` (ADR-012).
+- Lookups referenced by products (category/brand/unit) use `HasCatalogProducts` + `Actions\Catalog\DeleteCatalogLookup` (locks row, 409 if used, FK restrict as backstop).
 - Catalog building blocks (reuse, don't copy): model trait `Models\Concerns\BelongsToCompanyCatalog` (`forCompany`, `nameContains`), `Policies\CompanyCatalogPolicy` (extend it), `Http\Requests\CatalogIndexRequest` (q / is_active / per_page).
+
+## Admin panel (Filament 5, ADR-015)
+- Panel: `app/Providers/Filament/AdminPanelProvider.php`, path `/admin`, tenant `Company` (URL `/admin/{company}`), ownership relationship `company`. `User` implements `FilamentUser` (`canAccessPanel`: Super Admin or `admin.access`) and `HasTenants` (own company; Super Admin: all).
+- Resources in `app/Filament/Resources/<Plural>/` (Resource, Pages, Schemas/<X>Form, Tables/<X>Table). Filament calls the same Policies as the API.
+- Tenant safety: global tenant scope applies inside the panel only. Use `scopedUnique()` / `scopedExists()` (never `unique()`/`exists()` for company data); relationship pickers (CheckboxList/Select) also need a server-side rule that ids belong to `Filament::getTenant()`.
+- Guarded deletes (category/brand/unit) go through `DeleteCatalogLookup` via `Filament/Support/CatalogLookup::deleteAction()`; no bulk delete for them. Products: soft delete + restore, no force delete.
+- Assets: published by `php artisan filament:upgrade` (composer post-autoload-dump), git-ignored.
+- Tests: `tests/Feature/Admin/AdminTestCase` (`loginToPanel()` sets tenant + boots panel); Livewire `Livewire::test(Page::class)`.
 
 ## Inventory & checkout
 See CLAUDE.md §2. Row locking: `Inventory::where(...)->lockForUpdate()` inside `DB::transaction`, lock in deterministic order (by id) to avoid deadlocks; retry on deadlock (`DB::transaction($fn, 3)`).
@@ -34,7 +43,7 @@ See CLAUDE.md §2. Row locking: `Inventory::where(...)->lockForUpdate()` inside 
 ## Flutter
 - Shared: `core/network/api_request.dart` (`apiRequest<T>()` → envelope data or ApiException), `core/network/paginated.dart`.
 - Thin CRUD features may merge DataSource into Repository and skip UseCases. Widgets still only talk to Riverpod.
-- Simple catalog resources (categories, brands) share `features/products`: `domain/catalog.dart` (CatalogItem, CatalogInput, CatalogRepository<T>), `data/catalog_api_repository.dart`, `presentation/catalog_controller.dart`, `catalog_list_page.dart`, `catalog_form_dialog.dart`. A new simple resource = model + provider pair + page wrapper in `catalog_pages.dart`. Shared widgets live in `lib/shared/widgets/` (StateMessage).
+- Simple catalog resources (categories, brands) share `features/products`: `domain/catalog.dart` (CatalogItem, CatalogInput, CatalogRepository<T>), `data/catalog_api_repository.dart`, `presentation/catalog_controller.dart`, `catalog_list_page.dart`, `catalog_form_dialog.dart`. A new simple resource = model + provider pair + page wrapper in `catalog_pages.dart` (units uses it). Products are richer: `product_remote_data_source` → `product_repository_impl` → `ProductsController` (filters + load-more pagination) → `ProductsPage` / `ProductFormPage` (full-page form, fixed bottom Save). Shared widgets live in `lib/shared/widgets/` (StateMessage).
 ```
 Widget → Riverpod (Notifier/AsyncNotifier) → UseCase → Repository → DataSource → Dio → API
 ```

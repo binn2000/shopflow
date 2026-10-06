@@ -5,10 +5,14 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Support\Authorization\PermissionCatalog;
 use Database\Factories\UserFactory;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Models\Contracts\HasTenants;
+use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -18,7 +22,7 @@ use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements FilamentUser, HasTenants
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
@@ -104,6 +108,34 @@ class User extends Authenticatable
 
         return $this->hasPermission('stores.access_all')
             || $this->stores()->whereKey($store->getKey())->exists();
+    }
+
+    /**
+     * Admin panel (Filament): Super Admin, or anyone with "admin.access" (Owner, Manager).
+     */
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return $this->isSuperAdmin() || $this->hasPermission('admin.access');
+    }
+
+    /**
+     * Filament tenants = companies. Super Admin may switch between all of them.
+     *
+     * @return Collection<int, Company>
+     */
+    public function getTenants(Panel $panel): Collection
+    {
+        if ($this->isSuperAdmin()) {
+            return Company::query()->orderBy('name')->get();
+        }
+
+        return Company::query()->whereKey($this->company_id)->get();
+    }
+
+    public function canAccessTenant(Model $tenant): bool
+    {
+        return $this->isSuperAdmin()
+            || ($tenant instanceof Company && $tenant->getKey() === $this->company_id);
     }
 
     /** @return Builder<Store> */
