@@ -4,7 +4,7 @@ namespace App\Filament\Resources\StockAdjustments\Schemas;
 
 use App\Enums\StockAdjustmentReason;
 use App\Filament\Support\StoreScope;
-use App\Models\ProductVariant;
+use App\Filament\Support\VariantPicker;
 use App\Models\Store;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Repeater;
@@ -15,7 +15,6 @@ use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
-use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Multi-line adjustment / stock count. Applying is done by CreateStockAdjustment (the same action as the API).
@@ -42,13 +41,7 @@ class StockAdjustmentForm
                 ->columns(3)
                 ->defaultItems(1)
                 ->schema([
-                    Select::make('product_variant_id')
-                        ->label('Product')
-                        ->searchable()
-                        ->required()
-                        ->distinct()
-                        ->getSearchResultsUsing(fn (string $search) => self::variantOptions($search))
-                        ->getOptionLabelUsing(fn ($value) => self::variantOptions(null, (int) $value)[(int) $value] ?? null),
+                    VariantPicker::make(),
                     ToggleButtons::make('mode')
                         ->options(['change' => 'Change (±)', 'count' => 'Counted'])
                         ->default('change')
@@ -64,29 +57,5 @@ class StockAdjustmentForm
                         ->helperText(fn (Get $get) => $get('mode') === 'count' ? 'Quantity actually on the shelf' : 'e.g. 10 or -2'),
                 ]),
         ]);
-    }
-
-    /**
-     * Tracked, non-deleted variants of the current company: "Product · Variant (SKU)".
-     *
-     * @return array<int, string>
-     */
-    private static function variantOptions(?string $search, ?int $id = null): array
-    {
-        return ProductVariant::query()
-            ->where('company_id', Filament::getTenant()?->getKey())
-            ->whereHas('product', fn (Builder $q) => $q->where('track_inventory', true))
-            ->when($id !== null, fn (Builder $q) => $q->whereKey($id))
-            ->when($search !== null, fn (Builder $q) => $q->where(fn (Builder $w) => $w
-                ->where('sku', 'like', '%'.addcslashes($search, '%_\\').'%')
-                ->orWhere('barcode', $search)
-                ->orWhereHas('product', fn (Builder $p) => $p->where('name', 'like', '%'.addcslashes($search, '%_\\').'%'))))
-            ->with('product:id,name')
-            ->limit(50)
-            ->get()
-            ->mapWithKeys(fn (ProductVariant $v) => [
-                $v->id => ($v->name === ProductVariant::DEFAULT_NAME ? $v->product->name : "{$v->product->name} · {$v->name}")." ({$v->sku})",
-            ])
-            ->all();
     }
 }

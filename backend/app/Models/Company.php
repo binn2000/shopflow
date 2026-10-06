@@ -70,4 +70,10 @@ class Company extends Model
     {
         return $this->hasMany(StockAdjustment::class);
     }
+
+    /** @return HasMany<StockTransfer, $this> */
+    public function stockTransfers(): HasMany
+    {
+        return $this->hasMany(StockTransfer::class);
+    }
 }

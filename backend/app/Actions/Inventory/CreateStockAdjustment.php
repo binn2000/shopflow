@@ -2,11 +2,11 @@
 
 namespace App\Actions\Inventory;
 
+use App\Actions\Inventory\Concerns\ValidatesStockVariants;
 use App\Enums\InventoryTransactionType;
 use App\Enums\StockAdjustmentReason;
 use App\Exceptions\InsufficientStockException;
 use App\Models\InventoryTransaction;
-use App\Models\ProductVariant;
 use App\Models\StockAdjustment;
 use App\Models\Store;
 use App\Models\User;
@@ -25,6 +25,8 @@ use Illuminate\Validation\ValidationException;
  */
 class CreateStockAdjustment
 {
+    use ValidatesStockVariants;
+
     public function __construct(private readonly InventoryService $inventory) {}
 
     /**
@@ -35,7 +37,7 @@ class CreateStockAdjustment
     public function execute(Store $store, User $user, StockAdjustmentReason $reason, ?string $note, array $items): StockAdjustment
     {
         $variantIds = array_map(fn (array $i) => (int) $i['product_variant_id'], $items);
-        $this->assertSellableTrackedVariants($store, $variantIds);
+        $this->assertTrackedCompanyVariants($store, $variantIds);
 
         return DB::transaction(function () use ($store, $user, $reason, $note, $items) {
             $current = $this->inventory->lockedQuantities($store, array_map(fn (array $i) => (int) $i['product_variant_id'], $items));
@@ -92,33 +94,5 @@ class CreateStockAdjustment
 
             return $adjustment;
         });
-    }
-
-    /**
-     * Variants must belong to the store's company, not be deleted, and be stock-tracked.
-     *
-     * @param  list<int>  $variantIds
-     *
-     * @throws ValidationException
-     */
-    private function assertSellableTrackedVariants(Store $store, array $variantIds): void
-    {
-        $valid = ProductVariant::query()
-            ->whereIn('id', $variantIds)
-            ->where('company_id', $store->company_id)
-            ->whereHas('product', fn ($q) => $q->where('track_inventory', true))
-            ->pluck('id')
-            ->all();
-
-        $errors = [];
-        foreach ($variantIds as $index => $id) {
-            if (! in_array($id, $valid, true)) {
-                $errors["items.{$index}.product_variant_id"] = 'This variant does not exist or its stock is not tracked.';
-            }
-        }
-
-        if ($errors !== []) {
-            throw ValidationException::withMessages($errors);
-        }
     }
 }

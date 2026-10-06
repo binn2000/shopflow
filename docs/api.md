@@ -21,6 +21,12 @@ Envelope — success: `{"success":true,"message":"...","data":{}}` · error: `{"
 | GET | /stores/{store}/stock-adjustments | `inventory.view` + store scope | newest first, `items_count`; `per_page` |
 | POST | /stores/{store}/stock-adjustments | `inventory.adjust` + store scope | **applies immediately**. Body `reason` (`opening`,`count`,`damage`,`loss`,`found`,`other`), `note` (≤500), `items` (1–200): `{product_variant_id, quantity_change}` (±, ≠0, \|x\|≤1e6) **or** `{product_variant_id, counted_quantity}` (0–1e6; difference computed after locking). Variants must be tracked, of this company, distinct. Lines with no change are dropped; nothing to change → 422. Decrease below zero → 409 (whole adjustment rolled back). 201 with items `{product_variant_id,sku,variant_name,product_name,counted_quantity,quantity_change,quantity_before,quantity_after}` |
 | GET | /stores/{store}/stock-adjustments/{id} | `inventory.view` + store scope | adjustment of another store → 404. No PATCH/DELETE (405): corrections are new adjustments |
+| GET | /stores/{store}/transfer-destinations | `inventory.adjust` + store scope | other active stores of the company `[{id,name,code}]` (user need not be assigned to them) |
+| GET | /stores/{store}/stock-transfers | `inventory.view` + store scope | transfers from or to {store}; `direction` (`incoming`,`outgoing`,`all`), `status` (`in_transit`,`received`,`cancelled`), `per_page` |
+| POST | /stores/{store}/stock-transfers | `inventory.adjust` + source store scope | **send**: body `to_store_id` (other active store, same company), `note`, `items` (1–200) `{product_variant_id, quantity≥1}` (tracked, distinct). Stock leaves {store} now (`transfer_out`); 409 on shortage (nothing created). Status `in_transit` |
+| GET | /stores/{store}/stock-transfers/{id} | `inventory.view` + store scope | {store} must be source or destination, else 404 |
+| POST | /stores/{store}/stock-transfers/{id}/receive | `inventory.adjust` + **destination** store | optional `items` `[{product_variant_id, quantity_received 0..sent}]` (unlisted = as sent), `note`. Adds to destination (`transfer_in`); shortfall recorded as `shortage`, not refunded. Not destination → 403; not in transit → 409 |
+| POST | /stores/{store}/stock-transfers/{id}/cancel | `inventory.adjust` + **source** store | returns everything sent to the source (`transfer_in`). Not source → 403; not in transit → 409 |
 | GET | /categories | `products.view` | query `q` (name contains, literal), `is_active` (0/1), `page`, `per_page` (1–100, default 20). Sorted by sort_order, name |
 | POST | /categories | `products.create` | body `name` (required, ≤120, unique per company), `description` (≤500, nullable), `is_active`, `sort_order` (0–65535). 201 |
 | GET | /categories/{id} | `products.view` | |
@@ -49,6 +55,7 @@ Envelope — success: `{"success":true,"message":"...","data":{}}` · error: `{"
 Deleting a category/brand/unit that is referenced by any product (including soft-deleted) → **409** `"This {category|brand|unit} is used by products and cannot be deleted."`.
 
 Store resource: `{id,company_id,name,code,address,phone,is_active}`.
+Transfer resource: `{id,code,status,from_store:{id,name,code},to_store,note,receive_note,sent_by,sent_at,received_by,received_at,cancelled_by,cancelled_at,items_count (list),items[] (detail): {product_variant_id,sku,variant_name,product_name,quantity_sent,quantity_received,shortage},created_at}`.
 Product resource: `{id,name,sku,description,price,cost_price,track_inventory,is_active,category|null,brand|null,unit|null,default_variant_id,variants_count (list),variants[] (detail/create/update),created_at,updated_at}` — `sku`/`price`/`cost_price` = default variant (backward-compatible shortcut, ADR-014). `q` searches product name and **any variant SKU**; `sort=price` uses the default variant price.
 Variant resource: `{id,product_id,name,sku,barcode,price,cost_price,is_default,is_active,sort_order}`.
 

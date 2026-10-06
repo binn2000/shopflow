@@ -41,6 +41,7 @@ Request → Middleware → FormRequest → Controller → Action/Service → Elo
 - Resources in `app/Filament/Resources/<Plural>/` (Resource, Pages, Schemas/<X>Form, Tables/<X>Table). Filament calls the same Policies as the API.
 - Tenant safety: global tenant scope applies inside the panel only. Use `scopedUnique()` / `scopedExists()` (never `unique()`/`exists()` for company data); relationship pickers (CheckboxList/Select) also need a server-side rule that ids belong to `Filament::getTenant()`.
 - Product edit page: `VariantsRelationManager` (create/edit/delete via ManageVariants; rule errors → danger notification; no bulk actions). Create/Edit product pages call Create/UpdateProduct (`handleRecordCreation/Update`).
+- Stock transfers admin: create = send (source must be accessible, re-checked server-side), view page with Receive (prefilled repeater) / Cancel actions gated by `StockTransferPolicy::receive/cancel`; list shows transfers touching the user's stores. Variant select shared: `Filament/Support/VariantPicker`.
 - Stock adjustments admin: list/create(repeater, change or count)/view, no edit; create page re-checks the posted store server-side and turns 409/422 into danger notifications.
 - Inventory admin: read-only `Inventories` (Stock) and `InventoryTransactions` (Stock ledger) resources, store-scoped via `Filament/Support/StoreScope` (also used by StoreResource).
 - Guarded deletes (category/brand/unit) go through `DeleteCatalogLookup` via `Filament/Support/CatalogLookup::deleteAction()`; no bulk delete for them. Products: soft delete + restore, no force delete.
@@ -53,6 +54,7 @@ Request → Middleware → FormRequest → Controller → Action/Service → Elo
 - DB backstop: `inventories.quantity` is UNSIGNED (strict mode rejects negatives). Ledger model throws on update/delete.
 - Verified with two concurrent processes (stock 1, two sales): the second waits for the lock, then gets 409; final stock 0, one sale row.
 - Stock adjustments: `Actions/Inventory/CreateStockAdjustment` (validates tracked company variants → `InventoryService::lockedQuantities()` → counts become deltas under the lock → `move(AdjustmentOut)` then `move(AdjustmentIn)` with the adjustment as reference → item rows from the ledger rows). Same action from API and Filament.
+- Stock transfers (ADR-018): `Actions/Inventory/{SendStockTransfer,ReceiveStockTransfer,CancelStockTransfer}`. Send = `transfer_out` at source; receive/cancel lock the transfer row FOR UPDATE and require `in_transit` (409 otherwise) → `transfer_in` at destination (received qty) or back at source (cancel). Verified with two concurrent receives: second → 409, stock added once. Shared variant validation: `Actions/Inventory/Concerns/ValidatesStockVariants`.
 - Polymorphic references use `Relation::morphMap` aliases (AppServiceProvider) — register each new reference model there.
 
 ## Inventory & checkout

@@ -7,7 +7,10 @@ import '../../features/auth/presentation/login_page.dart';
 import '../../features/dashboard/presentation/home_page.dart';
 import '../../features/inventory/domain/stock.dart';
 import '../../features/inventory/presentation/stock_ledger_page.dart';
+import '../../features/inventory/presentation/send_transfer_page.dart';
 import '../../features/inventory/presentation/stock_page.dart';
+import '../../features/inventory/presentation/transfer_detail_page.dart';
+import '../../features/inventory/presentation/transfers_page.dart';
 import '../../features/products/domain/product.dart';
 import '../../features/products/presentation/catalog_pages.dart';
 import '../../features/products/presentation/product_form_page.dart';
@@ -35,6 +38,25 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/categories', builder: (_, _) => const CategoriesPage()),
       GoRoute(path: '/brands', builder: (_, _) => const BrandsPage()),
       GoRoute(path: '/units', builder: (_, _) => const UnitsPage()),
+      GoRoute(
+        path: '/transfers',
+        builder: (_, _) => const TransfersPage(),
+        routes: [
+          GoRoute(
+            path: ':storeId/new',
+            builder: (_, s) => SendTransferPage(
+              storeId: int.parse(s.pathParameters['storeId']!),
+            ),
+          ),
+          GoRoute(
+            path: ':storeId/:id',
+            builder: (_, s) => TransferDetailPage(
+              storeId: int.parse(s.pathParameters['storeId']!),
+              transferId: int.parse(s.pathParameters['id']!),
+            ),
+          ),
+        ],
+      ),
       GoRoute(
         path: '/inventory',
         builder: (_, _) => const StockPage(),

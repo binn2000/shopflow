@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProductVariantController;
 use App\Http\Controllers\Api\V1\StockAdjustmentController;
+use App\Http\Controllers\Api\V1\StockTransferController;
 use App\Http\Controllers\Api\V1\StoreController;
 use App\Http\Controllers\Api\V1\StoreInventoryController;
 use App\Http\Controllers\Api\V1\UnitController;
@@ -49,6 +50,14 @@ Route::prefix('v1')->group(function () {
             Route::get('stock-adjustments', [StockAdjustmentController::class, 'index']);
             Route::post('stock-adjustments', [StockAdjustmentController::class, 'store']);
             Route::get('stock-adjustments/{adjustment}', [StockAdjustmentController::class, 'show']);
+
+            // Two-step stock transfers (ADR-018): {store} = the store the user acts for.
+            Route::get('transfer-destinations', [StockTransferController::class, 'destinations']);
+            Route::get('stock-transfers', [StockTransferController::class, 'index']);
+            Route::post('stock-transfers', [StockTransferController::class, 'store']);
+            Route::get('stock-transfers/{transfer}', [StockTransferController::class, 'show']);
+            Route::post('stock-transfers/{transfer}/receive', [StockTransferController::class, 'receive']);
+            Route::post('stock-transfers/{transfer}/cancel', [StockTransferController::class, 'cancel']);
         });
     });
 });

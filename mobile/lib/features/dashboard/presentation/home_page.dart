@@ -44,6 +44,12 @@ class HomePage extends ConsumerWidget {
               title: const Text('Stock'),
               onTap: () => context.push('/inventory'),
             ),
+          if (user?.can('inventory.view') ?? false)
+            ListTile(
+              leading: const Icon(Icons.local_shipping_outlined),
+              title: const Text('Transfers'),
+              onTap: () => context.push('/transfers'),
+            ),
         ],
       ),
     );

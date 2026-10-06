@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\StockAdjustment;
+use App\Models\StockTransfer;
 use App\Models\Store;
 use App\Models\User;
 use App\Support\Authorization\PermissionCatalog;
@@ -34,6 +35,7 @@ class AppServiceProvider extends ServiceProvider
             'user' => User::class,
             'store' => Store::class,
             'stock_adjustment' => StockAdjustment::class,
+            'stock_transfer' => StockTransfer::class,
         ]);
 
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)

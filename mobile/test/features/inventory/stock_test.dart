@@ -3,10 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/core/network/api_exception.dart';
-import 'package:mobile/core/network/paginated.dart';
 import 'package:mobile/features/auth/domain/user.dart';
 import 'package:mobile/features/auth/presentation/auth_controller.dart';
-import 'package:mobile/features/inventory/domain/inventory_repository.dart';
 import 'package:mobile/features/inventory/domain/stock.dart';
 import 'package:mobile/features/inventory/domain/stock_adjustment.dart';
 import 'package:mobile/features/inventory/presentation/inventory_controller.dart';
@@ -14,6 +12,7 @@ import 'package:mobile/features/inventory/presentation/stock_ledger_page.dart';
 import 'package:mobile/features/inventory/presentation/stock_page.dart';
 
 import '../auth/fakes.dart';
+import 'fake_inventory_repository.dart';
 
 StockLevel _level(
   int id,
@@ -31,100 +30,6 @@ StockLevel _level(
   lowStockThreshold: low,
   isLow: low != null && qty <= low,
 );
-
-class FakeInventoryRepository implements InventoryRepository {
-  /// storeId -> levels
-  Map<int, List<StockLevel>> levels = {};
-  List<StockMovement> movements = [];
-  StockFilter? lastFilter;
-  ApiException? error;
-
-  @override
-  Future<Paginated<StockLevel>> stock(
-    StockFilter filter, {
-    int page = 1,
-  }) async {
-    lastFilter = filter;
-    if (error != null) throw error!;
-    final q = filter.query?.toLowerCase() ?? '';
-    final items = (levels[filter.storeId] ?? [])
-        .where((l) => l.displayName.toLowerCase().contains(q))
-        .where((l) => !filter.lowOnly || l.isLow)
-        .toList();
-    return Paginated(
-      items: items,
-      currentPage: 1,
-      perPage: 50,
-      total: items.length,
-      lastPage: 1,
-    );
-  }
-
-  AdjustmentInput? lastAdjustment;
-
-  @override
-  Future<StockAdjustmentResult> adjust(
-    int storeId,
-    AdjustmentInput input,
-  ) async {
-    lastAdjustment = input;
-    final line = input.lines.single;
-    final list = levels[storeId]!;
-    final i = list.indexWhere((l) => l.variantId == line.variantId);
-    final current = list[i].quantity;
-    final after = line.countedQuantity ?? current + line.quantityChange!;
-    if (after < 0) {
-      throw ApiException(
-        message: 'Insufficient stock.',
-        statusCode: 409,
-        errors: {
-          'stock': [
-            {
-              'product_variant_id': line.variantId,
-              'sku': list[i].sku,
-              'available': current,
-              'requested': -line.quantityChange!,
-            },
-          ],
-        },
-      );
-    }
-    final old = list[i];
-    list[i] = StockLevel(
-      variantId: old.variantId,
-      productId: old.productId,
-      productName: old.productName,
-      variantName: old.variantName,
-      sku: old.sku,
-      quantity: after,
-    );
-    movements = [
-      StockMovement(
-        id: 99,
-        type: after >= current ? 'adjustment_in' : 'adjustment_out',
-        quantityChange: after - current,
-        quantityBefore: current,
-        quantityAfter: after,
-        createdAt: DateTime(2026, 10, 6, 10),
-      ),
-      ...movements,
-    ];
-    return const StockAdjustmentResult(id: 1, code: 'ADJ-000001');
-  }
-
-  @override
-  Future<Paginated<StockMovement>> ledger(
-    int storeId, {
-    int? variantId,
-    int page = 1,
-  }) async => Paginated(
-    items: movements,
-    currentPage: 1,
-    perPage: 50,
-    total: movements.length,
-    lastPage: 1,
-  );
-}
 
 const _main = UserStore(id: 1, name: 'Main Store', code: 'MAIN');
 const _branch = UserStore(id: 2, name: 'Branch 1', code: 'BR01');
