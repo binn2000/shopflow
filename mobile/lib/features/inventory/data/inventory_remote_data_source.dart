@@ -23,4 +23,12 @@ class InventoryRemoteDataSource {
       queryParameters: query,
     ),
   );
+
+  Future<Map<String, dynamic>> adjust(int storeId, Map<String, dynamic> body) =>
+      apiRequest(
+        () => _dio.post<dynamic>(
+          '/stores/$storeId/stock-adjustments',
+          data: body,
+        ),
+      );
 }

@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProductVariantController;
+use App\Http\Controllers\Api\V1\StockAdjustmentController;
 use App\Http\Controllers\Api\V1\StoreController;
 use App\Http\Controllers\Api\V1\StoreInventoryController;
 use App\Http\Controllers\Api\V1\UnitController;
@@ -43,6 +44,11 @@ Route::prefix('v1')->group(function () {
             Route::get('inventory/{variant}', [StoreInventoryController::class, 'show']);
             Route::patch('inventory/{variant}', [StoreInventoryController::class, 'update']);
             Route::get('inventory-transactions', [StoreInventoryController::class, 'transactions']);
+
+            // Stock adjustments: applied on creation, immutable.
+            Route::get('stock-adjustments', [StockAdjustmentController::class, 'index']);
+            Route::post('stock-adjustments', [StockAdjustmentController::class, 'store']);
+            Route::get('stock-adjustments/{adjustment}', [StockAdjustmentController::class, 'show']);
         });
     });
 });

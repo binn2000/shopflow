@@ -64,4 +64,10 @@ class Company extends Model
     {
         return $this->hasMany(InventoryTransaction::class);
     }
+
+    /** @return HasMany<StockAdjustment, $this> */
+    public function stockAdjustments(): HasMany
+    {
+        return $this->hasMany(StockAdjustment::class);
+    }
 }

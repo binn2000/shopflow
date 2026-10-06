@@ -8,6 +8,7 @@ import 'package:mobile/features/auth/domain/user.dart';
 import 'package:mobile/features/auth/presentation/auth_controller.dart';
 import 'package:mobile/features/inventory/domain/inventory_repository.dart';
 import 'package:mobile/features/inventory/domain/stock.dart';
+import 'package:mobile/features/inventory/domain/stock_adjustment.dart';
 import 'package:mobile/features/inventory/presentation/inventory_controller.dart';
 import 'package:mobile/features/inventory/presentation/stock_ledger_page.dart';
 import 'package:mobile/features/inventory/presentation/stock_page.dart';
@@ -59,6 +60,58 @@ class FakeInventoryRepository implements InventoryRepository {
     );
   }
 
+  AdjustmentInput? lastAdjustment;
+
+  @override
+  Future<StockAdjustmentResult> adjust(
+    int storeId,
+    AdjustmentInput input,
+  ) async {
+    lastAdjustment = input;
+    final line = input.lines.single;
+    final list = levels[storeId]!;
+    final i = list.indexWhere((l) => l.variantId == line.variantId);
+    final current = list[i].quantity;
+    final after = line.countedQuantity ?? current + line.quantityChange!;
+    if (after < 0) {
+      throw ApiException(
+        message: 'Insufficient stock.',
+        statusCode: 409,
+        errors: {
+          'stock': [
+            {
+              'product_variant_id': line.variantId,
+              'sku': list[i].sku,
+              'available': current,
+              'requested': -line.quantityChange!,
+            },
+          ],
+        },
+      );
+    }
+    final old = list[i];
+    list[i] = StockLevel(
+      variantId: old.variantId,
+      productId: old.productId,
+      productName: old.productName,
+      variantName: old.variantName,
+      sku: old.sku,
+      quantity: after,
+    );
+    movements = [
+      StockMovement(
+        id: 99,
+        type: after >= current ? 'adjustment_in' : 'adjustment_out',
+        quantityChange: after - current,
+        quantityBefore: current,
+        quantityAfter: after,
+        createdAt: DateTime(2026, 10, 6, 10),
+      ),
+      ...movements,
+    ];
+    return const StockAdjustmentResult(id: 1, code: 'ADJ-000001');
+  }
+
   @override
   Future<Paginated<StockMovement>> ledger(
     int storeId, {
@@ -79,6 +132,7 @@ const _branch = UserStore(id: 2, name: 'Branch 1', code: 'BR01');
 Future<FakeInventoryRepository> _pump(
   WidgetTester tester, {
   List<UserStore> stores = const [_main, _branch],
+  Set<String> permissions = const {'inventory.view', 'inventory.adjust'},
   void Function(FakeInventoryRepository)? setup,
 }) async {
   final repo = FakeInventoryRepository()
@@ -139,7 +193,7 @@ Future<FakeInventoryRepository> _pump(
               id: 1,
               name: 'U',
               email: 'u@shopflow.test',
-              permissions: const {'inventory.view'},
+              permissions: permissions,
               stores: stores,
             ),
           ),
@@ -262,5 +316,89 @@ void main() {
     expect(find.text('→ 48'), findsOneWidget);
     expect(find.text('Adjustment in'), findsOneWidget);
     expect(find.textContaining('Demo opening stock'), findsOneWidget);
+  });
+
+  test('AdjustmentInput serialises change and count lines', () {
+    expect(
+      const AdjustmentInput(
+        reason: AdjustmentReason.count,
+        note: ' shelf A ',
+        lines: [AdjustmentLine.count(1, 9), AdjustmentLine.change(2, -3)],
+      ).toJson(),
+      {
+        'reason': 'count',
+        'note': 'shelf A',
+        'items': [
+          {'product_variant_id': 1, 'counted_quantity': 9},
+          {'product_variant_id': 2, 'quantity_change': -3},
+        ],
+      },
+    );
+  });
+
+  group('adjust dialog', () {
+    Future<FakeInventoryRepository> openLedger(
+      WidgetTester tester, {
+      Set<String> permissions = const {'inventory.view', 'inventory.adjust'},
+    }) async {
+      final repo = await _pump(tester, permissions: permissions);
+      // The fake ledger rows belong to Coca-Cola (balance 48).
+      await tester.tap(find.text('Coca-Cola · Can 330ml'));
+      await tester.pumpAndSettle();
+      return repo;
+    }
+
+    testWidgets('add stock updates ledger and stock list', (tester) async {
+      final repo = await openLedger(tester);
+      await tester.tap(find.text('Adjust'));
+      await tester.pumpAndSettle();
+      expect(find.text('In stock: 48'), findsOneWidget); // newest ledger row
+
+      await tester.enterText(find.byKey(const Key('adjust-qty')), '5');
+      await tester.pump();
+      expect(find.text('After: 53'), findsOneWidget);
+      await tester.tap(find.text('Apply'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(repo.lastAdjustment!.lines.single.quantityChange, 5);
+      expect(repo.lastAdjustment!.reason, AdjustmentReason.found);
+      expect(find.text('+5'), findsOneWidget);
+    });
+
+    testWidgets('removing more than in stock shows the 409 message', (
+      tester,
+    ) async {
+      await openLedger(tester);
+      await tester.tap(find.text('Adjust'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Remove'));
+      await tester.enterText(find.byKey(const Key('adjust-qty')), '49');
+      await tester.tap(find.text('Apply'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Only 48 in stock.'), findsOneWidget);
+      expect(find.byType(AlertDialog), findsOneWidget);
+    });
+
+    testWidgets('count equal to the current stock is blocked locally', (
+      tester,
+    ) async {
+      final repo = await openLedger(tester);
+      await tester.tap(find.text('Adjust'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Count'));
+      await tester.enterText(find.byKey(const Key('adjust-qty')), '48');
+      await tester.tap(find.text('Apply'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Same as current stock'), findsOneWidget);
+      expect(repo.lastAdjustment, isNull);
+    });
+
+    testWidgets('no Adjust button without inventory.adjust', (tester) async {
+      await openLedger(tester, permissions: const {'inventory.view'});
+      expect(find.text('Adjust'), findsNothing);
+    });
   });
 }

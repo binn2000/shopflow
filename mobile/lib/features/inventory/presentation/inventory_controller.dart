@@ -6,6 +6,7 @@ import '../data/inventory_remote_data_source.dart';
 import '../data/inventory_repository_impl.dart';
 import '../domain/inventory_repository.dart';
 import '../domain/stock.dart';
+import '../domain/stock_adjustment.dart';
 
 final inventoryRepositoryProvider = Provider<InventoryRepository>(
   (ref) => InventoryRepositoryImpl(
@@ -108,3 +109,28 @@ final stockLedgerProvider = FutureProvider.autoDispose
                   .ledger(key.storeId, variantId: key.variantId))
               .items,
     );
+
+/// Applies a stock adjustment, then refreshes the stock list and the affected ledgers.
+final stockAdjusterProvider = Provider<StockAdjuster>(StockAdjuster.new);
+
+class StockAdjuster {
+  StockAdjuster(this._ref);
+  final Ref _ref;
+
+  /// Throws ApiException (422 / 409) for the dialog to display.
+  Future<StockAdjustmentResult> adjust(
+    int storeId,
+    AdjustmentInput input,
+  ) async {
+    final result = await _ref
+        .read(inventoryRepositoryProvider)
+        .adjust(storeId, input);
+    for (final line in input.lines) {
+      _ref.invalidate(
+        stockLedgerProvider((storeId: storeId, variantId: line.variantId)),
+      );
+    }
+    await _ref.read(stockControllerProvider.notifier).refresh();
+    return result;
+  }
+}

@@ -5,12 +5,14 @@ Engine: MariaDB 10.11 via Homebrew on :3307 (ADR-010). DB `shopflow`; tests use 
 ## Rules
 - Build incrementally per feature; one migration per change; never edit a migration that has run/been committed.
 - No duplicate tables. Foreign keys + indexes on lookup columns; `store_id` on all store-scoped tables.
+- Index names: MariaDB max 64 chars — give composite unique/index names explicitly when table+columns are long.
 - Money columns: unsigned BIGINT, integer VND (ADR-013). Never float/decimal.
 - Inventory and order lines reference `product_variant_id` (ADR-014), never product_id alone.
 - Inventory changes always paired with an `inventory_transactions` row.
 
 ## Existing
 Framework: users, password_reset_tokens, sessions, cache, cache_locks, jobs, job_batches, failed_jobs, personal_access_tokens.
+TASK-011: stock_adjustments (company_id, store_id, code ADJ-000001 unique, reason, note, user_id, timestamps) + stock_adjustment_items (stock_adjustment_id, product_variant_id, counted_quantity nullable, quantity_change signed ≠0, quantity_before/after; unique `stock_adj_items_adj_variant_unique` — explicit name because the default exceeds MariaDB's 64-char limit).
 TASK-009/010: inventories (company_id, store_id, product_variant_id, quantity **UNSIGNED INT**, low_stock_threshold, unique store_id+product_variant_id); inventory_transactions (append-only: company_id, store_id, product_variant_id, type, quantity_change signed, quantity_before/after unsigned, nullable morph `reference` (morph-map aliases), user_id, note, created_at only).
 TASK-008: product_variants.barcode (nullable, unique company_id+barcode incl. soft-deleted; NULLs allowed many times).
 TASK-007: product_variants (company_id denormalised, product_id FK restrict, name, sku **unique company_id+sku incl. soft-deleted**, price/cost_price BIGINT VND, is_default, is_active, sort_order, soft deletes). Migration `move_product_pricing_to_variants` copied products.sku/price/cost_price into a "Default" variant per product and dropped those columns (rollback restores them from the default variant; extra variants are lost on rollback).
@@ -22,7 +24,7 @@ TASK-003: companies, stores (unique company_id+code), users.company_id (nullable
 ## Planned (NOT created)
 | Domain | Tables | Task |
 |---|---|---|
-| Inventory | stock_adjustments, stock_transfers, stock_transfer_items | 011–012 |
+| Inventory | stock_transfers, stock_transfer_items | 012 |
 | Sales | customers, orders, order_items, payments | 013–017 |
 | Purchasing | suppliers, purchase_orders, purchase_order_items | 018–020 |
 | Promotion | coupons, promotions, promotion_products | post-017 |
@@ -44,6 +46,9 @@ erDiagram
     product_variants ||--o{ inventories : "stocked as"
     stores ||--o{ inventory_transactions : ledger
     product_variants ||--o{ inventory_transactions : moves
+    stores ||--o{ stock_adjustments : adjusts
+    stock_adjustments ||--|{ stock_adjustment_items : lines
+    stock_adjustments ||--o{ inventory_transactions : "reference"
     companies ||--o{ users : employs
     users }o--o{ roles : role_user
     roles }o--o{ permissions : permission_role

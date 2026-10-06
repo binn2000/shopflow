@@ -41,6 +41,7 @@ Request → Middleware → FormRequest → Controller → Action/Service → Elo
 - Resources in `app/Filament/Resources/<Plural>/` (Resource, Pages, Schemas/<X>Form, Tables/<X>Table). Filament calls the same Policies as the API.
 - Tenant safety: global tenant scope applies inside the panel only. Use `scopedUnique()` / `scopedExists()` (never `unique()`/`exists()` for company data); relationship pickers (CheckboxList/Select) also need a server-side rule that ids belong to `Filament::getTenant()`.
 - Product edit page: `VariantsRelationManager` (create/edit/delete via ManageVariants; rule errors → danger notification; no bulk actions). Create/Edit product pages call Create/UpdateProduct (`handleRecordCreation/Update`).
+- Stock adjustments admin: list/create(repeater, change or count)/view, no edit; create page re-checks the posted store server-side and turns 409/422 into danger notifications.
 - Inventory admin: read-only `Inventories` (Stock) and `InventoryTransactions` (Stock ledger) resources, store-scoped via `Filament/Support/StoreScope` (also used by StoreResource).
 - Guarded deletes (category/brand/unit) go through `DeleteCatalogLookup` via `Filament/Support/CatalogLookup::deleteAction()`; no bulk delete for them. Products: soft delete + restore, no force delete.
 - Assets: published by `php artisan filament:upgrade` (composer post-autoload-dump), git-ignored.
@@ -51,6 +52,7 @@ Request → Middleware → FormRequest → Controller → Action/Service → Elo
 - Untracked products (`track_inventory=false`) are skipped. Variants of another company → `InvalidArgumentException` (programming error).
 - DB backstop: `inventories.quantity` is UNSIGNED (strict mode rejects negatives). Ledger model throws on update/delete.
 - Verified with two concurrent processes (stock 1, two sales): the second waits for the lock, then gets 409; final stock 0, one sale row.
+- Stock adjustments: `Actions/Inventory/CreateStockAdjustment` (validates tracked company variants → `InventoryService::lockedQuantities()` → counts become deltas under the lock → `move(AdjustmentOut)` then `move(AdjustmentIn)` with the adjustment as reference → item rows from the ledger rows). Same action from API and Filament.
 - Polymorphic references use `Relation::morphMap` aliases (AppServiceProvider) — register each new reference model there.
 
 ## Inventory & checkout

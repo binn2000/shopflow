@@ -1,6 +1,7 @@
 import '../../../core/network/paginated.dart';
 import '../domain/inventory_repository.dart';
 import '../domain/stock.dart';
+import '../domain/stock_adjustment.dart';
 import 'inventory_remote_data_source.dart';
 
 class InventoryRepositoryImpl implements InventoryRepository {
@@ -35,4 +36,12 @@ class InventoryRepositoryImpl implements InventoryRepository {
     });
     return Paginated.fromJson(data, StockMovement.fromJson);
   }
+
+  @override
+  Future<StockAdjustmentResult> adjust(
+    int storeId,
+    AdjustmentInput input,
+  ) async => StockAdjustmentResult.fromJson(
+    await _remote.adjust(storeId, input.toJson()),
+  );
 }

@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use LogicException;
 
 /**
  * The ONLY way to change stock (ADR-016). Every change writes an inventory_transactions row.
@@ -51,24 +52,7 @@ class InventoryService
             }
             $ids = $variants->keys()->sort()->values()->all();
 
-            // Make sure every row exists, then lock them in a fixed order.
-            DB::table('inventories')->insertOrIgnore(array_map(fn (int $id) => [
-                'company_id' => $store->company_id,
-                'store_id' => $store->id,
-                'product_variant_id' => $id,
-                'quantity' => 0,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ], $ids));
-
-            /** @var Collection<int, Inventory> $rows */
-            $rows = Inventory::query()
-                ->where('store_id', $store->id)
-                ->whereIn('product_variant_id', $ids)
-                ->orderBy('product_variant_id')
-                ->lockForUpdate()
-                ->get()
-                ->keyBy('product_variant_id');
+            $rows = $this->lockRows($store, $ids);
 
             $direction = $type->direction();
             if ($direction < 0) {
@@ -106,6 +90,25 @@ class InventoryService
     }
 
     /**
+     * Current quantities of tracked variants, with their inventory rows locked FOR UPDATE.
+     * Must be called inside a DB transaction (e.g. a stock count computes deltas from these values
+     * and then calls move() in the same transaction, so no sale can slip in between).
+     *
+     * @param  list<int>  $variantIds
+     * @return Collection<int, int<0, max>> variant id => quantity (untracked variants omitted)
+     */
+    public function lockedQuantities(Store $store, array $variantIds): Collection
+    {
+        if (DB::transactionLevel() === 0) {
+            throw new LogicException('lockedQuantities() must run inside a database transaction.');
+        }
+
+        $ids = $this->trackedVariants($store, array_values(array_unique($variantIds)))->keys()->sort()->values()->all();
+
+        return $this->lockRows($store, $ids)->map(fn (Inventory $row) => $row->quantity);
+    }
+
+    /**
      * Current quantity (0 when the store never had the variant).
      */
     public function quantity(Store $store, ProductVariant $variant): int
@@ -114,6 +117,36 @@ class InventoryService
             ->where('store_id', $store->id)
             ->where('product_variant_id', $variant->id)
             ->value('quantity');
+    }
+
+    /**
+     * Ensure rows exist (quantity 0), then lock them in ascending variant id order (deadlock-safe).
+     *
+     * @param  list<int>  $ids  sorted ascending
+     * @return Collection<int, Inventory> keyed by variant id
+     */
+    private function lockRows(Store $store, array $ids): Collection
+    {
+        if ($ids === []) {
+            return new Collection;
+        }
+
+        DB::table('inventories')->insertOrIgnore(array_map(fn (int $id) => [
+            'company_id' => $store->company_id,
+            'store_id' => $store->id,
+            'product_variant_id' => $id,
+            'quantity' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ], $ids));
+
+        return Inventory::query()
+            ->where('store_id', $store->id)
+            ->whereIn('product_variant_id', $ids)
+            ->orderBy('product_variant_id')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('product_variant_id');
     }
 
     /**

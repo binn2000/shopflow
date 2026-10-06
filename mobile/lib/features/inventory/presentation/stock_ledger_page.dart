@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../shared/widgets/state_message.dart';
+import '../../auth/presentation/auth_controller.dart';
 import '../domain/stock.dart';
+import 'adjust_stock_dialog.dart';
 import 'inventory_controller.dart';
 
 /// Stock movements of one variant in one store (newest first).
@@ -23,9 +25,34 @@ class StockLedgerPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final key = (storeId: storeId, variantId: variantId);
     final ledger = ref.watch(stockLedgerProvider(key));
+    final canAdjust =
+        ref
+            .watch(authControllerProvider)
+            .valueOrNull
+            ?.can('inventory.adjust') ??
+        false;
+    // Latest balance = newest ledger row (falls back to the list value).
+    final current =
+        ledger.valueOrNull?.firstOrNull?.quantityAfter ?? level?.quantity ?? 0;
 
     return Scaffold(
       appBar: AppBar(title: Text(level?.displayName ?? 'Stock movements')),
+      floatingActionButton: canAdjust
+          ? FloatingActionButton.extended(
+              icon: const Icon(Icons.tune),
+              label: const Text('Adjust'),
+              onPressed: () => showDialog<bool>(
+                context: context,
+                builder: (_) => AdjustStockDialog(
+                  variantId: variantId,
+                  title: level?.displayName ?? 'Adjust stock',
+                  currentQuantity: current,
+                  onSubmit: (input) =>
+                      ref.read(stockAdjusterProvider).adjust(storeId, input),
+                ),
+              ),
+            )
+          : null,
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(stockLedgerProvider(key).future),
         child: ledger.when(
