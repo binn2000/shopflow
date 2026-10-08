@@ -8,7 +8,7 @@ _Recorded during the 2026-10-07 audit. Not fixed — address in the relevant tas
 
 ## High
 
-- **TASK-015/016/017 is uncommitted** (branch `claude/project-progress-review-573d4c`). _Resolved 2026-10-08:_ discount approval token now single-use and bound to store + sale key + cart (ADR-020); TASK-014 committed (`30dbea0`); full suites re-run (backend 239, Flutter 122).
+- _Resolved 2026-10-08:_ TASK-014 committed (`30dbea0`) and TASK-015/016/017 committed (`fda0f57`, on `main`). Discount approval token is now single-use and bound to store + sale key + cart (ADR-020); full suites re-run (backend 239, Flutter 122).
 
 ## Medium
 

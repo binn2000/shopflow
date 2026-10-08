@@ -10,7 +10,7 @@ ShopFlow — multi-store POS + sales + inventory for one or more companies (port
 
 Phase 4 (Sales) core done: the app can complete a sale end-to-end (scan → cart → discounts/approval → payment → order, stock taken) and managers can cancel orders. Next: purchasing (018–020) or dashboard/reports (021/022).
 
-Git: 13 commits on `main` (last `30dbea0`, TASK-014). **TASK-015/016/017 is implemented but uncommitted** on branch `claude/project-progress-review-573d4c` (worktree). `mobile/ios/{Podfile.lock, project.pbxproj, contents.xcworkspacedata}` changes in the main checkout come from the user's `pod install` — not part of any task, leave them.
+Git: 14 commits on `main` (last `fda0f57`, TASK-015/016/017; TASK-014 is `30dbea0`). Nothing pending from the sales work. `mobile/ios/{Podfile.lock, project.pbxproj, contents.xcworkspacedata}` changes in the main checkout come from the user's `pod install` — not part of any task, leave them.
 
 ## Completed
 
@@ -23,7 +23,7 @@ Git: 13 commits on `main` (last `30dbea0`, TASK-014). **TASK-015/016/017 is impl
 - 013 Customers (cashier can create at the till).
 - 036 Filament admin (`/admin`, company tenancy) for all of the above.
 - 014 POS cart + pricing engine.
-- 015/016/017 Orders + payments + checkout (one transaction, idempotency key, single-use sale-bound discount approval, split payments, whole-order cancel); Flutter payment dialog + receipt + Orders pages; Filament Orders (list/view/cancel) (**uncommitted**).
+- 015/016/017 Orders + payments + checkout (one transaction, idempotency key, single-use sale-bound discount approval, split payments, whole-order cancel); Flutter payment dialog + receipt + Orders pages; Filament Orders (list/view/cancel) (`fda0f57`).
 
 ## In Progress
 
