@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\BrandController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\PosController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProductVariantController;
 use App\Http\Controllers\Api\V1\StockAdjustmentController;
@@ -24,6 +25,10 @@ Route::prefix('v1')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('auth/me', [AuthController::class, 'me']);
         Route::post('auth/logout', [AuthController::class, 'logout']);
+
+        // POS pricing rules + manager approval for discounts above the cashier limit (ADR-019).
+        Route::get('pos/config', [PosController::class, 'config']);
+        Route::post('pos/discount-approvals', [PosController::class, 'approveDiscount'])->middleware('throttle:login');
 
         // Company-scoped catalog (CompanyContext).
         Route::apiResource('categories', CategoryController::class);

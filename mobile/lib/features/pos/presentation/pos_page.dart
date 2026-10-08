@@ -1,0 +1,348 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/network/api_exception.dart';
+import '../../../core/utils/money.dart';
+import '../../auth/presentation/auth_controller.dart';
+import '../../customers/domain/customer.dart';
+import '../../products/presentation/products_controller.dart';
+import '../domain/cart.dart';
+import '../domain/pricing.dart';
+import 'approval_dialog.dart';
+import 'cart_controller.dart';
+import 'customer_picker_dialog.dart';
+import 'discount_dialog.dart';
+
+/// Point of sale: scan / type SKU or barcode, adjust lines and discounts.
+/// Wide screens (tablet / web, TASK-037) show cart and summary side by side.
+/// Payment & checkout come with TASK-016/017 — the server recalculates everything.
+class PosPage extends ConsumerStatefulWidget {
+  const PosPage({super.key});
+
+  @override
+  ConsumerState<PosPage> createState() => _PosPageState();
+}
+
+class _PosPageState extends ConsumerState<PosPage> {
+  final _code = TextEditingController();
+  final _codeFocus = FocusNode();
+  String? _scanError;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    _codeFocus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _scan() async {
+    final code = _code.text.trim();
+    if (code.isEmpty) return;
+    setState(() => _scanError = null);
+    try {
+      final hit = await ref.read(productRepositoryProvider).lookupByCode(code);
+      ref.read(cartControllerProvider.notifier).add(hit);
+      _code.clear();
+    } on ApiException catch (e) {
+      setState(
+        () => _scanError = e.statusCode == 404
+            ? 'No sellable product for "$code"'
+            : e.message,
+      );
+    }
+    _codeFocus.requestFocus(); // ready for the next scan
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cart = ref.watch(cartControllerProvider);
+    final stores = ref.watch(authControllerProvider).valueOrNull?.stores ?? [];
+
+    final scanner = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: TextField(
+        key: const Key('pos-code'),
+        controller: _code,
+        focusNode: _codeFocus,
+        autofocus: true,
+        decoration: InputDecoration(
+          prefixIcon: const Icon(Icons.qr_code_scanner),
+          hintText: 'Scan or type SKU / barcode',
+          errorText: _scanError,
+        ),
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _scan(),
+      ),
+    );
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Point of sale'),
+        actions: [
+          if (stores.length > 1 && cart.storeId != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: DropdownButton<int>(
+                key: const Key('pos-store'),
+                value: cart.storeId,
+                underline: const SizedBox.shrink(),
+                items: [
+                  for (final s in stores)
+                    DropdownMenuItem(value: s.id, child: Text(s.name)),
+                ],
+                onChanged: (id) => id == null
+                    ? null
+                    : ref.read(cartControllerProvider.notifier).setStore(id),
+              ),
+            ),
+        ],
+      ),
+      body: cart.storeId == null
+          ? const Center(child: Text('You are not assigned to any store'))
+          : LayoutBuilder(
+              builder: (context, c) {
+                if (c.maxWidth >= 900) {
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: Column(
+                          children: [
+                            scanner,
+                            const Expanded(child: _CartList()),
+                          ],
+                        ),
+                      ),
+                      const VerticalDivider(width: 1),
+                      const SizedBox(width: 380, child: _Summary()),
+                    ],
+                  );
+                }
+                return Column(
+                  children: [
+                    scanner,
+                    const Expanded(child: _CartList()),
+                    const Divider(height: 1),
+                    const _Summary(),
+                  ],
+                );
+              },
+            ),
+    );
+  }
+}
+
+class _CartList extends ConsumerWidget {
+  const _CartList();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cart = ref.watch(cartControllerProvider);
+    final pricing = cart.pricing;
+    if (cart.isEmpty) {
+      return const Center(child: Text('Scan a product to start a sale'));
+    }
+    return ListView.separated(
+      itemCount: cart.lines.length,
+      separatorBuilder: (_, _) => const Divider(height: 1),
+      itemBuilder: (context, i) {
+        final line = cart.lines[i];
+        final priced = pricing.lines[i];
+        return ListTile(
+          key: ValueKey('line-${line.variantId}'),
+          title: Text(line.displayName),
+          subtitle: Text(
+            [
+              '${formatVnd(line.unitPrice)} × ${line.quantity}',
+              if (priced.lineDiscount > 0)
+                '− ${formatVnd(priced.lineDiscount)}',
+            ].join('  '),
+          ),
+          leading: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: 'Less',
+                icon: const Icon(Icons.remove_circle_outline),
+                onPressed: () => ref
+                    .read(cartControllerProvider.notifier)
+                    .setQuantity(line.variantId, line.quantity - 1),
+              ),
+              Text('${line.quantity}', key: Key('qty-${line.variantId}')),
+              IconButton(
+                tooltip: 'More',
+                icon: const Icon(Icons.add_circle_outline),
+                onPressed: () => ref
+                    .read(cartControllerProvider.notifier)
+                    .setQuantity(line.variantId, line.quantity + 1),
+              ),
+            ],
+          ),
+          trailing: Text(
+            formatVnd(priced.net),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          onTap: () => _editLineDiscount(context, ref, line, priced.gross),
+        );
+      },
+    );
+  }
+
+  Future<void> _editLineDiscount(
+    BuildContext context,
+    WidgetRef ref,
+    CartLine line,
+    int gross,
+  ) async {
+    final config = ref.read(posConfigProvider).valueOrNull ?? const PosConfig();
+    final result = await showDialog<DiscountResult>(
+      context: context,
+      builder: (_) => DiscountDialog(
+        title: 'Discount · ${line.displayName}',
+        base: gross,
+        maxPercent: config.cashierMaxDiscountPercent,
+        canOverride: config.canOverrideDiscount,
+        current: line.discount,
+      ),
+    );
+    if (result != null) {
+      ref
+          .read(cartControllerProvider.notifier)
+          .setLineDiscount(line.variantId, result.discount);
+    }
+  }
+}
+
+class _Summary extends ConsumerWidget {
+  const _Summary();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cart = ref.watch(cartControllerProvider);
+    final p = cart.pricing;
+    final needsApproval = ref.watch(cartNeedsApprovalProvider);
+    final config =
+        ref.watch(posConfigProvider).valueOrNull ?? const PosConfig();
+    final controller = ref.read(cartControllerProvider.notifier);
+
+    Widget row(String label, int amount, {Key? key, bool bold = false}) {
+      final style = bold ? Theme.of(context).textTheme.titleLarge : null;
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(
+          children: [
+            Expanded(child: Text(label, style: style)),
+            Text(formatVnd(amount), key: key, style: style),
+          ],
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ActionChip(
+            key: const Key('pos-customer'),
+            avatar: const Icon(Icons.person_outline),
+            label: Text(cart.customer?.name ?? 'Walk-in customer'),
+            onPressed: () async {
+              final picked = await showDialog<Customer>(
+                context: context,
+                builder: (_) => const CustomerPickerDialog(),
+              );
+              if (picked != null) controller.setCustomer(picked);
+            },
+          ),
+          const SizedBox(height: 8),
+          if (p.lineDiscountTotal > 0) row('Items', p.grossTotal),
+          if (p.lineDiscountTotal > 0)
+            row('Line discounts', -p.lineDiscountTotal),
+          row('Subtotal', p.subtotal, key: const Key('pos-subtotal')),
+          InkWell(
+            key: const Key('pos-order-discount'),
+            onTap: cart.isEmpty
+                ? null
+                : () async {
+                    final result = await showDialog<DiscountResult>(
+                      context: context,
+                      builder: (_) => DiscountDialog(
+                        title: 'Order discount',
+                        base: p.subtotal,
+                        maxPercent: config.cashierMaxDiscountPercent,
+                        canOverride: config.canOverrideDiscount,
+                        current: cart.orderDiscount,
+                      ),
+                    );
+                    if (result != null) {
+                      controller.setOrderDiscount(result.discount);
+                    }
+                  },
+            child: row(
+              cart.orderDiscount?.type == DiscountType.percent
+                  ? 'Order discount (${cart.orderDiscount!.value}%)'
+                  : 'Order discount',
+              -p.orderDiscount,
+            ),
+          ),
+          const Divider(),
+          row('Total', p.total, key: const Key('pos-total'), bold: true),
+          for (final e in p.vatByRate.entries)
+            if (e.value > 0)
+              Text(
+                'incl. VAT ${e.key}%: ${formatVnd(e.value)}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+          if (cart.approval != null)
+            Text(
+              'Discount approved by ${cart.approval!.approverName}',
+              style: TextStyle(color: Colors.green.shade800),
+            ),
+          if (needsApproval)
+            Card(
+              color: Colors.orange.shade50,
+              child: ListTile(
+                key: const Key('pos-needs-approval'),
+                leading: const Icon(Icons.lock_outline),
+                title: Text(
+                  'Discount above ${config.cashierMaxDiscountPercent}% needs manager approval',
+                ),
+                trailing: TextButton(
+                  onPressed: () => showDialog<DiscountApprovalGrant>(
+                    context: context,
+                    builder: (_) => const ApprovalDialog(),
+                  ),
+                  child: const Text('Approve'),
+                ),
+              ),
+            ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              OutlinedButton(
+                onPressed: cart.isEmpty ? null : controller.clear,
+                child: const Text('Clear'),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Tooltip(
+                  message: 'Payment and checkout are not available yet',
+                  child: FilledButton(
+                    key: const Key('pos-charge'),
+                    onPressed: null, // enabled by checkout (TASK-016/017)
+                    child: Text(
+                      cart.isEmpty ? 'Charge' : 'Charge ${formatVnd(p.total)}',
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

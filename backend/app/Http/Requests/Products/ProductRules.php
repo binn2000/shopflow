@@ -25,6 +25,7 @@ trait ProductRules
         return [
             'name' => [...$req, 'string', 'max:200'],
             'description' => [...$opt, 'string', 'max:5000'],
+            'vat_rate' => ['sometimes', 'integer', Rule::in(config('pos.vat_rates'))],
             'category_id' => [...$opt, 'integer', $lookup('categories')],
             'brand_id' => [...$opt, 'integer', $lookup('brands')],
             'unit_id' => [...$opt, 'integer', $lookup('units')],

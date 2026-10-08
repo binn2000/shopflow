@@ -1,0 +1,107 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/network/dio_client.dart';
+import '../../auth/presentation/auth_controller.dart';
+import '../../customers/domain/customer.dart';
+import '../../products/domain/product_variant.dart';
+import '../data/pos_repository.dart';
+import '../domain/cart.dart';
+import '../domain/pricing.dart';
+
+final posRepositoryProvider = Provider<PosRepository>(
+  (ref) => PosRepository(ref.watch(dioProvider)),
+);
+
+final posConfigProvider = FutureProvider<PosConfig>(
+  (ref) => ref.watch(posRepositoryProvider).config(),
+);
+
+final cartControllerProvider = NotifierProvider<CartController, Cart>(
+  CartController.new,
+);
+
+/// Discounts above the cashier limit without a valid manager approval.
+final cartNeedsApprovalProvider = Provider<bool>((ref) {
+  final cart = ref.watch(cartControllerProvider);
+  final config = ref.watch(posConfigProvider).valueOrNull ?? const PosConfig();
+  if (config.canOverrideDiscount) return false;
+  if (cart.approval != null && !cart.approval!.isExpired) return false;
+  return cart.exceedsDiscountLimit(config.cashierMaxDiscountPercent);
+});
+
+/// In-memory sale being built at the till (lost when the app is killed —
+/// offline persistence comes with TASK-029).
+class CartController extends Notifier<Cart> {
+  @override
+  Cart build() {
+    final stores = ref.watch(authControllerProvider).valueOrNull?.stores ?? [];
+    return Cart(storeId: stores.isEmpty ? null : stores.first.id);
+  }
+
+  /// Switching store empties the cart (prices/stock are per store context).
+  void setStore(int storeId) {
+    if (storeId == state.storeId) return;
+    state = Cart(storeId: storeId);
+  }
+
+  /// Scanning the same variant again adds one more.
+  void add(VariantLookup hit, {int quantity = 1}) {
+    final i = state.lines.indexWhere((l) => l.variantId == hit.variant.id);
+    if (i >= 0) {
+      setQuantity(hit.variant.id, state.lines[i].quantity + quantity);
+      return;
+    }
+    state = state.copyWith(
+      lines: [
+        ...state.lines,
+        CartLine.fromLookup(hit, quantity: quantity),
+      ],
+    );
+  }
+
+  /// 0 or less removes the line.
+  void setQuantity(int variantId, int quantity) {
+    if (quantity <= 0) {
+      remove(variantId);
+      return;
+    }
+    state = state.copyWith(
+      lines: [
+        for (final l in state.lines)
+          l.variantId == variantId ? l.copyWith(quantity: quantity) : l,
+      ],
+    );
+  }
+
+  void remove(int variantId) => state = state.copyWith(
+    lines: state.lines.where((l) => l.variantId != variantId).toList(),
+  );
+
+  void setLineDiscount(int variantId, Discount? discount) =>
+      state = state.copyWith(
+        lines: [
+          for (final l in state.lines)
+            l.variantId == variantId
+                ? l.copyWith(
+                    discount: discount,
+                    clearDiscount: discount == null,
+                  )
+                : l,
+        ],
+      );
+
+  void setOrderDiscount(Discount? discount) => state = state.copyWith(
+    orderDiscount: discount,
+    clearOrderDiscount: discount == null,
+  );
+
+  void setCustomer(Customer? customer) => state = state.copyWith(
+    customer: customer,
+    clearCustomer: customer == null,
+  );
+
+  void attachApproval(DiscountApprovalGrant grant) =>
+      state = state.copyWith(approval: grant);
+
+  void clear() => state = Cart(storeId: state.storeId);
+}

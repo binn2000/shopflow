@@ -25,6 +25,12 @@ class HomePage extends ConsumerWidget {
       body: ListView(
         children: [
           ListTile(title: Text('Hello, ${user?.name ?? ''}')),
+          if (user?.can('orders.create') ?? false)
+            ListTile(
+              leading: const Icon(Icons.point_of_sale),
+              title: const Text('Point of sale'),
+              onTap: () => context.push('/pos'),
+            ),
           if (user?.can('customers.view') ?? false)
             ListTile(
               leading: const Icon(Icons.people_outline),

@@ -1,0 +1,81 @@
+# Architecture Decisions
+
+_Decisions visible in the current code. Reasons are quoted from the ADRs in CLAUDE.md §8 (the repository's decision log); "Unknown" where none is recorded. Full ADR text lives there._
+
+## Decision 001 — Laravel REST API with thin controllers and Actions/Services
+Status: Active
+Decision: `/api/v1`, FormRequest → thin controller → Action/Service → Eloquent; no repository layer.
+Reason: simple and testable; repositories rejected as needless abstraction (ADR-001).
+Evidence: `app/Actions/**`, `app/Services/InventoryService.php`, controllers in `app/Http/Controllers/Api/V1` only delegate.
+
+## Decision 002 — Uniform JSON envelope and sanitized errors
+Status: Active
+Decision: `{success, message, data}` / `{success, message, errors}`, lists `{items, meta}`; all API exceptions rendered centrally.
+Reason: consistent client handling (project spec).
+Evidence: `app/Support/ApiResponse.php`, `bootstrap/app.php` `withExceptions`.
+
+## Decision 003 — Sanctum bearer tokens, no refresh tokens
+Status: Active
+Decision: personal access tokens, 30-day expiry, stored only in Flutter secure storage; 401 clears the session.
+Reason: Unknown from repository history beyond "token auth for mobile" (TASK-002).
+Evidence: `config/sanctum.php`, `AuthController`, `mobile/lib/core/storage/token_storage.dart`, `core/network/dio_client.dart`.
+
+## Decision 004 — Roles/permissions in code, permission-based checks, store + company scoping
+Status: Active
+Decision: `PermissionCatalog` + idempotent seeder; Gate per permission; no role-name checks; store scope via `store_user`/`stores.access_all`; company scope via `CompanyContext`; foreign records → 404.
+Reason: simple and testable; one role set per user (ADR-011).
+Evidence: `app/Support/Authorization/PermissionCatalog.php`, `AppServiceProvider`, `EnsureStoreAccess`, `CompanyCatalogPolicy`.
+
+## Decision 005 — Company-scoped catalog sharing `products.*` permissions
+Status: Active
+Decision: categories/brands/units/products/variants belong to a company and share `products.*`.
+Reason: fewer permissions; catalog shared by all stores (ADR-012).
+Evidence: `BelongsToCompanyCatalog`, `CompanyCatalogPolicy`.
+
+## Decision 006 — Money as integer VND
+Status: Active
+Decision: unsigned BIGINT / int / JSON int / Dart int; formatting only in UI.
+Reason: VND has no minor unit; avoids rounding bugs (ADR-013).
+Evidence: migrations, `App\Support\Money`, `mobile/lib/core/utils/money.dart`.
+
+## Decision 007 — Every product has exactly one active default variant
+Status: Active
+Decision: SKU/price/cost/barcode live on variants; stock and (future) order lines reference `product_variant_id`; product API keeps `sku/price/cost_price/barcode` as default-variant shortcut.
+Reason: one code path for stock/checkout (ADR-014; user-approved).
+Evidence: `Actions/Products/ManageVariants`, migration `move_product_pricing_to_variants`.
+
+## Decision 008 — Single stock writer with append-only ledger, no negative stock
+Status: Active
+Decision: `InventoryService::move` locks rows in variant-id order, refuses negatives (409, all-or-nothing), writes immutable `inventory_transactions`; UNSIGNED column as backstop; untracked products skipped.
+Reason: auditability, safe concurrency; no-negative is a user rule (ADR-016, ADR-017).
+Evidence: `app/Services/InventoryService.php`, `InventoryTransaction::booted()`.
+
+## Decision 009 — Immutable stock documents
+Status: Active
+Decision: stock adjustments are applied on creation and never edited; transfers are two-step (send → receive/cancel) with shortage recorded on receive.
+Reason: corrections as new documents (TASK-011); two-step is the user's choice (ADR-018).
+Evidence: `CreateStockAdjustment`, `Send/Receive/CancelStockTransfer`, no PATCH/DELETE routes.
+
+## Decision 010 — Pricing engine duplicated in PHP and Dart, guarded by shared vectors
+Status: Active (uncommitted, TASK-014)
+Decision: VAT-inclusive prices, per-product VAT 0/5/8/10; % or VND discounts on lines then order; half-up integer rounding; cashier ≤10% unless `orders.discount_override`; manager approval token; server recalculates at checkout.
+Reason: user rules (ADR-019).
+Evidence: `app/Pricing/*`, `mobile/lib/features/pos/domain/pricing.dart`, `docs/pricing-test-vectors.json`, `config/pos.php`.
+
+## Decision 011 — Filament admin in the same app, company as tenant
+Status: Active
+Decision: `/admin` for Owner/Manager/Super Admin, reusing API Actions/Policies; staff UI = Flutter (web build planned); storefront on hold.
+Reason: user-approved plan (ADR-015).
+Evidence: `app/Providers/Filament/AdminPanelProvider.php`, `app/Filament/**`.
+
+## Decision 012 — Project-isolated local toolchain
+Status: Active
+Decision: PHP 8.5 / Node 22 via `bin/shims`, own MariaDB :3307 and Redis :6380 (`bin/services.sh`), test DB `shopflow_testing`.
+Reason: the user's other projects need PHP 7.4 / XAMPP (ADR-010, ADR-009).
+Evidence: `bin/`, `backend/phpunit.xml`, `.nvmrc`.
+
+## Decision 013 — Flutter: Riverpod without codegen, thin features skip UseCases
+Status: Active
+Decision: classic Notifier/AsyncNotifier; repositories called from controllers except in auth; freezed/json_serializable declared but unused (hand-written `fromJson`).
+Reason: Unknown from repository history (only "don't over-engineer thin features" in docs).
+Evidence: `features/*/presentation/*_controller.dart`, only `auth/domain/auth_use_cases.dart`, no `@freezed` usages.

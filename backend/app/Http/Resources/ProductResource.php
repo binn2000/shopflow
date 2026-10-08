@@ -30,6 +30,7 @@ class ProductResource extends JsonResource
             'description' => $this->description,
             'price' => $default?->price,
             'cost_price' => $default?->cost_price,
+            'vat_rate' => $this->vat_rate,
             'track_inventory' => $this->track_inventory,
             'is_active' => $this->is_active,
             'category' => $this->whenLoaded('category', fn () => $ref($this->category)),

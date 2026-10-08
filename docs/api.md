@@ -27,6 +27,8 @@ Envelope — success: `{"success":true,"message":"...","data":{}}` · error: `{"
 | GET | /stores/{store}/stock-transfers/{id} | `inventory.view` + store scope | {store} must be source or destination, else 404 |
 | POST | /stores/{store}/stock-transfers/{id}/receive | `inventory.adjust` + **destination** store | optional `items` `[{product_variant_id, quantity_received 0..sent}]` (unlisted = as sent), `note`. Adds to destination (`transfer_in`); shortfall recorded as `shortage`, not refunded. Not destination → 403; not in transit → 409 |
 | POST | /stores/{store}/stock-transfers/{id}/cancel | `inventory.adjust` + **source** store | returns everything sent to the source (`transfer_in`). Not source → 403; not in transit → 409 |
+| GET | /pos/config | auth | `{vat_rates:[0,5,8,10], prices_include_vat:true, cashier_max_discount_percent:10, can_override_discount, discount_approval_ttl_minutes:30}` |
+| POST | /pos/discount-approvals | `orders.create`, throttled like login | body `email`, `password` of a Manager/Owner (`orders.discount_override`) of the same company, typed on the cashier's device. 200 → `{token, approver:{id,name}, expires_at}` (encrypted+MAC'd, bound to company + cashier, 30 min). Any failure → the same 422 `errors.email`. Checkout (TASK-017) re-verifies the token |
 | GET | /customers | `customers.view` | query `q` (name / code / email contains; phone digits contained, "+84…" → "0…"), `phone` (exact after normalisation), `is_active`, `page`, `per_page` |
 | POST | /customers | `customers.create` (Cashier too) | body `name` (req, ≤120), `phone` (normalised: digits, +84→0; must be 0 + 8–10 digits; unique per company incl. deleted), `email` (lower-cased, unique per company), `address`, `note`, `is_active`. Code `CUS-000001` assigned. 201 |
 | GET | /customers/{id} | `customers.view` | other company → 404 |
@@ -46,7 +48,7 @@ Envelope — success: `{"success":true,"message":"...","data":{}}` · error: `{"
 
 | GET/POST/GET/PATCH/DELETE | /units, /units/{id} | `products.*` | same shape and rules as brands |
 | GET | /products | `products.view` | query `q` (name or SKU contains), `category_id`, `brand_id`, `is_active`, `sort` (`name`,`-name`,`price`,`-price`,`created_at`,`-created_at`; default `name`), `page`, `per_page` (1–100) |
-| POST | /products | `products.create` | body: `name` (req, ≤200), `sku` (req, ≤64, `[A-Za-z0-9._-]`, unique per company incl. deleted products), `price` (req, integer VND 0–1e12), `cost_price` (integer VND, nullable), `category_id`/`brand_id`/`unit_id` (nullable, must belong to the company), `description` (≤5000), `track_inventory` (default true), `is_active` (default true). 201 |
+| POST | /products | `products.create` | body: `name` (req, ≤200), `vat_rate` (0/5/8/10, default 10; prices include VAT), `sku` (req, ≤64, `[A-Za-z0-9._-]`, unique per company incl. deleted products), `price` (req, integer VND 0–1e12), `cost_price` (integer VND, nullable), `category_id`/`brand_id`/`unit_id` (nullable, must belong to the company), `description` (≤5000), `track_inventory` (default true), `is_active` (default true). 201 |
 | GET | /products/{id} | `products.view` | |
 | PATCH | /products/{id} | `products.update` | any create field; `null` clears a lookup. `sku`/`price`/`cost_price` update the **default variant** |
 | DELETE | /products/{id} | `products.delete` | **soft delete**; variant SKUs stay reserved |
@@ -91,3 +93,7 @@ Tokens expire after `SANCTUM_TOKEN_EXPIRATION` minutes (default 43200 = 30 days)
   `{"success":false,"message":"Insufficient stock.","errors":{"stock":[{"product_variant_id":2,"sku":"MILK-180","available":1,"requested":3}]}}` — every short line is listed and nothing is written.
 - Products with `track_inventory=false` are never stocked and never block a sale.
 - Transaction types: `purchase`, `sale`, `sale_return`, `adjustment_in`, `adjustment_out`, `transfer_in`, `transfer_out`.
+
+## Pricing (ADR-019)
+Prices are **VAT-inclusive**. Discounts: whole percent (1–100) or fixed VND, on a line and/or the order. Line discounts first (base = line gross), order discount on the subtotal after line discounts; each capped at its base, total never < 0. VAT per line = roundHalfUp(line total × rate / (100 + rate)) after allocating the order discount to lines (largest remainder). One rounding rule everywhere: half up to whole VND, integer maths. Reference vectors: `docs/pricing-test-vectors.json` (PHP + Dart tests run them).
+Cashiers (no `orders.discount_override`) may give at most 10% of the discount's base — fixed amounts are compared as the equivalent percentage; above that a Manager/Owner approval token is required at checkout.

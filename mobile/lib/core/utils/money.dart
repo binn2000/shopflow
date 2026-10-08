@@ -1,6 +1,17 @@
 /// Money is integer VND end-to-end (ADR-013). No doubles, no decimals.
 library;
 
+/// THE rounding rule (ADR-019, same as App\Support\Money::roundHalfUp):
+/// numerator / denominator rounded half up to a whole VND, integers only.
+int roundHalfUp(int numerator, int denominator) {
+  if (numerator < 0 || denominator <= 0) {
+    throw ArgumentError(
+      'roundHalfUp expects numerator >= 0 and denominator > 0',
+    );
+  }
+  return (2 * numerator + denominator) ~/ (2 * denominator);
+}
+
 /// 1234567 → "1.234.567 ₫"
 String formatVnd(int amount) {
   final negative = amount < 0;

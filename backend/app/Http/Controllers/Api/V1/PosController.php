@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Pos\DiscountApprovalRequest;
+use App\Models\User;
+use App\Pricing\DiscountPolicy;
+use App\Support\ApiResponse;
+use App\Support\CompanyContext;
+use App\Support\DiscountApproval;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * POS helpers: pricing rules for the app and manager approval of large discounts (ADR-019).
+ */
+class PosController extends Controller
+{
+    public function config(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        return ApiResponse::success([
+            'vat_rates' => config('pos.vat_rates'),
+            'prices_include_vat' => true,
+            'cashier_max_discount_percent' => DiscountPolicy::maxPercent(),
+            'can_override_discount' => DiscountPolicy::canOverride($user),
+            'discount_approval_ttl_minutes' => (int) config('pos.discount_approval_ttl_minutes'),
+        ]);
+    }
+
+    /**
+     * A Manager/Owner of the same company types their credentials on the cashier's device.
+     * Wrong credentials and users without orders.discount_override get the same 422 (no account probing).
+     */
+    public function approveDiscount(DiscountApprovalRequest $request): JsonResponse
+    {
+        /** @var User $cashier */
+        $cashier = $request->user();
+        $companyId = CompanyContext::id($request);
+
+        $approver = User::where('email', $request->string('email')->toString())->first();
+        $ok = $approver !== null
+            && Hash::check($request->string('password')->toString(), $approver->password)
+            && ($approver->isSuperAdmin() || $approver->company_id === $companyId)
+            && DiscountPolicy::canOverride($approver);
+
+        if (! $ok) {
+            throw ValidationException::withMessages([
+                'email' => 'These credentials cannot approve discounts.',
+            ]);
+        }
+
+        return ApiResponse::success(DiscountApproval::issue($approver, $companyId, $cashier->id), 'Discount approved');
+    }
+}

@@ -79,6 +79,7 @@ class VariantLookup {
     required this.productName,
     this.unitName,
     this.trackInventory = true,
+    this.vatRate = 10,
   });
 
   final ProductVariant variant;
@@ -86,6 +87,9 @@ class VariantLookup {
   final String productName;
   final String? unitName;
   final bool trackInventory;
+
+  /// Whole percent, included in the price (ADR-019).
+  final int vatRate;
 
   factory VariantLookup.fromJson(Map<String, dynamic> json) {
     final product = json['product'] as Map<String, dynamic>;
@@ -96,6 +100,7 @@ class VariantLookup {
       productName: product['name'] as String,
       unitName: unit?['name'] as String?,
       trackInventory: product['track_inventory'] as bool? ?? true,
+      vatRate: product['vat_rate'] as int? ?? 10,
     );
   }
 }

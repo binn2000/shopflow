@@ -1,0 +1,112 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/network/api_exception.dart';
+import '../../auth/presentation/auth_controller.dart';
+import '../../customers/domain/customer.dart';
+import '../../customers/presentation/customer_form_dialog.dart';
+import '../../customers/presentation/customers_controller.dart';
+
+/// Find a customer by name / phone, or create one at the till (customers.create).
+class CustomerPickerDialog extends ConsumerStatefulWidget {
+  const CustomerPickerDialog({super.key});
+
+  @override
+  ConsumerState<CustomerPickerDialog> createState() =>
+      _CustomerPickerDialogState();
+}
+
+class _CustomerPickerDialogState extends ConsumerState<CustomerPickerDialog> {
+  final _query = TextEditingController();
+  List<Customer> _results = const [];
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  Future<void> _search() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final page = await ref
+          .read(customerRepositoryProvider)
+          .list(query: _query.text);
+      setState(() => _results = page.items);
+    } on ApiException catch (e) {
+      setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _create() async {
+    final created = await showDialog<Customer>(
+      context: context,
+      builder: (_) => CustomerFormDialog(
+        onSubmit: ref.read(customerRepositoryProvider).create,
+      ),
+    );
+    if (created != null && mounted) Navigator.of(context).pop(created);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canCreate =
+        ref
+            .watch(authControllerProvider)
+            .valueOrNull
+            ?.can('customers.create') ??
+        false;
+    return AlertDialog(
+      title: const Text('Customer'),
+      content: SizedBox(
+        width: 400,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              key: const Key('customer-picker-search'),
+              controller: _query,
+              autofocus: true,
+              decoration: InputDecoration(
+                hintText: 'Name or phone',
+                suffixIcon: IconButton(
+                  icon: const Icon(Icons.search),
+                  onPressed: _search,
+                ),
+              ),
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _search(),
+            ),
+            if (_loading) const LinearProgressIndicator(),
+            if (_error != null) Text(_error!),
+            for (final c in _results)
+              ListTile(
+                title: Text(c.name),
+                subtitle: Text(c.phone ?? c.email ?? ''),
+                onTap: () => Navigator.of(context).pop(c),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        if (canCreate)
+          TextButton.icon(
+            icon: const Icon(Icons.person_add_alt),
+            label: const Text('New customer'),
+            onPressed: _create,
+          ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Close'),
+        ),
+      ],
+    );
+  }
+}

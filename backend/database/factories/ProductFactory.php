@@ -28,6 +28,7 @@ class ProductFactory extends Factory
             'company_id' => Company::factory(),
             'name' => ucfirst(fake()->unique()->words(3, true)),
             'description' => null,
+            'vat_rate' => 10,
             'track_inventory' => true,
             'is_active' => true,
             // Default-variant fields (moved off the model in configure()).

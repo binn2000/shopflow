@@ -59,6 +59,11 @@ class ProductForm
                         ->ignore($record?->defaultVariant?->id)),
                 $money('price')->label('Price (default variant)')->required(),
                 $money('cost_price')->label('Cost price (default variant)'),
+                Select::make('vat_rate')
+                    ->label('VAT (included in price)')
+                    ->options(collect(config('pos.vat_rates'))->mapWithKeys(fn (int $r) => [$r => "{$r}%"]))
+                    ->default(10)
+                    ->required(),
                 $lookup('category', Category::class),
                 $lookup('brand', Brand::class),
                 $lookup('unit', Unit::class),

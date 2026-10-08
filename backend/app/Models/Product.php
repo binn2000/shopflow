@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * Product = shared catalog data. SKU / price live on variants (ADR-014);
  * every product has exactly one default variant (simple products have only that one).
  */
-#[Fillable(['category_id', 'brand_id', 'unit_id', 'name', 'description', 'track_inventory', 'is_active'])]
+#[Fillable(['category_id', 'brand_id', 'unit_id', 'name', 'description', 'vat_rate', 'track_inventory', 'is_active'])]
 class Product extends Model
 {
     use BelongsToCompanyCatalog;
@@ -26,7 +26,7 @@ class Product extends Model
     use HasFactory, SoftDeletes;
 
     /** Product-level attributes accepted from input (variant shortcut fields excluded). */
-    public const PRODUCT_FIELDS = ['category_id', 'brand_id', 'unit_id', 'name', 'description', 'track_inventory', 'is_active'];
+    public const PRODUCT_FIELDS = ['category_id', 'brand_id', 'unit_id', 'name', 'description', 'vat_rate', 'track_inventory', 'is_active'];
 
     /** Shortcut fields on the product API that read/write the default variant. */
     public const DEFAULT_VARIANT_FIELDS = ['sku', 'barcode', 'price', 'cost_price'];
@@ -37,6 +37,7 @@ class Product extends Model
     protected function casts(): array
     {
         return [
+            'vat_rate' => 'integer',
             'track_inventory' => 'boolean',
             'is_active' => 'boolean',
         ];

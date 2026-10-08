@@ -23,6 +23,7 @@ class Product {
     this.barcode,
     this.description,
     this.costPrice,
+    this.vatRate = 10,
     this.trackInventory = true,
     this.isActive = true,
     this.category,
@@ -40,6 +41,9 @@ class Product {
   final String? description;
   final int price;
   final int? costPrice;
+
+  /// Whole percent, included in the price (ADR-019).
+  final int vatRate;
   final bool trackInventory;
   final bool isActive;
   final LookupRef? category;
@@ -57,6 +61,7 @@ class Product {
     description: json['description'] as String?,
     price: json['price'] as int,
     costPrice: json['cost_price'] as int?,
+    vatRate: json['vat_rate'] as int? ?? 10,
     trackInventory: json['track_inventory'] as bool? ?? true,
     isActive: json['is_active'] as bool? ?? true,
     category: LookupRef.fromJson(json['category']),
@@ -85,6 +90,7 @@ class ProductInput {
     this.categoryId,
     this.brandId,
     this.unitId,
+    this.vatRate = 10,
     this.trackInventory = true,
     this.isActive = true,
   });
@@ -98,6 +104,7 @@ class ProductInput {
   final int? categoryId;
   final int? brandId;
   final int? unitId;
+  final int vatRate;
   final bool trackInventory;
   final bool isActive;
 
@@ -113,6 +120,7 @@ class ProductInput {
     'category_id': categoryId,
     'brand_id': brandId,
     'unit_id': unitId,
+    'vat_rate': vatRate,
     'track_inventory': trackInventory,
     'is_active': isActive,
   };

@@ -25,6 +25,7 @@ class VariantLookupResource extends ProductVariantResource
                 'id' => $product->id,
                 'name' => $product->name,
                 'track_inventory' => $product->track_inventory,
+                'vat_rate' => $product->vat_rate,
                 'unit' => $product->unit ? ['id' => $product->unit->id, 'name' => $product->unit->name] : null,
                 'category' => $product->category ? ['id' => $product->category->id, 'name' => $product->category->name] : null,
             ],

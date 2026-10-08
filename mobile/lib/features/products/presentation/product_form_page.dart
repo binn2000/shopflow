@@ -65,6 +65,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
   late int? _categoryId = _p?.category?.id;
   late int? _brandId = _p?.brand?.id;
   late int? _unitId = _p?.unit?.id;
+  late int _vatRate = _p?.vatRate ?? 10;
   late bool _trackInventory = _p?.trackInventory ?? true;
   late bool _active = _p?.isActive ?? true;
   bool _saving = false;
@@ -98,6 +99,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
       categoryId: _categoryId,
       brandId: _brandId,
       unitId: _unitId,
+      vatRate: _vatRate,
       trackInventory: _trackInventory,
       isActive: _active,
     );
@@ -262,6 +264,21 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
               ),
             ),
             const SizedBox(height: 8),
+            DropdownButtonFormField<int>(
+              key: const Key('product-vat'),
+              initialValue: _vatRate,
+              decoration: InputDecoration(
+                labelText: 'VAT (included in price)',
+                errorText: _apiError('vat_rate'),
+              ),
+              items: [
+                for (final r in const [0, 5, 8, 10])
+                  DropdownMenuItem(value: r, child: Text('$r%')),
+              ],
+              onChanged: canSave
+                  ? (v) => setState(() => _vatRate = v ?? _vatRate)
+                  : null,
+            ),
             _lookup(
               label: 'Category',
               field: 'category_id',

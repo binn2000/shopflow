@@ -6,6 +6,7 @@ import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/customers/presentation/customers_page.dart';
 import '../../features/dashboard/presentation/home_page.dart';
+import '../../features/pos/presentation/pos_page.dart';
 import '../../features/inventory/domain/stock.dart';
 import '../../features/inventory/presentation/stock_ledger_page.dart';
 import '../../features/inventory/presentation/send_transfer_page.dart';
@@ -40,6 +41,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/brands', builder: (_, _) => const BrandsPage()),
       GoRoute(path: '/units', builder: (_, _) => const UnitsPage()),
       GoRoute(path: '/customers', builder: (_, _) => const CustomersPage()),
+      GoRoute(path: '/pos', builder: (_, _) => const PosPage()),
       GoRoute(
         path: '/transfers',
         builder: (_, _) => const TransfersPage(),
