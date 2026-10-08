@@ -1,0 +1,143 @@
+import 'package:dio/dio.dart';
+
+import '../../../core/network/api_request.dart';
+import '../../../core/network/paginated.dart';
+import '../domain/purchase_order.dart';
+import '../domain/purchasing_repository.dart';
+import '../domain/supplier.dart';
+
+class PurchasingRepositoryImpl implements PurchasingRepository {
+  const PurchasingRepositoryImpl(this._dio);
+  final Dio _dio;
+
+  Future<Map<String, dynamic>> _map(
+    Future<Response<dynamic>> Function() request,
+  ) => apiRequest<Map<String, dynamic>>(request);
+
+  @override
+  Future<Paginated<Supplier>> suppliers({String? query, bool? active}) async =>
+      Paginated.fromJson(
+        await _map(
+          () => _dio.get<dynamic>(
+            '/suppliers',
+            queryParameters: {
+              'per_page': 100,
+              if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
+              if (active != null) 'is_active': active ? 1 : 0,
+            },
+          ),
+        ),
+        Supplier.fromJson,
+      );
+
+  @override
+  Future<Supplier> createSupplier(SupplierInput input) async =>
+      Supplier.fromJson(
+        await _map(
+          () => _dio.post<dynamic>('/suppliers', data: input.toJson()),
+        ),
+      );
+
+  @override
+  Future<Supplier> updateSupplier(int id, SupplierInput input) async =>
+      Supplier.fromJson(
+        await _map(
+          () => _dio.patch<dynamic>('/suppliers/$id', data: input.toJson()),
+        ),
+      );
+
+  @override
+  Future<void> deleteSupplier(int id) async {
+    await apiRequest<dynamic>(() => _dio.delete<dynamic>('/suppliers/$id'));
+  }
+
+  String _po(int storeId, [String suffix = '']) =>
+      '/stores/$storeId/purchase-orders$suffix';
+
+  @override
+  Future<Paginated<PurchaseOrder>> purchaseOrders(
+    int storeId, {
+    bool open = false,
+  }) async => Paginated.fromJson(
+    await _map(
+      () => _dio.get<dynamic>(
+        _po(storeId),
+        queryParameters: {if (open) 'open': 1},
+      ),
+    ),
+    PurchaseOrder.fromJson,
+  );
+
+  @override
+  Future<PurchaseOrder> purchaseOrder(int storeId, int id) async =>
+      PurchaseOrder.fromJson(
+        await _map(() => _dio.get<dynamic>(_po(storeId, '/$id'))),
+      );
+
+  @override
+  Future<PurchaseOrder> createPurchaseOrder(
+    int storeId, {
+    required int supplierId,
+    required List<PurchaseLineInput> lines,
+    String? expectedAt,
+    String? note,
+  }) async => PurchaseOrder.fromJson(
+    await _map(
+      () => _dio.post<dynamic>(
+        _po(storeId),
+        data: {
+          'supplier_id': supplierId,
+          'expected_at': expectedAt,
+          'note': (note == null || note.trim().isEmpty) ? null : note.trim(),
+          'items': [for (final l in lines) l.toJson()],
+        },
+      ),
+    ),
+  );
+
+  @override
+  Future<PurchaseOrder> place(int storeId, int id) async =>
+      PurchaseOrder.fromJson(
+        await _map(() => _dio.post<dynamic>(_po(storeId, '/$id/place'))),
+      );
+
+  @override
+  Future<PurchaseOrder> receive(
+    int storeId,
+    int id,
+    List<ReceiveLineInput> lines, {
+    String? note,
+  }) async => PurchaseOrder.fromJson(
+    await _map(
+      () => _dio.post<dynamic>(
+        _po(storeId, '/$id/receive'),
+        data: {
+          'items': [for (final l in lines) l.toJson()],
+          'note': (note == null || note.trim().isEmpty) ? null : note.trim(),
+        },
+      ),
+    ),
+  );
+
+  @override
+  Future<PurchaseOrder> cancel(int storeId, int id, String reason) async =>
+      PurchaseOrder.fromJson(
+        await _map(
+          () => _dio.post<dynamic>(
+            _po(storeId, '/$id/cancel'),
+            data: {'reason': reason},
+          ),
+        ),
+      );
+
+  @override
+  Future<PurchaseOrder> close(int storeId, int id, String reason) async =>
+      PurchaseOrder.fromJson(
+        await _map(
+          () => _dio.post<dynamic>(
+            _po(storeId, '/$id/close'),
+            data: {'reason': reason},
+          ),
+        ),
+      );
+}

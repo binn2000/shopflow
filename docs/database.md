@@ -12,6 +12,7 @@ Engine: MariaDB 10.11 via Homebrew on :3307 (ADR-010). DB `shopflow`; tests use 
 
 ## Existing
 Framework: users, password_reset_tokens, sessions, cache, cache_locks, jobs, job_batches, failed_jobs, personal_access_tokens.
+TASK-018/019/020: suppliers (company_id, code SUP-000001 unique, name **unique company_id+name incl. soft-deleted**, contact_name, phone normalised (not unique), email, tax_code, address, note, is_active, soft deletes) · purchase_orders (company_id, store_id = receiving store, supplier_id FK restrict, code PO-000001, status draft/ordered/partially_received/received/cancelled/closed, expected_at date, note, total BIGINT, created_by, ordered_by/at, cancelled_by/at, closed_by/at, status_reason; index store_id+status, supplier_id+status) + purchase_order_items (purchase_order_id, product_variant_id, quantity_ordered, quantity_received running total, unit_cost; unique `po_items_po_variant_unique`) · goods_receipts (company_id, store_id, purchase_order_id, code GRN-000001, total, note, received_by) + goods_receipt_items (goods_receipt_id, product_variant_id, quantity, unit_cost; unique `grn_items_grn_variant_unique`). Morph alias `goods_receipt` for `purchase` ledger rows.
 TASK-015/016/017: orders (company_id, store_id, code ORD-000001 unique, status completed/cancelled, customer_id nullable FK restrict, cashier_id, totals snapshot BIGINT VND: gross_total, line_discount_total, subtotal, order_discount_type/value, order_discount, total, vat_total, vat_breakdown JSON, paid_total, change_due; discount_approved_by, discount_approval_nonce **unique** (single-use approval), idempotency_key + request_hash with **unique company_id+idempotency_key**, note, cancelled_by/at, cancel_reason; index store_id+created_at, store_id+status) + order_items (order_id, product_variant_id, snapshot product_name/variant_name/sku/unit_price/cost_price/vat_rate, quantity, gross, discount_type/value, line_discount, order_discount_share, total, vat; unique order_id+product_variant_id) + payments (order_id, method cash/bank_transfer/card, amount applied, tendered, change, reference, status paid/refunded, refunded_at). Morph alias `order` for ledger references.
 TASK-014: products.vat_rate (unsigned tinyint, whole percent, default 10; prices VAT-inclusive).
 TASK-013: customers (company_id, code CUS-000001 unique, name, phone normalised, email lower-cased, address, note, is_active, soft deletes; unique company_id+phone and company_id+email incl. soft-deleted; index company_id+name).
@@ -28,7 +29,6 @@ TASK-003: companies, stores (unique company_id+code), users.company_id (nullable
 ## Planned (NOT created)
 | Domain | Tables | Task |
 |---|---|---|
-| Purchasing | suppliers, purchase_orders, purchase_order_items | 018–020 |
 | Promotion | coupons, promotions, promotion_products | post-017 |
 | System | notifications, audit_logs, attachments | 025, 027 |
 
@@ -62,6 +62,13 @@ erDiagram
     product_variants ||--o{ order_items : "sold as"
     orders ||--o{ payments : "paid by"
     orders ||--o{ inventory_transactions : "reference"
+    companies ||--o{ suppliers : "buys from"
+    suppliers ||--o{ purchase_orders : supplies
+    stores ||--o{ purchase_orders : "receives"
+    purchase_orders ||--|{ purchase_order_items : lines
+    purchase_orders ||--o{ goods_receipts : "delivered as"
+    goods_receipts ||--|{ goods_receipt_items : lines
+    goods_receipts ||--o{ inventory_transactions : "reference"
     companies ||--o{ users : employs
     users }o--o{ roles : role_user
     roles }o--o{ permissions : permission_role

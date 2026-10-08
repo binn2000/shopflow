@@ -1,6 +1,6 @@
 # Current State
 
-_Audited 2026-10-07 from code + git; updated 2026-10-08 after TASK-015/016/017._ _ Source of truth for "where are we". Read this first, then only the docs/source files your task touches._
+_Audited 2026-10-07 from code + git; updated 2026-10-08 after TASK-018/019/020._ _ Source of truth for "where are we". Read this first, then only the docs/source files your task touches._
 
 ## Project Summary
 
@@ -8,9 +8,9 @@ ShopFlow — multi-store POS + sales + inventory for one or more companies (port
 
 ## Current Phase
 
-Phase 4 (Sales) core done: the app can complete a sale end-to-end (scan → cart → discounts/approval → payment → order, stock taken) and managers can cancel orders. Next: purchasing (018–020) or dashboard/reports (021/022).
+Phases 4 (Sales) and 5 (Purchasing) done: sell at the POS, cancel orders, order from suppliers and receive goods into stock. Next: dashboard/reports (021/022) or infrastructure (023–026).
 
-Git: 14 commits on `main` (last `fda0f57`, TASK-015/016/017; TASK-014 is `30dbea0`). Nothing pending from the sales work. `mobile/ios/{Podfile.lock, project.pbxproj, contents.xcworkspacedata}` changes in the main checkout come from the user's `pod install` — not part of any task, leave them.
+Git: 14 commits on `main` (last `fda0f57`, TASK-015/016/017; TASK-014 is `30dbea0`). TASK-018/019/020 (purchasing) is implemented but **uncommitted** on branch `claude/project-progress-review-573d4c`. `mobile/ios/{Podfile.lock, project.pbxproj, contents.xcworkspacedata}` changes in the main checkout come from the user's `pod install` — not part of any task, leave them.
 
 ## Completed
 
@@ -23,6 +23,7 @@ Git: 14 commits on `main` (last `fda0f57`, TASK-015/016/017; TASK-014 is `30dbea
 - 013 Customers (cashier can create at the till).
 - 036 Filament admin (`/admin`, company tenancy) for all of the above.
 - 014 POS cart + pricing engine.
+- 018/019/020 Purchasing: suppliers, purchase orders (draft → ordered → partial/received, cancel/close), goods receipts adding stock + latest cost; Filament + Flutter (**uncommitted**).
 - 015/016/017 Orders + payments + checkout (one transaction, idempotency key, single-use sale-bound discount approval, split payments, whole-order cancel); Flutter payment dialog + receipt + Orders pages; Filament Orders (list/view/cancel) (`fda0f57`).
 
 ## In Progress
@@ -32,8 +33,7 @@ Git: 14 commits on `main` (last `fda0f57`, TASK-015/016/017; TASK-014 is `30dbea
 ## Remaining
 
 - Sales follow-ups: partial returns/refunds, receipt printing, customer purchase history.
-- 018–020 Purchasing (suppliers, purchase orders, receiving → stock `purchase`).
-- 021 Dashboard, 022 Reports (Flutter `dashboard` is a placeholder menu; `profile/ purchases/ reports/` feature folders are empty).
+- 021 Dashboard, 022 Reports (Flutter `dashboard` is a placeholder menu; `profile/ reports/` feature folders are empty).
 - 023 Redis cache, 024 Queue, 025 Notifications/FCM, 026 WebSocket (Reverb) — **nothing wired**: only two domain events (`OrderCompleted`, `OrderCancelled`, after commit) exist, without listeners; no Jobs, Notifications or cache usage.
 - 027 Audit log, 028 Export, 029–030 Offline POS + sync.
 - 031–035 Testing hardening, security audit, CI/CD (no `.github/`), deployment, portfolio docs (no root README).
@@ -41,7 +41,7 @@ Git: 14 commits on `main` (last `fda0f57`, TASK-015/016/017; TASK-014 is `30dbea
 
 ## Current Focus
 
-Nothing in progress. TASK-015/016/017 done (see CLAUDE.md §5/§7); waiting for the user to review/commit and pick the next task.
+Nothing in progress. TASK-018/019/020 done (see CLAUDE.md §5/§7); waiting for the user to review/commit and pick the next task.
 
 ## Applications
 
@@ -68,6 +68,6 @@ See `known-issues.md`. CLAUDE.md still contains some stale statements (Architect
 
 ## Recommended Next Steps
 
-1. User reviews and commits TASK-015/016/017 (branch `claude/project-progress-review-573d4c`).
-2. Next task: 018–020 purchasing (stock in via `purchase`) or 021/022 dashboard + reports on top of orders.
+1. User reviews and commits TASK-018/019/020 (branch `claude/project-progress-review-573d4c`).
+2. Next task: 021/022 dashboard + reports (sales, stock value from cost prices, purchases) or 023/024 Redis + queue.
 3. Refresh stale CLAUDE.md statements (see known-issues → Architectural Inconsistencies) in the next session that is allowed to edit it.

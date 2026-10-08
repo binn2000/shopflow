@@ -9,10 +9,12 @@ use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\PosController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProductVariantController;
+use App\Http\Controllers\Api\V1\PurchaseOrderController;
 use App\Http\Controllers\Api\V1\StockAdjustmentController;
 use App\Http\Controllers\Api\V1\StockTransferController;
 use App\Http\Controllers\Api\V1\StoreController;
 use App\Http\Controllers\Api\V1\StoreInventoryController;
+use App\Http\Controllers\Api\V1\SupplierController;
 use App\Http\Controllers\Api\V1\UnitController;
 use App\Http\Controllers\Api\V1\VariantLookupController;
 use Illuminate\Support\Facades\Route;
@@ -42,6 +44,9 @@ Route::prefix('v1')->group(function () {
 
         // Company-scoped customers (Cashier may view + create at the till).
         Route::apiResource('customers', CustomerController::class);
+
+        // Company-scoped suppliers (TASK-018).
+        Route::apiResource('suppliers', SupplierController::class);
 
         Route::get('stores', [StoreController::class, 'index']);
 
@@ -75,6 +80,17 @@ Route::prefix('v1')->group(function () {
             Route::post('orders', [OrderController::class, 'store']);
             Route::get('orders/{order}', [OrderController::class, 'show']);
             Route::post('orders/{order}/cancel', [OrderController::class, 'cancel']);
+
+            // Purchasing (ADR-021): {store} = receiving store. Draft → place → receive (goods receipts,
+            // stock `purchase`) → received; cancel (nothing received) / close (rest not expected).
+            Route::get('purchase-orders', [PurchaseOrderController::class, 'index']);
+            Route::post('purchase-orders', [PurchaseOrderController::class, 'store']);
+            Route::get('purchase-orders/{purchaseOrder}', [PurchaseOrderController::class, 'show']);
+            Route::patch('purchase-orders/{purchaseOrder}', [PurchaseOrderController::class, 'update']);
+            Route::post('purchase-orders/{purchaseOrder}/place', [PurchaseOrderController::class, 'place']);
+            Route::post('purchase-orders/{purchaseOrder}/receive', [PurchaseOrderController::class, 'receive']);
+            Route::post('purchase-orders/{purchaseOrder}/cancel', [PurchaseOrderController::class, 'cancel']);
+            Route::post('purchase-orders/{purchaseOrder}/close', [PurchaseOrderController::class, 'close']);
         });
     });
 });

@@ -33,6 +33,17 @@ Envelope — success: `{"success":true,"message":"...","data":{}}` · error: `{"
 | GET | /stores/{store}/orders | `orders.view` + store scope | newest first; `status` (`completed`,`cancelled`), `q` (code, customer name, customer phone digits), `date_from`/`date_to` (Y-m-d), `per_page` |
 | GET | /stores/{store}/orders/{id} | `orders.view` + store scope | order of another store → 404 |
 | POST | /stores/{store}/orders/{id}/cancel | `orders.cancel` (Manager, Owner) + store scope | body `reason` (req, ≤500). Whole order: stock back (`sale_return`), payments `refunded`. Not completed → 409 |
+| GET | /suppliers | `suppliers.view` (Warehouse, Manager, Owner) | query `q` (name / code / contact / email / tax code contains; phone digits contained), `is_active`, `page`, `per_page`. Sorted by name |
+| POST | /suppliers | `suppliers.manage` (Manager, Owner) | body `name` (req, ≤160, unique per company incl. deleted), `contact_name`, `phone` (normalised, not unique), `email` (lower-cased), `tax_code` (`[0-9A-Za-z-]`, ≤32), `address`, `note`, `is_active`. Code `SUP-000001`. 201 |
+| GET/PATCH/DELETE | /suppliers/{id} | view / `suppliers.manage` | other company → 404; DELETE = soft delete (POs keep their supplier) |
+| GET | /stores/{store}/purchase-orders | `purchases.view` + store scope | {store} = receiving store; `status`, `open=1` (ordered + partially received), `supplier_id`, `q` (code / supplier name), `per_page` |
+| POST | /stores/{store}/purchase-orders | `purchases.create` (Manager, Owner) | **draft**: `supplier_id` (active, same company), `expected_at` (Y-m-d), `note`, `items` (1–200, distinct) `{product_variant_id (stock-tracked, company), quantity≥1, unit_cost (int VND)}`. Code `PO-000001`. No stock change. 201 |
+| GET | /stores/{store}/purchase-orders/{id} | `purchases.view` | items `{…, quantity_ordered, quantity_received, remaining, unit_cost, line_total}` + `receipts[]` (GRN code, total, received_by, items). Other store → 404 |
+| PATCH | /stores/{store}/purchase-orders/{id} | `purchases.create` | drafts only (else 409); `items` replaces all lines |
+| POST | /stores/{store}/purchase-orders/{id}/place | `purchases.create` | draft → `ordered` (lines locked). Else 409 |
+| POST | /stores/{store}/purchase-orders/{id}/receive | `purchases.receive` (Warehouse, Manager, Owner) | **goods receipt** `GRN-000001`: `items` `[{product_variant_id (on the order), quantity≥1 (≤ remaining, else 422 "Only N left to receive."), unit_cost? (default: order price)}]`, `note`. Adds stock (`purchase`, reference `goods_receipt`), sets variant `cost_price` = this unit cost, status `partially_received` / `received`. Not ordered → 409 |
+| POST | /stores/{store}/purchase-orders/{id}/cancel | `purchases.cancel` (Manager, Owner) | body `reason`; draft / ordered with nothing received → `cancelled`, else 409 |
+| POST | /stores/{store}/purchase-orders/{id}/close | `purchases.cancel` | body `reason`; partially received → `closed` (rest no longer expected), else 409 |
 | GET | /customers | `customers.view` | query `q` (name / code / email contains; phone digits contained, "+84…" → "0…"), `phone` (exact after normalisation), `is_active`, `page`, `per_page` |
 | POST | /customers | `customers.create` (Cashier too) | body `name` (req, ≤120), `phone` (normalised: digits, +84→0; must be 0 + 8–10 digits; unique per company incl. deleted), `email` (lower-cased, unique per company), `address`, `note`, `is_active`. Code `CUS-000001` assigned. 201 |
 | GET | /customers/{id} | `customers.view` | other company → 404 |
@@ -102,6 +113,9 @@ Tokens expire after `SANCTUM_TOKEN_EXPIRATION` minutes (default 43200 = 30 days)
 ## Pricing (ADR-019)
 Prices are **VAT-inclusive**. Discounts: whole percent (1–100) or fixed VND, on a line and/or the order. Line discounts first (base = line gross), order discount on the subtotal after line discounts; each capped at its base, total never < 0. VAT per line = roundHalfUp(line total × rate / (100 + rate)) after allocating the order discount to lines (largest remainder). One rounding rule everywhere: half up to whole VND, integer maths. Reference vectors: `docs/pricing-test-vectors.json` (PHP + Dart tests run them).
 Cashiers (no `orders.discount_override`) may give at most 10% of the discount's base — fixed amounts are compared as the equivalent percentage; above that a Manager/Owner approval token is required at checkout.
+
+## Purchasing (ADR-021)
+`draft → ordered → partially_received → received`; `cancelled` only while nothing is received; `closed` stops a partially received order. Stock enters only through goods receipts, inside one transaction that locks the purchase order row (concurrent receipts cannot over-receive). The latest receipt price becomes the variant's `cost_price`.
 
 ## Checkout (ADR-020)
 One database transaction: idempotency check → sellable variants (active variant + product of the company) → **server pricing** with `PriceCalculator` (client prices are never read; `expected_total` is only compared) → discount limit (own `orders.discount_override`, or a valid unused approval token for this exact sale) → payments → order + items + payments → `InventoryService::move(sale)` (row locks; 409 rolls everything back) → commit → `OrderCompleted` event (after commit).

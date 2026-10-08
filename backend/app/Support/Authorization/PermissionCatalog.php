@@ -51,6 +51,12 @@ final class PermissionCatalog
         'customers.create' => 'Create customers (also at the till)',
         'customers.update' => 'Update customers',
         'customers.delete' => 'Delete customers',
+        'suppliers.view' => 'View suppliers',
+        'suppliers.manage' => 'Create, update and delete suppliers',
+        'purchases.view' => 'View purchase orders and goods receipts',
+        'purchases.create' => 'Create, edit and place purchase orders',
+        'purchases.receive' => 'Receive goods against purchase orders',
+        'purchases.cancel' => 'Cancel or close purchase orders',
     ];
 
     /**
@@ -73,6 +79,8 @@ final class PermissionCatalog
                 'inventory.view', 'inventory.adjust',
                 'reports.view',
                 'customers.view', 'customers.create', 'customers.update', 'customers.delete',
+                'suppliers.view', 'suppliers.manage',
+                'purchases.view', 'purchases.create', 'purchases.receive', 'purchases.cancel',
             ],
             self::CASHIER => [
                 'stores.view',
@@ -85,6 +93,8 @@ final class PermissionCatalog
                 'stores.view',
                 'products.view',
                 'inventory.view', 'inventory.adjust',
+                'suppliers.view',
+                'purchases.view', 'purchases.receive',
             ],
         ];
     }

@@ -1,0 +1,150 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/network/dio_client.dart';
+import '../../auth/presentation/auth_controller.dart';
+import '../../inventory/presentation/inventory_controller.dart';
+import '../data/purchasing_repository_impl.dart';
+import '../domain/purchase_order.dart';
+import '../domain/purchasing_repository.dart';
+import '../domain/supplier.dart';
+
+typedef PurchaseOrderListKey = ({int storeId, bool open});
+typedef PurchaseOrderKey = ({int storeId, int id});
+
+final purchasingRepositoryProvider = Provider<PurchasingRepository>(
+  (ref) => PurchasingRepositoryImpl(ref.watch(dioProvider)),
+);
+
+final suppliersControllerProvider =
+    AsyncNotifierProvider<SuppliersController, List<Supplier>>(
+      SuppliersController.new,
+    );
+
+class SuppliersController extends AsyncNotifier<List<Supplier>> {
+  PurchasingRepository get _repo => ref.read(purchasingRepositoryProvider);
+  String? _query;
+
+  @override
+  Future<List<Supplier>> build() => _load();
+
+  Future<List<Supplier>> _load() async =>
+      (await _repo.suppliers(query: _query)).items;
+
+  Future<void> search(String query) async {
+    _query = query;
+    await refresh();
+  }
+
+  Future<void> refresh() async {
+    state = const AsyncLoading<List<Supplier>>().copyWithPrevious(state);
+    state = await AsyncValue.guard(_load);
+  }
+
+  /// Mutations throw ApiException so the form can show field errors.
+  Future<Supplier> create(SupplierInput input) async {
+    final s = await _repo.createSupplier(input);
+    await refresh();
+    ref.invalidate(activeSuppliersProvider);
+    return s;
+  }
+
+  Future<Supplier> save(int id, SupplierInput input) async {
+    final s = await _repo.updateSupplier(id, input);
+    await refresh();
+    ref.invalidate(activeSuppliersProvider);
+    return s;
+  }
+
+  Future<void> delete(int id) async {
+    await _repo.deleteSupplier(id);
+    await refresh();
+    ref.invalidate(activeSuppliersProvider);
+  }
+}
+
+/// Supplier choices for a new purchase order.
+final activeSuppliersProvider = FutureProvider.autoDispose<List<Supplier>>(
+  (ref) async =>
+      (await ref.watch(purchasingRepositoryProvider).suppliers(active: true))
+          .items,
+);
+
+/// The receiving store the purchasing screens act for.
+final purchaseStoreProvider = StateProvider<int?>((ref) {
+  final stores = ref.watch(authControllerProvider).valueOrNull?.stores ?? [];
+  return stores.isEmpty ? null : stores.first.id;
+});
+
+final purchaseOrderListProvider = FutureProvider.autoDispose
+    .family<List<PurchaseOrder>, PurchaseOrderListKey>(
+      (ref, key) async =>
+          (await ref
+                  .watch(purchasingRepositoryProvider)
+                  .purchaseOrders(key.storeId, open: key.open))
+              .items,
+    );
+
+final purchaseOrderDetailProvider = FutureProvider.autoDispose
+    .family<PurchaseOrder, PurchaseOrderKey>(
+      (ref, key) => ref
+          .watch(purchasingRepositoryProvider)
+          .purchaseOrder(key.storeId, key.id),
+    );
+
+/// Mutations; afterwards lists, details and stock are refreshed.
+final purchaseOrderActionsProvider = Provider<PurchaseOrderActions>(
+  PurchaseOrderActions.new,
+);
+
+class PurchaseOrderActions {
+  PurchaseOrderActions(this._ref);
+  final Ref _ref;
+
+  PurchasingRepository get _repo => _ref.read(purchasingRepositoryProvider);
+
+  Future<PurchaseOrder> create(
+    int storeId, {
+    required int supplierId,
+    required List<PurchaseLineInput> lines,
+    String? expectedAt,
+    String? note,
+  }) => _after(
+    _repo.createPurchaseOrder(
+      storeId,
+      supplierId: supplierId,
+      lines: lines,
+      expectedAt: expectedAt,
+      note: note,
+    ),
+  );
+
+  Future<PurchaseOrder> place(int storeId, int id) =>
+      _after(_repo.place(storeId, id));
+
+  Future<PurchaseOrder> receive(
+    int storeId,
+    int id,
+    List<ReceiveLineInput> lines, {
+    String? note,
+  }) => _after(_repo.receive(storeId, id, lines, note: note), stock: true);
+
+  Future<PurchaseOrder> cancel(int storeId, int id, String reason) =>
+      _after(_repo.cancel(storeId, id, reason));
+
+  Future<PurchaseOrder> close(int storeId, int id, String reason) =>
+      _after(_repo.close(storeId, id, reason));
+
+  Future<PurchaseOrder> _after(
+    Future<PurchaseOrder> op, {
+    bool stock = false,
+  }) async {
+    final po = await op;
+    _ref.invalidate(purchaseOrderListProvider);
+    _ref.invalidate(purchaseOrderDetailProvider);
+    if (stock) {
+      _ref.invalidate(stockLedgerProvider);
+      _ref.invalidate(stockControllerProvider);
+    }
+    return po;
+  }
+}

@@ -4,6 +4,8 @@ namespace Database\Seeders;
 
 use App\Actions\Products\CreateProduct;
 use App\Actions\Products\ManageVariants;
+use App\Actions\Purchasing\ChangePurchaseOrderStatus;
+use App\Actions\Purchasing\CreatePurchaseOrder;
 use App\Enums\InventoryTransactionType;
 use App\Models\Brand;
 use App\Models\Category;
@@ -11,8 +13,10 @@ use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Inventory;
 use App\Models\ProductVariant;
+use App\Models\PurchaseOrder;
 use App\Models\Role;
 use App\Models\Store;
+use App\Models\Supplier;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\InventoryService;
@@ -142,5 +146,21 @@ class DatabaseSeeder extends Seeder
                 ->save();
         }
         Customer::withTrashed()->whereNull('code')->each(fn (Customer $c) => $c->assignCode()); // backfill
+
+        // Demo suppliers (idempotent by name) and one placed purchase order waiting for delivery.
+        foreach ([['Coca-Cola Beverages Vietnam', 'Chị Lan', '02838961000'], ['Vinamilk', 'Anh Minh', '02854155555']] as [$name, $contact, $phone]) {
+            Supplier::firstOrCreate(['company_id' => $company->id, 'name' => $name], ['contact_name' => $contact, 'phone' => $phone]);
+        }
+        if (! PurchaseOrder::where('company_id', $company->id)->exists()) {
+            $owner = User::where('email', 'owner@shopflow.test')->firstOrFail();
+            $supplier = Supplier::where('company_id', $company->id)->where('name', 'Coca-Cola Beverages Vietnam')->firstOrFail();
+            $variant = ProductVariant::where('company_id', $company->id)->where('sku', 'COKE-330')->firstOrFail();
+            $po = app(CreatePurchaseOrder::class)->execute($main, $supplier, $owner, [
+                'expected_at' => now()->addDays(3)->toDateString(),
+                'note' => 'Demo order',
+                'items' => [['product_variant_id' => $variant->id, 'quantity' => 48, 'unit_cost' => 7500]],
+            ]);
+            app(ChangePurchaseOrderStatus::class)->place($po, $owner);
+        }
     }
 }

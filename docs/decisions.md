@@ -86,3 +86,9 @@ Decision: `POST /stores/{store}/orders` creates a completed order, items (snapsh
 Reason: user decisions 2026-10-08; never half-done sales or double charges on retry.
 Evidence: `app/Actions/Orders/{Checkout,CancelOrder}.php`, `app/Support/{DiscountApproval,SaleFingerprint}.php`, migration `2026_10_08_090000_create_orders_table`, `tests/Feature/Api/V1/Orders/*`; two-process race checks (same key → replay; last unit → 409).
 
+## Decision 015 — Purchasing: draft POs, multiple goods receipts, latest cost
+Status: Active (TASK-018/019/020, ADR-021)
+Decision: suppliers are company-scoped (`suppliers.view/manage`). Purchase orders belong to a receiving store: draft (editable) → ordered → partially received → received; cancel only with nothing received, close to stop a partial order. Each delivery is an immutable goods receipt (GRN) that adds stock through `InventoryService` (`purchase`), never more than still expected (order row locked), and sets the variant cost price to the receipt's unit cost. Warehouse receives; Manager/Owner create, cancel, close.
+Reason: user decisions 2026-10-08.
+Evidence: `app/Actions/Purchasing/*`, migrations `2026_10_08_10000{0,1}_*`, `tests/Feature/Api/V1/Purchasing/*`, `tests/Feature/Admin/PurchasingAdminTest.php`; two-process receive race (second waits, then 409).
+

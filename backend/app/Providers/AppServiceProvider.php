@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\GoodsReceipt;
 use App\Models\Order;
 use App\Models\StockAdjustment;
 use App\Models\StockTransfer;
@@ -38,6 +39,7 @@ class AppServiceProvider extends ServiceProvider
             'stock_adjustment' => StockAdjustment::class,
             'stock_transfer' => StockTransfer::class,
             'order' => Order::class,
+            'goods_receipt' => GoodsReceipt::class,
         ]);
 
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)

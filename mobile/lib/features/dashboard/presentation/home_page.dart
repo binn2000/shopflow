@@ -56,6 +56,18 @@ class HomePage extends ConsumerWidget {
                 onTap: () => context.push(path),
               ),
           ],
+          if (user?.can('purchases.view') ?? false)
+            ListTile(
+              leading: const Icon(Icons.local_shipping_outlined),
+              title: const Text('Purchase orders'),
+              onTap: () => context.push('/purchase-orders'),
+            ),
+          if (user?.can('suppliers.view') ?? false)
+            ListTile(
+              leading: const Icon(Icons.business_outlined),
+              title: const Text('Suppliers'),
+              onTap: () => context.push('/suppliers'),
+            ),
           if (user?.can('inventory.view') ?? false)
             ListTile(
               leading: const Icon(Icons.warehouse_outlined),

@@ -13,7 +13,10 @@ _Recorded during the 2026-10-07 audit. Not fixed — address in the relevant tas
 ## Medium
 
 - Price changed after scanning → checkout 409 `errors.pricing`; the app tells the cashier to clear and rescan (it does not refresh line prices automatically).
-- Orders list in Flutter shows the first page (20) only — no infinite scroll yet.
+- Orders and purchase order lists in Flutter show the first page (20) only — no infinite scroll yet.
+- Flutter cannot edit draft purchase orders (create + place only); editing lines is done in the admin panel or via `PATCH`.
+- `cost_price` is company-wide and set to the latest receipt price (ADR-021); no per-store cost or average costing.
+- Dev DB `shopflow` has the demo purchase order PO-000001 (ordered, nothing received).
 - Dev DB `shopflow` holds two cancelled test orders (ORD-000001/000002) from the 2026-10-08 curl verification.
 - Super Admin (no company) must send `X-Company-Id` for company-scoped API calls; the Flutter app never sends it, so a Super Admin cannot use catalog/customer/POS screens in the app (admin panel works).
 - POS cart is in memory only (lost on app restart); acceptable until TASK-029.
