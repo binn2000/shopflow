@@ -92,3 +92,8 @@ Decision: suppliers are company-scoped (`suppliers.view/manage`). Purchase order
 Reason: user decisions 2026-10-08.
 Evidence: `app/Actions/Purchasing/*`, migrations `2026_10_08_10000{0,1}_*`, `tests/Feature/Api/V1/Purchasing/*`, `tests/Feature/Admin/PurchasingAdminTest.php`; two-process receive race (second waits, then 409).
 
+## Decision 016 — Reporting: local days, completed orders only, cost snapshots
+Status: Active (TASK-021/022, ADR-022)
+Decision: reports cut days in the store timezone (`REPORT_TIMEZONE`), count only completed orders as revenue (VAT included), report cancellations separately, and compute gross profit as net-of-VAT revenue minus the cost snapshot stored on each sale line. Lines or products without a cost are flagged, not hidden. Read-only, `reports.view`.
+Reason: user-facing numbers must match the till and must not drift when prices change later.
+Evidence: `app/Reports/*`, `config/reports.php`, `tests/Feature/Api/V1/Reports/ReportTest.php`, `mobile/lib/features/reports/*`.

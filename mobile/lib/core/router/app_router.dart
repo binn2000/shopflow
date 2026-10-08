@@ -9,6 +9,7 @@ import '../../features/dashboard/presentation/home_page.dart';
 import '../../features/orders/presentation/order_detail_page.dart';
 import '../../features/orders/presentation/orders_page.dart';
 import '../../features/pos/presentation/pos_page.dart';
+import '../../features/reports/presentation/reports_page.dart';
 import '../../features/purchases/presentation/new_purchase_order_page.dart';
 import '../../features/purchases/presentation/purchase_order_detail_page.dart';
 import '../../features/purchases/presentation/purchase_orders_page.dart';
@@ -48,6 +49,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/units', builder: (_, _) => const UnitsPage()),
       GoRoute(path: '/customers', builder: (_, _) => const CustomersPage()),
       GoRoute(path: '/pos', builder: (_, _) => const PosPage()),
+      GoRoute(path: '/reports', builder: (_, _) => const ReportsPage()),
       GoRoute(path: '/suppliers', builder: (_, _) => const SuppliersPage()),
       GoRoute(
         path: '/purchase-orders',

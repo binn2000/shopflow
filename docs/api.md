@@ -114,6 +114,15 @@ Tokens expire after `SANCTUM_TOKEN_EXPIRATION` minutes (default 43200 = 30 days)
 Prices are **VAT-inclusive**. Discounts: whole percent (1–100) or fixed VND, on a line and/or the order. Line discounts first (base = line gross), order discount on the subtotal after line discounts; each capped at its base, total never < 0. VAT per line = roundHalfUp(line total × rate / (100 + rate)) after allocating the order discount to lines (largest remainder). One rounding rule everywhere: half up to whole VND, integer maths. Reference vectors: `docs/pricing-test-vectors.json` (PHP + Dart tests run them).
 Cashiers (no `orders.discount_override`) may give at most 10% of the discount's base — fixed amounts are compared as the equivalent percentage; above that a Manager/Owner approval token is required at checkout.
 
+## Dashboard and reports (ADR-022)
+All read-only, `reports.view` (Manager, Owner), behind store.access. Money in integer VND. Days are local (`REPORT_TIMEZONE`, default Asia/Ho_Chi_Minh).
+| Method | Path | Notes |
+|---|---|---|
+| GET | /stores/{store}/dashboard | `date`, `today` (sales summary), `last_7_days` (zero-filled by day), `top_products_today` (5), `stock` (value at cost, low / out of stock counts), `open_purchase_orders` |
+| GET | /stores/{store}/reports/sales?from&to | `from`/`to` = Y-m-d, inclusive, default today; ≤ 366 days (422 otherwise). `summary` {orders_count, units_sold, revenue, vat, net_revenue, discounts, average_order_value, cost, gross_profit, cost_missing_lines, cancelled_count, cancelled_amount}, `by_day`, `top_products` (10, by revenue), `by_cashier`, `payments` |
+| GET | /stores/{store}/reports/purchases?from&to | `summary` {receipts_count, received_total (receipts dated in the period), open_orders_count, outstanding_amount (current)}, `by_supplier` |
+| GET | /stores/{store}/reports/stock | `summary` {variants_count, units, value_at_cost, out_of_stock_count, low_stock_count, cost_missing_count}, `low_stock` (20, emptiest first) |
+
 ## Purchasing (ADR-021)
 `draft → ordered → partially_received → received`; `cancelled` only while nothing is received; `closed` stops a partially received order. Stock enters only through goods receipts, inside one transaction that locks the purchase order row (concurrent receipts cannot over-receive). The latest receipt price becomes the variant's `cost_price`.
 

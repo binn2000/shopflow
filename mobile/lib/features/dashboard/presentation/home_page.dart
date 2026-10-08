@@ -3,14 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../auth/presentation/auth_controller.dart';
+import '../../reports/presentation/dashboard_card.dart';
+import '../../reports/presentation/reports_controller.dart';
 
-/// Placeholder landing page after login; replaced by the real dashboard in TASK-021.
+/// Landing page after login: today's numbers for managers, then the menu.
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authControllerProvider).valueOrNull;
+    final reportStoreId = ref.watch(reportStoreProvider);
     return Scaffold(
       appBar: AppBar(
         title: const Text('ShopFlow'),
@@ -25,6 +28,14 @@ class HomePage extends ConsumerWidget {
       body: ListView(
         children: [
           ListTile(title: Text('Hello, ${user?.name ?? ''}')),
+          if ((user?.can('reports.view') ?? false) && reportStoreId != null)
+            DashboardCard(storeId: reportStoreId),
+          if (user?.can('reports.view') ?? false)
+            ListTile(
+              leading: const Icon(Icons.bar_chart_outlined),
+              title: const Text('Reports'),
+              onTap: () => context.push('/reports'),
+            ),
           if (user?.can('orders.create') ?? false)
             ListTile(
               leading: const Icon(Icons.point_of_sale),

@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\PosController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProductVariantController;
 use App\Http\Controllers\Api\V1\PurchaseOrderController;
+use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\StockAdjustmentController;
 use App\Http\Controllers\Api\V1\StockTransferController;
 use App\Http\Controllers\Api\V1\StoreController;
@@ -80,6 +81,12 @@ Route::prefix('v1')->group(function () {
             Route::post('orders', [OrderController::class, 'store']);
             Route::get('orders/{order}', [OrderController::class, 'show']);
             Route::post('orders/{order}/cancel', [OrderController::class, 'cancel']);
+
+            // Dashboard and reports (ADR-022): read-only, reports.view (Manager, Owner).
+            Route::get('dashboard', [ReportController::class, 'dashboard']);
+            Route::get('reports/sales', [ReportController::class, 'sales']);
+            Route::get('reports/purchases', [ReportController::class, 'purchases']);
+            Route::get('reports/stock', [ReportController::class, 'stock']);
 
             // Purchasing (ADR-021): {store} = receiving store. Draft → place → receive (goods receipts,
             // stock `purchase`) → received; cancel (nothing received) / close (rest not expected).

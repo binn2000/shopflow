@@ -1,0 +1,80 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/network/api_exception.dart';
+import '../../../core/utils/money.dart';
+import '../domain/reports.dart';
+import 'reports_controller.dart';
+
+/// Today's numbers for the store, shown at the top of the home page (Manager, Owner).
+class DashboardCard extends ConsumerWidget {
+  const DashboardCard({super.key, required this.storeId});
+  final int storeId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final dashboard = ref.watch(dashboardProvider(storeId));
+    return Card(
+      margin: const EdgeInsets.all(16),
+      child: InkWell(
+        key: const Key('dashboard-card'),
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => context.push('/reports'),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: dashboard.when(
+            loading: () => const LinearProgressIndicator(),
+            error: (e, _) => Text(
+              e is ApiException ? e.message : 'Cannot load today’s sales',
+            ),
+            data: (d) => _Body(d),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Body extends StatelessWidget {
+  const _Body(this.d);
+  final Dashboard d;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = d.today;
+    final theme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Today · ${d.date}', style: theme.titleSmall),
+        const SizedBox(height: 8),
+        Text(
+          formatVnd(t.revenue),
+          key: const Key('dash-revenue'),
+          style: theme.headlineMedium,
+        ),
+        Text(
+          '${t.ordersCount} orders · average ${formatVnd(t.averageOrderValue)}',
+          key: const Key('dash-orders'),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 16,
+          runSpacing: 4,
+          children: [
+            Text('Gross profit ${formatVnd(t.grossProfit)}'),
+            Text('Stock value ${formatVnd(d.stock.valueAtCost)}'),
+            if (d.stock.lowStockCount > 0)
+              Text(
+                '${d.stock.lowStockCount} low stock',
+                style: TextStyle(color: Colors.orange.shade800),
+              ),
+            if (d.openPurchaseOrders > 0)
+              Text('${d.openPurchaseOrders} deliveries waiting'),
+          ],
+        ),
+      ],
+    );
+  }
+}

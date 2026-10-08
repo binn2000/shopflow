@@ -8,7 +8,7 @@ ShopFlow — multi-store POS + sales + inventory for one or more companies (port
 
 ## Current Phase
 
-Phases 4 (Sales) and 5 (Purchasing) done: sell at the POS, cancel orders, order from suppliers and receive goods into stock. Next: dashboard/reports (021/022) or infrastructure (023–026).
+Phases 4 (Sales), 5 (Purchasing) and 6 (Dashboard/Reports) done: sell at the POS, cancel orders, order from suppliers, receive goods into stock, and read today's numbers and period reports. Next: infrastructure (023–026) or Flutter Web layout (037).
 
 Git: 14 commits on `main` (last `fda0f57`, TASK-015/016/017; TASK-014 is `30dbea0`). TASK-018/019/020 (purchasing) is implemented but **uncommitted** on branch `claude/project-progress-review-573d4c`. `mobile/ios/{Podfile.lock, project.pbxproj, contents.xcworkspacedata}` changes in the main checkout come from the user's `pod install` — not part of any task, leave them.
 
@@ -23,6 +23,7 @@ Git: 14 commits on `main` (last `fda0f57`, TASK-015/016/017; TASK-014 is `30dbea
 - 013 Customers (cashier can create at the till).
 - 036 Filament admin (`/admin`, company tenancy) for all of the above.
 - 014 POS cart + pricing engine.
+- 021/022 Dashboard + Reports: store dashboard (today, 7 days, best sellers, stock value, low stock, open POs); sales / purchases reports over a date range; stock report; Flutter home card + Reports page (**uncommitted**). Filament report pages not built.
 - 018/019/020 Purchasing: suppliers, purchase orders (draft → ordered → partial/received, cancel/close), goods receipts adding stock + latest cost; Filament + Flutter (**uncommitted**).
 - 015/016/017 Orders + payments + checkout (one transaction, idempotency key, single-use sale-bound discount approval, split payments, whole-order cancel); Flutter payment dialog + receipt + Orders pages; Filament Orders (list/view/cancel) (`fda0f57`).
 
@@ -33,7 +34,7 @@ Git: 14 commits on `main` (last `fda0f57`, TASK-015/016/017; TASK-014 is `30dbea
 ## Remaining
 
 - Sales follow-ups: partial returns/refunds, receipt printing, customer purchase history.
-- 021 Dashboard, 022 Reports (Flutter `dashboard` is a placeholder menu; `profile/ reports/` feature folders are empty).
+- Reports follow-ups: Filament report pages, CSV/PDF export (TASK-028), caching of dashboard numbers (TASK-023).
 - 023 Redis cache, 024 Queue, 025 Notifications/FCM, 026 WebSocket (Reverb) — **nothing wired**: only two domain events (`OrderCompleted`, `OrderCancelled`, after commit) exist, without listeners; no Jobs, Notifications or cache usage.
 - 027 Audit log, 028 Export, 029–030 Offline POS + sync.
 - 031–035 Testing hardening, security audit, CI/CD (no `.github/`), deployment, portfolio docs (no root README).
@@ -41,7 +42,7 @@ Git: 14 commits on `main` (last `fda0f57`, TASK-015/016/017; TASK-014 is `30dbea
 
 ## Current Focus
 
-Nothing in progress. TASK-018/019/020 done (see CLAUDE.md §5/§7); waiting for the user to review/commit and pick the next task.
+Nothing in progress. TASK-021/022 done (see CLAUDE.md §5/§7); waiting for the user to review/commit and pick the next task.
 
 ## Applications
 
@@ -68,6 +69,6 @@ See `known-issues.md`. CLAUDE.md still contains some stale statements (Architect
 
 ## Recommended Next Steps
 
-1. User reviews and commits TASK-018/019/020 (branch `claude/project-progress-review-573d4c`).
-2. Next task: 021/022 dashboard + reports (sales, stock value from cost prices, purchases) or 023/024 Redis + queue.
+1. User reviews and commits TASK-021/022 (branch `claude/project-progress-review-573d4c`).
+2. Next task: 023/024 Redis cache + queue (needed for notifications, realtime, exports) or 037 Flutter Web layout.
 3. Refresh stale CLAUDE.md statements (see known-issues → Architectural Inconsistencies) in the next session that is allowed to edit it.

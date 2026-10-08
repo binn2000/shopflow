@@ -17,6 +17,9 @@ _Recorded during the 2026-10-07 audit. Not fixed — address in the relevant tas
 - Flutter cannot edit draft purchase orders (create + place only); editing lines is done in the admin panel or via `PATCH`.
 - `cost_price` is company-wide and set to the latest receipt price (ADR-021); no per-store cost or average costing.
 - Dev DB `shopflow` has the demo purchase order PO-000001 (ordered, nothing received).
+- Reports: profit of lines sold before cost prices existed is overstated (flagged as `cost_missing_lines`); stock value counts products without cost as 0 (flagged). Fix by setting cost prices, not by changing the report.
+- Reports: dashboard and reports are computed on every request (no cache) — fine for the demo volume; revisit with TASK-023.
+- Reports: a 366-day report runs in-process over all rows of the period (`by_day` groups in PHP); needs a DB-side grouping if volumes grow.
 - Dev DB `shopflow` holds two cancelled test orders (ORD-000001/000002) from the 2026-10-08 curl verification.
 - Super Admin (no company) must send `X-Company-Id` for company-scoped API calls; the Flutter app never sends it, so a Super Admin cannot use catalog/customer/POS screens in the app (admin panel works).
 - POS cart is in memory only (lost on app restart); acceptable until TASK-029.
