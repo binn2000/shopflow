@@ -22,6 +22,7 @@ use App\Services\InventoryService;
 use App\Services\StockLine;
 use App\Support\Authorization\PermissionCatalog as P;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
@@ -91,6 +92,8 @@ class ReportTest extends TestCase
         app(CancelOrder::class)->execute($c, $this->manager, 'Duplicate');
         $old = $this->sell([[$this->coke, 1]]);
         Order::query()->whereKey($old->id)->update(['created_at' => now()->subDays(10)]);
+        // The line above bypasses the order events, so drop any dashboard cached by the sales before it.
+        Cache::flush();
     }
 
     private function url(string $suffix, ?Store $store = null): string

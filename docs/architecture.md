@@ -45,7 +45,7 @@ backend-laravel8-old/  untouched old skeleton, git-ignored
 - `app/Actions/*` one use case each; `app/Services/InventoryService` is the only writer of stock; `app/Pricing/*` pricing engine; `app/Support/*` helpers (ApiResponse, CompanyContext, Money, Phone, Gtin, DiscountApproval, PermissionCatalog).
 - Validation: FormRequests (+ shared rule traits); admin forms mirror them.
 - Errors: rendered in `bootstrap/app.php` into the envelope for `/api/*` (401/403/404/405/409/422/429/500, no internals); `InsufficientStockException` renders itself (409 with shortages).
-- Caching, queues, events, jobs, notifications, broadcasting: **not used** (drivers: cache/queue `database`, broadcast `log`).
+- Cache and queue run on Redis (ADR-023). Only the store dashboard is cached; the only queued job warms that cache. Domain events (`OrderCompleted`, `OrderCancelled`) are dispatched after commit; their listener refreshes the dashboard cache. Notifications and broadcasting are not used yet (broadcast driver `log`).
 
 ## Database
 
@@ -88,11 +88,14 @@ None. PHP and Dart pricing implementations are kept in sync by shared vectors (`
 
 | Cache key | TTL | Invalidation | Task |
 |---|---|---|---|
-| _(none)_ | | | |
+| `dashboard:v1:store:{storeId}:{Y-m-d}` (local day in `REPORT_TIMEZONE`; stored in Redis as `shopflow-database-shopflow-cache-` + key) | 60 s | `RefreshDashboardCache` listener on `OrderCompleted` / `OrderCancelled` forgets it and queues a warm-up; stock changes from adjustments, transfers and goods receipts do not invalidate (the TTL bounds the staleness); a new local day uses a new key | 023 |
+| Laravel rate limiter keys (`login` limiter, 5/min per email + IP) | 60 s, set by the framework | expire on their own | 023 |
 
 | Job | Queue | tries/backoff | Idempotency | Task |
 |---|---|---|---|---|
-| _(none)_ | | | | |
+| `App\Jobs\WarmDashboardCache(storeId)` — rebuilds the dashboard cache after a sale or cancellation | `default` (Redis), `after_commit` | tries 3, backoff 5 / 30 / 120 s, timeout 30 s (< `retry_after` 90 s); `failed()` logs a warning and the dashboard computes itself on demand | Overwrites one cache entry with fresh data, so a retry or duplicate is harmless; `ShouldBeUnique` per store for 30 s coalesces bursts of sales into one warm-up | 024 |
+
+Failed jobs are stored in the `failed_jobs` table (`queue.failed` = `database-uuids`); inspect with `php artisan queue:failed`, retry with `queue:retry`. Worker: `bin/worker.sh`.
 
 | Broadcast event | Channel | Payload | Task |
 |---|---|---|---|

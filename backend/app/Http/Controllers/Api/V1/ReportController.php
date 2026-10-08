@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Store;
-use App\Reports\Dashboard;
+use App\Reports\DashboardCache;
 use App\Reports\PurchaseReport;
 use App\Reports\ReportPeriod;
 use App\Reports\SalesReport;
@@ -24,7 +24,7 @@ class ReportController extends Controller
     {
         Gate::authorize('reports.view');
 
-        return ApiResponse::success(Dashboard::build($store));
+        return ApiResponse::success(DashboardCache::get($store));
     }
 
     public function sales(Request $request, Store $store): JsonResponse

@@ -97,3 +97,10 @@ Status: Active (TASK-021/022, ADR-022)
 Decision: reports cut days in the store timezone (`REPORT_TIMEZONE`), count only completed orders as revenue (VAT included), report cancellations separately, and compute gross profit as net-of-VAT revenue minus the cost snapshot stored on each sale line. Lines or products without a cost are flagged, not hidden. Read-only, `reports.view`.
 Reason: user-facing numbers must match the till and must not drift when prices change later.
 Evidence: `app/Reports/*`, `config/reports.php`, `tests/Feature/Api/V1/Reports/ReportTest.php`, `mobile/lib/features/reports/*`.
+
+## Decision 017 — Redis for cache and queue; cache is an optimisation, never a dependency
+Status: Active (TASK-023/024, ADR-023)
+Decision: cache and queue run on Redis (cache DB 1, queue and locks DB 0, namespaced prefixes). Every cache entry and every job is registered in `docs/architecture.md`. Only the store dashboard is cached (60 s, local-day key, invalidated by order events) and the only job warms it. Queue connection uses `after_commit`. Cache or queue failures are reported and swallowed wherever they could break a business action (sale listener, dashboard read), because the data is always recomputable.
+Reason: user decisions and the CLAUDE.md rules ("no ad-hoc caching", "never queue what must be synchronous", dispatch after commit).
+Evidence: `app/Reports/DashboardCache.php`, `app/Jobs/WarmDashboardCache.php`, `app/Listeners/RefreshDashboardCache.php`, `config/queue.php`, `tests/Feature/Api/V1/Reports/DashboardCacheTest.php`; real-Redis run: cache hit, invalidation, one unique queued job, worker run, Redis unreachable.
+

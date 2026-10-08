@@ -23,6 +23,7 @@ Git: 14 commits on `main` (last `fda0f57`, TASK-015/016/017; TASK-014 is `30dbea
 - 013 Customers (cashier can create at the till).
 - 036 Filament admin (`/admin`, company tenancy) for all of the above.
 - 014 POS cart + pricing engine.
+- 023/024 Redis cache + Queue: Redis wired for cache, queue, locks and rate limiting; dashboard cached 60 s with event-driven invalidation; `WarmDashboardCache` job (unique, retried, `failed()` logged); `bin/worker.sh`; cache failures never break sales (**uncommitted**).
 - 021/022 Dashboard + Reports: store dashboard (today, 7 days, best sellers, stock value, low stock, open POs); sales / purchases reports over a date range; stock report; Flutter home card + Reports page (**uncommitted**). Filament report pages not built.
 - 018/019/020 Purchasing: suppliers, purchase orders (draft → ordered → partial/received, cancel/close), goods receipts adding stock + latest cost; Filament + Flutter (**uncommitted**).
 - 015/016/017 Orders + payments + checkout (one transaction, idempotency key, single-use sale-bound discount approval, split payments, whole-order cancel); Flutter payment dialog + receipt + Orders pages; Filament Orders (list/view/cancel) (`fda0f57`).
@@ -35,14 +36,14 @@ Git: 14 commits on `main` (last `fda0f57`, TASK-015/016/017; TASK-014 is `30dbea
 
 - Sales follow-ups: partial returns/refunds, receipt printing, customer purchase history.
 - Reports follow-ups: Filament report pages, CSV/PDF export (TASK-028), caching of dashboard numbers (TASK-023).
-- 023 Redis cache, 024 Queue, 025 Notifications/FCM, 026 WebSocket (Reverb) — **nothing wired**: only two domain events (`OrderCompleted`, `OrderCancelled`, after commit) exist, without listeners; no Jobs, Notifications or cache usage.
+- 025 Notifications/FCM, 026 WebSocket (Reverb) — not started. Redis cache and queue are in place (023/024) and the domain events `OrderCompleted` / `OrderCancelled` have one listener (dashboard cache); notifications and broadcasting still attach there.
 - 027 Audit log, 028 Export, 029–030 Offline POS + sync.
 - 031–035 Testing hardening, security audit, CI/CD (no `.github/`), deployment, portfolio docs (no root README).
 - 038 Public storefront: ON HOLD (needs user confirmation).
 
 ## Current Focus
 
-Nothing in progress. TASK-021/022 done (see CLAUDE.md §5/§7); waiting for the user to review/commit and pick the next task.
+Nothing in progress. TASK-023/024 done (see CLAUDE.md §5/§7); waiting for the user to review/commit and pick the next task.
 
 ## Applications
 
@@ -69,6 +70,6 @@ See `known-issues.md`. CLAUDE.md still contains some stale statements (Architect
 
 ## Recommended Next Steps
 
-1. User reviews and commits TASK-021/022 (branch `claude/project-progress-review-573d4c`).
-2. Next task: 023/024 Redis cache + queue (needed for notifications, realtime, exports) or 037 Flutter Web layout.
+1. User reviews and commits TASK-023/024 (branch `claude/project-progress-review-573d4c`) and updates their local `.env` (docs/environment.md).
+2. Next task: 025 + 026 + 028 (notifications, WebSocket, export — all queue consumers), TASK-027 audit log, or 037 Flutter Web layout.
 3. Refresh stale CLAUDE.md statements (see known-issues → Architectural Inconsistencies) in the next session that is allowed to edit it.

@@ -18,7 +18,10 @@ _Recorded during the 2026-10-07 audit. Not fixed — address in the relevant tas
 - `cost_price` is company-wide and set to the latest receipt price (ADR-021); no per-store cost or average costing.
 - Dev DB `shopflow` has the demo purchase order PO-000001 (ordered, nothing received).
 - Reports: profit of lines sold before cost prices existed is overstated (flagged as `cost_missing_lines`); stock value counts products without cost as 0 (flagged). Fix by setting cost prices, not by changing the report.
-- Reports: dashboard and reports are computed on every request (no cache) — fine for the demo volume; revisit with TASK-023.
+- Reports: only the dashboard is cached (60 s); date-range reports are computed on every request — fine for the demo volume.
+- Redis is now required for login throttling (`throttle:login` uses the cache store). If Redis is stopped (e.g. after a reboot, `bin/services.sh start` is manual) login returns an error; orders and the dashboard keep working.
+- An existing local `.env` still has `CACHE_STORE=database` / `QUEUE_CONNECTION=database` until it is edited (see docs/environment.md); the code works with either driver.
+- No supervisor for the queue worker in development (`bin/worker.sh` in a terminal tab); production needs a process manager (TASK-034).
 - Reports: a 366-day report runs in-process over all rows of the period (`by_day` groups in PHP); needs a DB-side grouping if volumes grow.
 - Dev DB `shopflow` holds two cancelled test orders (ORD-000001/000002) from the 2026-10-08 curl verification.
 - Super Admin (no company) must send `X-Company-Id` for company-scoped API calls; the Flutter app never sends it, so a Super Admin cannot use catalog/customer/POS screens in the app (admin panel works).
