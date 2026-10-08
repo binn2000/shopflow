@@ -8,6 +8,7 @@ import 'package:mobile/features/auth/presentation/auth_controller.dart';
 import 'package:mobile/features/customers/domain/customer.dart';
 import 'package:mobile/features/customers/domain/customer_repository.dart';
 import 'package:mobile/features/customers/presentation/customers_controller.dart';
+import 'package:mobile/features/orders/domain/order.dart';
 import 'package:mobile/features/pos/data/pos_repository.dart';
 import 'package:mobile/features/pos/domain/cart.dart';
 import 'package:mobile/features/pos/domain/pricing.dart';
@@ -55,6 +56,12 @@ class _Pos implements PosRepository {
   _Pos({this.canOverride = false});
   final bool canOverride;
   int approvals = 0;
+  final List<Cart> approvedCarts = [];
+
+  /// Checkout calls (cart as sent, payments); [failNext] makes the next call
+  /// throw instead (e.g. a network error) before succeeding on retry.
+  final List<(Cart, List<PaymentInput>)> checkouts = [];
+  ApiException? failNext;
 
   @override
   Future<PosConfig> config() async => PosConfig(
@@ -66,6 +73,7 @@ class _Pos implements PosRepository {
   Future<DiscountApprovalGrant> approveDiscount(
     String email,
     String password,
+    Cart cart,
   ) async {
     if (password != 'secret') {
       throw const ApiException(
@@ -77,10 +85,45 @@ class _Pos implements PosRepository {
       );
     }
     approvals++;
+    approvedCarts.add(cart);
     return DiscountApprovalGrant(
       token: 'signed',
       approverName: 'Demo Manager',
       expiresAt: DateTime.now().add(const Duration(minutes: 30)),
+    );
+  }
+
+  @override
+  Future<Order> checkout(Cart cart, List<PaymentInput> payments) async {
+    checkouts.add((cart, payments));
+    final fail = failNext;
+    if (fail != null) {
+      failNext = null;
+      throw fail;
+    }
+    final total = cart.pricing.total;
+    final nonCash = payments
+        .where((p) => p.method != PaymentMethod.cash)
+        .fold(0, (a, p) => a + p.amount);
+    final change = payments.fold(0, (a, p) => a + p.amount) - total;
+    return Order(
+      id: 99,
+      code: 'ORD-000099',
+      status: OrderStatus.completed,
+      storeId: cart.storeId!,
+      total: total,
+      changeDue: change,
+      createdAt: DateTime(2026, 10, 8, 9, 30),
+      payments: [
+        for (final p in payments)
+          OrderPayment(
+            method: p.method,
+            amount: p.method == PaymentMethod.cash ? total - nonCash : p.amount,
+            tendered: p.amount,
+            change: p.method == PaymentMethod.cash ? change : 0,
+            refunded: false,
+          ),
+      ],
     );
   }
 
@@ -244,6 +287,68 @@ void main() {
       },
     );
 
+    test('approval is dropped when the approved sale changes', () async {
+      final c = _container();
+      addTearDown(c.dispose);
+      await c.read(authControllerProvider.future);
+      await c.read(posConfigProvider.future);
+      final cart = c.read(cartControllerProvider.notifier)
+        ..add(_coke)
+        ..setOrderDiscount(const Discount.percent(20));
+      final grant = DiscountApprovalGrant(
+        token: 't',
+        approverName: 'M',
+        expiresAt: DateTime.now().add(const Duration(minutes: 5)),
+      );
+
+      cart.attachApproval(grant);
+      cart.setCustomer(const Customer(id: 7, name: 'An')); // not part of it
+      expect(c.read(cartControllerProvider).approval, isNotNull);
+
+      cart.setQuantity(1, 2);
+      expect(c.read(cartControllerProvider).approval, isNull);
+      expect(c.read(cartNeedsApprovalProvider), isTrue);
+
+      cart.attachApproval(grant);
+      cart.add(_rice);
+      expect(c.read(cartControllerProvider).approval, isNull);
+    });
+
+    test('one sale key per sale; sent with lines and discounts', () async {
+      final c = _container();
+      addTearDown(c.dispose);
+      await c.read(authControllerProvider.future);
+      final cart = c.read(cartControllerProvider.notifier);
+      final key = c.read(cartControllerProvider).saleKey;
+      expect(
+        key,
+        matches(
+          RegExp(
+            r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+          ),
+        ),
+      );
+
+      cart
+        ..add(_coke)
+        ..setLineDiscount(1, const Discount.amount(1000))
+        ..setOrderDiscount(const Discount.percent(5));
+      expect(c.read(cartControllerProvider).saleKey, key);
+      expect(c.read(cartControllerProvider).toSaleJson(), {
+        'lines': [
+          {
+            'product_variant_id': 1,
+            'quantity': 1,
+            'discount': {'type': 'amount', 'value': 1000},
+          },
+        ],
+        'order_discount': {'type': 'percent', 'value': 5},
+      });
+
+      cart.clear();
+      expect(c.read(cartControllerProvider).saleKey, isNot(key));
+    });
+
     test('quantity change can push a fixed discount over the limit', () async {
       final c = _container();
       addTearDown(c.dispose);
@@ -348,6 +453,12 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Approve'));
     await tester.pumpAndSettle();
     expect(pos.approvals, 1);
+    // The approval request describes this exact sale (ADR-020).
+    expect(pos.approvedCarts.single.storeId, 1);
+    expect(pos.approvedCarts.single.toSaleJson()['order_discount'], {
+      'type': 'amount',
+      'value': 2000,
+    });
     expect(find.byKey(const Key('pos-needs-approval')), findsNothing);
     expect(find.text('Discount approved by Demo Manager'), findsOneWidget);
     expect(_total(tester), '10.000 ₫');
@@ -415,14 +526,176 @@ void main() {
     expect(find.byType(VerticalDivider), findsOneWidget);
   });
 
-  testWidgets('charge stays disabled until checkout exists', (tester) async {
+  testWidgets('cash checkout shows change and starts a new sale', (
+    tester,
+  ) async {
+    final pos = await _pump(tester);
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('pos-charge')))
+          .onPressed,
+      isNull,
+    ); // empty cart
+    await _scan(tester, 'COKE-330');
+    await _scan(tester, 'RICE'); // 32.000
+
+    await tester.tap(find.byKey(const Key('pos-charge')));
+    await tester.pumpAndSettle();
+    expect(find.text('Charge 32.000 ₫'), findsWidgets);
+    await tester.tap(find.byKey(const Key('cash-50000')));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<Text>(find.byKey(const Key('payment-change'))).data,
+      '18.000 ₫',
+    );
+    await tester.tap(find.byKey(const Key('payment-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(pos.checkouts, hasLength(1));
+    final (sent, payments) = pos.checkouts.single;
+    expect(sent.lines, hasLength(2));
+    expect(payments.single.method, PaymentMethod.cash);
+    expect(payments.single.amount, 50000);
+    expect(find.text('Paid · ORD-000099'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('receipt-change'))).data,
+      'Change: 18.000 ₫',
+    );
+
+    await tester.tap(find.byKey(const Key('receipt-new-sale')));
+    await tester.pumpAndSettle();
+    expect(find.text('Scan a product to start a sale'), findsOneWidget);
+
+    // The next sale has a new idempotency key.
+    await _scan(tester, 'RICE');
+    await tester.tap(find.byKey(const Key('pos-charge')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('payment-confirm')));
+    await tester.pumpAndSettle();
+    expect(pos.checkouts, hasLength(2));
+    expect(pos.checkouts[1].$1.saleKey, isNot(sent.saleKey));
+  });
+
+  testWidgets(
+    'a failed checkout keeps the cart and retries with the same key',
+    (tester) async {
+      final pos = await _pump(tester);
+      await _scan(tester, 'COKE-330');
+      pos.failNext = const ApiException(
+        message: 'Cannot reach the server. Check your connection.',
+      );
+
+      await tester.tap(find.byKey(const Key('pos-charge')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('payment-confirm')));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('the sale will not be charged twice'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const Key('payment-confirm')));
+      await tester.pumpAndSettle();
+      expect(pos.checkouts, hasLength(2));
+      expect(pos.checkouts[1].$1.saleKey, pos.checkouts[0].$1.saleKey);
+      expect(find.text('Paid · ORD-000099'), findsOneWidget);
+    },
+  );
+
+  testWidgets('checkout errors from the server are explained', (tester) async {
+    final pos = await _pump(tester);
+    await _scan(tester, 'COKE-330');
+    await tester.tap(find.byKey(const Key('pos-charge')));
+    await tester.pumpAndSettle();
+
+    pos.failNext = const ApiException(
+      message: 'Insufficient stock.',
+      statusCode: 409,
+      errors: {
+        'stock': [
+          {
+            'product_variant_id': 1,
+            'sku': 'COKE-330',
+            'available': 0,
+            'requested': 1,
+          },
+        ],
+      },
+    );
+    await tester.tap(find.byKey(const Key('payment-confirm')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Not enough stock. COKE-330: only 0 left.'),
+      findsOneWidget,
+    );
+
+    pos.failNext = const ApiException(
+      message: 'Prices changed.',
+      statusCode: 409,
+      errors: {
+        'pricing': {'expected_total': 12000, 'total': 13000},
+      },
+    );
+    await tester.tap(find.byKey(const Key('payment-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('the total is now 13.000 ₫'), findsOneWidget);
+    expect(find.text('Coca-Cola · Can 330ml'), findsOneWidget); // cart kept
+  });
+
+  testWidgets('split payment: card then cash with change', (tester) async {
+    final pos = await _pump(tester);
+    await _scan(tester, 'RICE');
+    await _scan(tester, 'RICE'); // 40.000
+
+    await tester.tap(find.byKey(const Key('pos-charge')));
+    await tester.pumpAndSettle();
+    // First row: switch cash → card for 30.000.
+    await tester.tap(find.byKey(const Key('payment-method-0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Card').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('payment-amount-0')), '30000');
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<Text>(find.byKey(const Key('payment-remaining'))).data,
+      '10.000 ₫',
+    );
+    await tester.tap(find.byKey(const Key('payment-add'))); // cash, prefilled
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('payment-amount-1')), '20000');
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<Text>(find.byKey(const Key('payment-change'))).data,
+      '10.000 ₫',
+    );
+
+    await tester.tap(find.byKey(const Key('payment-confirm')));
+    await tester.pumpAndSettle();
+    final payments = pos.checkouts.single.$2;
+    expect(payments.map((p) => p.method), [
+      PaymentMethod.card,
+      PaymentMethod.cash,
+    ]);
+    expect(payments.map((p) => p.amount), [30000, 20000]);
+  });
+
+  testWidgets('charge is blocked while a discount waits for approval', (
+    tester,
+  ) async {
     await _pump(tester);
     await _scan(tester, 'COKE-330');
-    final button = tester.widget<FilledButton>(
-      find.byKey(const Key('pos-charge')),
+    await tester.tap(find.byKey(const Key('pos-order-discount')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('discount-value')), '50');
+    await tester.pump();
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('pos-charge')))
+          .onPressed,
+      isNull,
     );
-    expect(button.onPressed, isNull);
-    expect(find.text('Charge 12.000 ₫'), findsOneWidget);
   });
 
   testWidgets('user without stores', (tester) async {

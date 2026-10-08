@@ -57,7 +57,7 @@ Reason: corrections as new documents (TASK-011); two-step is the user's choice (
 Evidence: `CreateStockAdjustment`, `Send/Receive/CancelStockTransfer`, no PATCH/DELETE routes.
 
 ## Decision 010 — Pricing engine duplicated in PHP and Dart, guarded by shared vectors
-Status: Active (uncommitted, TASK-014)
+Status: Active (TASK-014, commit 30dbea0)
 Decision: VAT-inclusive prices, per-product VAT 0/5/8/10; % or VND discounts on lines then order; half-up integer rounding; cashier ≤10% unless `orders.discount_override`; manager approval token; server recalculates at checkout.
 Reason: user rules (ADR-019).
 Evidence: `app/Pricing/*`, `mobile/lib/features/pos/domain/pricing.dart`, `docs/pricing-test-vectors.json`, `config/pos.php`.
@@ -79,3 +79,10 @@ Status: Active
 Decision: classic Notifier/AsyncNotifier; repositories called from controllers except in auth; freezed/json_serializable declared but unused (hand-written `fromJson`).
 Reason: Unknown from repository history (only "don't over-engineer thin features" in docs).
 Evidence: `features/*/presentation/*_controller.dart`, only `auth/domain/auth_use_cases.dart`, no `@freezed` usages.
+
+## Decision 014 — Checkout as one transaction with idempotency and sale-bound approvals
+Status: Active (TASK-015/016/017, ADR-020)
+Decision: `POST /stores/{store}/orders` creates a completed order, items (snapshot), payments and the `sale` ledger rows in one DB transaction; the server prices the sale and refuses a different `expected_total` (409). The app sends one `Idempotency-Key` per sale (unique per company; same body → same order, other body → 409). Manager approval tokens are bound to store + sale key + cart fingerprint and their nonce is stored under a unique index on the order (single use). Payments: cash / bank transfer / card, split allowed, only cash over-tendered (change), no cash rounding. Cancel = whole order (stock returned, payments refunded); partial returns later.
+Reason: user decisions 2026-10-08; never half-done sales or double charges on retry.
+Evidence: `app/Actions/Orders/{Checkout,CancelOrder}.php`, `app/Support/{DiscountApproval,SaleFingerprint}.php`, migration `2026_10_08_090000_create_orders_table`, `tests/Feature/Api/V1/Orders/*`; two-process race checks (same key → replay; last unit → 409).
+

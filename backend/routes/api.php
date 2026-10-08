@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\BrandController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\PosController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProductVariantController;
@@ -67,6 +68,13 @@ Route::prefix('v1')->group(function () {
             Route::get('stock-transfers/{transfer}', [StockTransferController::class, 'show']);
             Route::post('stock-transfers/{transfer}/receive', [StockTransferController::class, 'receive']);
             Route::post('stock-transfers/{transfer}/cancel', [StockTransferController::class, 'cancel']);
+
+            // Sales (ADR-020): checkout creates a completed order in one transaction (Idempotency-Key
+            // header required); cancel returns stock and refunds payments. No update/delete.
+            Route::get('orders', [OrderController::class, 'index']);
+            Route::post('orders', [OrderController::class, 'store']);
+            Route::get('orders/{order}', [OrderController::class, 'show']);
+            Route::post('orders/{order}/cancel', [OrderController::class, 'cancel']);
         });
     });
 });

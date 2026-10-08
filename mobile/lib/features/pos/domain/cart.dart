@@ -57,6 +57,13 @@ class CartLine {
     discount: clearDiscount ? null : (discount ?? this.discount),
   );
 
+  /// The line as sent to the API: the server prices it (ADR-020).
+  Map<String, dynamic> toSaleJson() => {
+    'product_variant_id': variantId,
+    'quantity': quantity,
+    'discount': discount?.toJson(),
+  };
+
   PricingLine toPricingLine() => PricingLine(
     unitPrice: unitPrice,
     quantity: quantity,
@@ -80,8 +87,13 @@ class DiscountApprovalGrant {
 }
 
 /// Client-side cart. The server recalculates everything at checkout (TASK-017).
+///
+/// [saleKey] identifies this sale: it is the checkout Idempotency-Key (kept
+/// for retries, so a resent request never charges twice) and manager approvals
+/// are bound to it (ADR-020). A new sale gets a new key.
 class Cart {
   const Cart({
+    required this.saleKey,
     this.storeId,
     this.lines = const [],
     this.orderDiscount,
@@ -89,6 +101,7 @@ class Cart {
     this.approval,
   });
 
+  final String saleKey;
   final int? storeId;
   final List<CartLine> lines;
   final Discount? orderDiscount;
@@ -96,6 +109,13 @@ class Cart {
   final DiscountApprovalGrant? approval;
 
   bool get isEmpty => lines.isEmpty;
+
+  /// Lines + order discount as sent to checkout and to the approval request
+  /// (the server fingerprints exactly these to bind an approval to the sale).
+  Map<String, dynamic> toSaleJson() => {
+    'lines': [for (final l in lines) l.toSaleJson()],
+    'order_discount': orderDiscount?.toJson(),
+  };
   int get itemCount => lines.fold(0, (a, l) => a + l.quantity);
 
   PricingResult get pricing => const PricingCalculator().calculate([
@@ -129,6 +149,7 @@ class Cart {
     DiscountApprovalGrant? approval,
     bool clearApproval = false,
   }) => Cart(
+    saleKey: saleKey,
     storeId: storeId ?? this.storeId,
     lines: lines ?? this.lines,
     orderDiscount: clearOrderDiscount

@@ -1,0 +1,352 @@
+<?php
+
+namespace App\Actions\Orders;
+
+use App\Enums\InventoryTransactionType;
+use App\Enums\OrderStatus;
+use App\Enums\PaymentMethod;
+use App\Enums\PaymentStatus;
+use App\Events\OrderCompleted;
+use App\Exceptions\InsufficientStockException;
+use App\Exceptions\PriceChangedException;
+use App\Models\Customer;
+use App\Models\Order;
+use App\Models\ProductVariant;
+use App\Models\Store;
+use App\Models\User;
+use App\Pricing\Discount;
+use App\Pricing\DiscountPolicy;
+use App\Pricing\PriceCalculator;
+use App\Pricing\PricingLine;
+use App\Pricing\PricingResult;
+use App\Services\InventoryService;
+use App\Services\StockLine;
+use App\Support\DiscountApproval;
+use App\Support\SaleFingerprint;
+use App\Support\VerifiedDiscountApproval;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+
+/**
+ * POS checkout (TASK-015/016/017, ADR-020) — one all-or-nothing database transaction:
+ *
+ *   idempotency check → load sellable variants → server pricing (PriceCalculator, client totals are
+ *   only compared) → discount limit / manager approval → payments → BEGIN → order + items + payments
+ *   → InventoryService::move(sale) (row locks, 409 on shortage) → COMMIT → OrderCompleted.
+ *
+ * Idempotency: the app sends one key per sale and reuses it on retries. A key that already produced an
+ * order returns that order (same cashier, store and body) instead of charging and taking stock again;
+ * the unique index (company_id, idempotency_key) settles concurrent retries.
+ */
+class Checkout
+{
+    public function __construct(
+        private readonly PriceCalculator $calculator,
+        private readonly InventoryService $inventory,
+    ) {}
+
+    /**
+     * @param  array{
+     *     lines: list<array{product_variant_id: int, quantity: int, discount?: array{type: string, value: int}|null}>,
+     *     order_discount?: array{type: string, value: int}|null,
+     *     customer_id?: int|null,
+     *     payments?: list<array{method: string, amount: int, reference?: string|null}>,
+     *     expected_total: int,
+     *     note?: string|null,
+     *     discount_approval_token?: string|null,
+     * }  $data
+     *
+     * @throws ValidationException|InsufficientStockException|PriceChangedException|ConflictHttpException
+     */
+    public function execute(Store $store, User $cashier, string $idempotencyKey, array $data): CheckoutResult
+    {
+        $requestHash = SaleFingerprint::request($data);
+
+        if ($existing = $this->replay($store, $cashier, $idempotencyKey, $requestHash)) {
+            return new CheckoutResult($existing, replayed: true);
+        }
+
+        if (! $store->is_active) {
+            throw ValidationException::withMessages(['store' => 'This store is inactive.']);
+        }
+
+        $lines = $data['lines'];
+        $orderDiscountInput = $data['order_discount'] ?? null;
+        $variants = $this->sellableVariants($store, $lines);
+        $customer = $this->customer($store, $data['customer_id'] ?? null);
+
+        $orderDiscount = Discount::fromArray($orderDiscountInput);
+        $pricing = $this->calculator->calculate(
+            array_map(fn (array $l) => new PricingLine(
+                $variants[$l['product_variant_id']]->price,
+                (int) $l['quantity'],
+                $variants[$l['product_variant_id']]->product->vat_rate,
+                Discount::fromArray($l['discount'] ?? null),
+            ), $lines),
+            $orderDiscount,
+        );
+
+        if ($pricing->total !== (int) $data['expected_total']) {
+            throw new PriceChangedException((int) $data['expected_total'], $pricing);
+        }
+
+        [$approvedBy, $nonce] = $this->authoriseDiscounts(
+            $store, $cashier, $idempotencyKey, $pricing,
+            SaleFingerprint::cart($lines, $orderDiscountInput),
+            $data['discount_approval_token'] ?? null,
+        );
+
+        $payments = $this->payments($data['payments'] ?? [], $pricing->total);
+
+        try {
+            $order = DB::transaction(function () use ($store, $cashier, $customer, $idempotencyKey, $requestHash, $data, $lines, $variants, $pricing, $orderDiscount, $approvedBy, $nonce, $payments) {
+                $order = new Order;
+                $order->forceFill([
+                    'company_id' => $store->company_id,
+                    'store_id' => $store->id,
+                    'status' => OrderStatus::Completed,
+                    'customer_id' => $customer?->id,
+                    'cashier_id' => $cashier->id,
+                    'gross_total' => $pricing->grossTotal,
+                    'line_discount_total' => $pricing->lineDiscountTotal,
+                    'subtotal' => $pricing->subtotal,
+                    'order_discount_type' => $orderDiscount?->type,
+                    'order_discount_value' => $orderDiscount?->value,
+                    'order_discount' => $pricing->orderDiscount,
+                    'total' => $pricing->total,
+                    'vat_total' => $pricing->vatTotal,
+                    'vat_breakdown' => (object) $pricing->vatByRate,
+                    'paid_total' => $pricing->total,
+                    'change_due' => array_sum(array_column($payments, 'change')),
+                    'discount_approved_by' => $approvedBy,
+                    'discount_approval_nonce' => $nonce,
+                    'idempotency_key' => $idempotencyKey,
+                    'request_hash' => $requestHash,
+                    'note' => $data['note'] ?? null,
+                ])->save();
+                $order->forceFill(['code' => 'ORD-'.str_pad((string) $order->id, 6, '0', STR_PAD_LEFT)])->save();
+
+                foreach ($lines as $i => $line) {
+                    $variant = $variants[$line['product_variant_id']];
+                    $priced = $pricing->lines[$i];
+                    $order->items()->forceCreate([
+                        'product_variant_id' => $variant->id,
+                        'product_name' => $variant->product->name,
+                        'variant_name' => $variant->name,
+                        'sku' => $variant->sku,
+                        'unit_price' => $variant->price,
+                        'cost_price' => $variant->cost_price,
+                        'vat_rate' => $variant->product->vat_rate,
+                        'quantity' => (int) $line['quantity'],
+                        'gross' => $priced->gross,
+                        'discount_type' => $line['discount']['type'] ?? null,
+                        'discount_value' => $line['discount']['value'] ?? null,
+                        'line_discount' => $priced->lineDiscount,
+                        'order_discount_share' => $priced->orderDiscountShare,
+                        'total' => $priced->total,
+                        'vat' => $priced->vat,
+                    ]);
+                }
+
+                foreach ($payments as $payment) {
+                    $order->payments()->forceCreate($payment + ['status' => PaymentStatus::Paid]);
+                }
+
+                $this->inventory->move(
+                    $store,
+                    InventoryTransactionType::Sale,
+                    array_map(fn (array $l) => new StockLine((int) $l['product_variant_id'], (int) $l['quantity']), $lines),
+                    $order,
+                    $cashier,
+                );
+
+                OrderCompleted::dispatch($order);
+
+                return $order;
+            });
+        } catch (UniqueConstraintViolationException $e) {
+            // A concurrent request with the same key committed first: return its order.
+            if ($existing = $this->replay($store, $cashier, $idempotencyKey, $requestHash)) {
+                return new CheckoutResult($existing, replayed: true);
+            }
+            if ($nonce !== null && Order::where('discount_approval_nonce', $nonce)->exists()) {
+                throw ValidationException::withMessages(['discount_approval_token' => 'This approval was already used for another sale.']);
+            }
+
+            throw $e;
+        }
+
+        return new CheckoutResult($order, replayed: false);
+    }
+
+    /**
+     * The order an earlier request with this key created, if it is the same request.
+     *
+     * @throws ConflictHttpException when the key was used by another cashier/store or another body
+     */
+    private function replay(Store $store, User $cashier, string $key, string $requestHash): ?Order
+    {
+        $order = Order::query()
+            ->where('company_id', $store->company_id)
+            ->where('idempotency_key', $key)
+            ->first();
+
+        if ($order === null) {
+            return null;
+        }
+        if ($order->store_id !== $store->id || $order->cashier_id !== $cashier->id || ! hash_equals($order->request_hash, $requestHash)) {
+            throw new ConflictHttpException('This Idempotency-Key was already used for a different sale.');
+        }
+
+        return $order;
+    }
+
+    /**
+     * Active variants of active, non-deleted products of the store's company (same rule as the POS
+     * lookup). Errors are keyed like the request: lines.{i}.product_variant_id.
+     *
+     * @param  list<array{product_variant_id: int}>  $lines
+     * @return Collection<int, ProductVariant> keyed by id
+     *
+     * @throws ValidationException
+     */
+    private function sellableVariants(Store $store, array $lines): Collection
+    {
+        $ids = array_map(fn (array $l) => (int) $l['product_variant_id'], $lines);
+        $variants = ProductVariant::query()
+            ->whereIn('id', $ids)
+            ->where('company_id', $store->company_id)
+            ->where('is_active', true)
+            ->whereHas('product', fn (Builder $p) => $p->where('is_active', true))
+            ->with('product')
+            ->get()
+            ->keyBy('id');
+
+        $errors = [];
+        foreach ($ids as $i => $id) {
+            if (! $variants->has($id)) {
+                $errors["lines.{$i}.product_variant_id"] = 'This item is not available for sale.';
+            }
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        return $variants;
+    }
+
+    /** @throws ValidationException */
+    private function customer(Store $store, ?int $customerId): ?Customer
+    {
+        if ($customerId === null) {
+            return null;
+        }
+
+        $customer = Customer::query()
+            ->where('company_id', $store->company_id)
+            ->where('is_active', true)
+            ->find($customerId);
+
+        if ($customer === null) {
+            throw ValidationException::withMessages(['customer_id' => 'This customer does not exist or is inactive.']);
+        }
+
+        return $customer;
+    }
+
+    /**
+     * ADR-019: a discount above the cashier limit needs orders.discount_override — the seller's own,
+     * or a manager approval token for exactly this sale that has not been used yet.
+     *
+     * @return array{0: int|null, 1: string|null} [approved by user id, approval nonce]
+     *
+     * @throws ValidationException
+     */
+    private function authoriseDiscounts(Store $store, User $cashier, string $saleKey, PricingResult $pricing, string $cartHash, ?string $token): array
+    {
+        $exceeds = DiscountPolicy::exceedsLimit($pricing->orderDiscount, $pricing->subtotal);
+        foreach ($pricing->lines as $line) {
+            $exceeds = $exceeds || DiscountPolicy::exceedsLimit($line->lineDiscount, $line->gross);
+        }
+
+        if (! $exceeds) {
+            return [null, null];
+        }
+        if (DiscountPolicy::canOverride($cashier)) {
+            return [$cashier->id, null];
+        }
+
+        $approval = DiscountApproval::verify($token, $store->company_id, $cashier->id, $store->id, $saleKey, $cartHash);
+        if (! $approval instanceof VerifiedDiscountApproval) {
+            throw ValidationException::withMessages([
+                'discount_approval_token' => 'Discounts above '.DiscountPolicy::maxPercent().'% need a manager approval for this exact sale.',
+            ]);
+        }
+        if (Order::where('discount_approval_nonce', $approval->nonce)->exists()) {
+            throw ValidationException::withMessages(['discount_approval_token' => 'This approval was already used for another sale.']);
+        }
+
+        return [$approval->approver->id, $approval->nonce];
+    }
+
+    /**
+     * ADR-020: split payments allowed; card / bank transfer must not exceed what is left to pay;
+     * at most one cash payment, which may be over-tendered — the excess is the change.
+     *
+     * @param  list<array{method: string, amount: int, reference?: string|null}>  $input
+     * @return list<array{method: PaymentMethod, amount: int, tendered: int, change: int, reference: string|null}>
+     *
+     * @throws ValidationException
+     */
+    private function payments(array $input, int $total): array
+    {
+        if ($total === 0) {
+            if ($input !== []) {
+                throw ValidationException::withMessages(['payments' => 'Nothing to pay: the total is 0.']);
+            }
+
+            return [];
+        }
+        if ($input === []) {
+            throw ValidationException::withMessages(['payments' => 'Add a payment.']);
+        }
+
+        $cash = array_values(array_filter($input, fn (array $p) => $p['method'] === PaymentMethod::Cash->value));
+        if (count($cash) > 1) {
+            throw ValidationException::withMessages(['payments' => 'Use a single cash payment.']);
+        }
+
+        $nonCash = 0;
+        foreach ($input as $p) {
+            $nonCash += $p['method'] === PaymentMethod::Cash->value ? 0 : (int) $p['amount'];
+        }
+        if ($nonCash > $total) {
+            throw ValidationException::withMessages(['payments' => 'Card and bank transfer payments cannot exceed the total.']);
+        }
+
+        $cashTendered = (int) ($cash[0]['amount'] ?? 0);
+        $due = $total - $nonCash;
+        if ($cashTendered < $due) {
+            throw ValidationException::withMessages(['payments' => 'Payments do not cover the total.']);
+        }
+        if ($cash !== [] && $due === 0) {
+            throw ValidationException::withMessages(['payments' => 'No cash is due: remove the cash payment.']);
+        }
+
+        return array_map(function (array $p) use ($due, $cashTendered) {
+            $isCash = $p['method'] === PaymentMethod::Cash->value;
+
+            return [
+                'method' => PaymentMethod::from($p['method']),
+                'amount' => $isCash ? $due : (int) $p['amount'],
+                'tendered' => (int) $p['amount'],
+                'change' => $isCash ? $cashTendered - $due : 0,
+                'reference' => $p['reference'] ?? null,
+            ];
+        }, $input);
+    }
+}

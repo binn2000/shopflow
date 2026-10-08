@@ -82,4 +82,10 @@ class Company extends Model
     {
         return $this->hasMany(Customer::class);
     }
+
+    /** @return HasMany<Order, $this> */
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
 }

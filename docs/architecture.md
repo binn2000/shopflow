@@ -97,3 +97,5 @@ None. PHP and Dart pricing implementations are kept in sync by shared vectors (`
 | Broadcast event | Channel | Payload | Task |
 |---|---|---|---|
 | _(none)_ | | | |
+
+Domain events (dispatched after commit, `ShouldDispatchAfterCommit`, **no listeners yet** — notifications/realtime attach in TASK-025/026): `App\Events\OrderCompleted`, `App\Events\OrderCancelled` (payload: the order).

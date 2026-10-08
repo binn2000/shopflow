@@ -6,6 +6,8 @@ import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/customers/presentation/customers_page.dart';
 import '../../features/dashboard/presentation/home_page.dart';
+import '../../features/orders/presentation/order_detail_page.dart';
+import '../../features/orders/presentation/orders_page.dart';
 import '../../features/pos/presentation/pos_page.dart';
 import '../../features/inventory/domain/stock.dart';
 import '../../features/inventory/presentation/stock_ledger_page.dart';
@@ -42,6 +44,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/units', builder: (_, _) => const UnitsPage()),
       GoRoute(path: '/customers', builder: (_, _) => const CustomersPage()),
       GoRoute(path: '/pos', builder: (_, _) => const PosPage()),
+      GoRoute(
+        path: '/orders',
+        builder: (_, _) => const OrdersPage(),
+        routes: [
+          GoRoute(
+            path: ':storeId/:id',
+            builder: (_, s) => OrderDetailPage(
+              storeId: int.parse(s.pathParameters['storeId']!),
+              orderId: int.parse(s.pathParameters['id']!),
+            ),
+          ),
+        ],
+      ),
       GoRoute(
         path: '/transfers',
         builder: (_, _) => const TransfersPage(),

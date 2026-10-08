@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/dio_client.dart';
+import '../../../core/utils/uuid.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../customers/domain/customer.dart';
 import '../../products/domain/product_variant.dart';
@@ -35,13 +36,16 @@ class CartController extends Notifier<Cart> {
   @override
   Cart build() {
     final stores = ref.watch(authControllerProvider).valueOrNull?.stores ?? [];
-    return Cart(storeId: stores.isEmpty ? null : stores.first.id);
+    return Cart(
+      saleKey: uuidV4(),
+      storeId: stores.isEmpty ? null : stores.first.id,
+    );
   }
 
   /// Switching store empties the cart (prices/stock are per store context).
   void setStore(int storeId) {
     if (storeId == state.storeId) return;
-    state = Cart(storeId: storeId);
+    state = Cart(saleKey: uuidV4(), storeId: storeId);
   }
 
   /// Scanning the same variant again adds one more.
@@ -51,11 +55,13 @@ class CartController extends Notifier<Cart> {
       setQuantity(hit.variant.id, state.lines[i].quantity + quantity);
       return;
     }
-    state = state.copyWith(
-      lines: [
-        ...state.lines,
-        CartLine.fromLookup(hit, quantity: quantity),
-      ],
+    _changeSale(
+      state.copyWith(
+        lines: [
+          ...state.lines,
+          CartLine.fromLookup(hit, quantity: quantity),
+        ],
+      ),
     );
   }
 
@@ -65,34 +71,38 @@ class CartController extends Notifier<Cart> {
       remove(variantId);
       return;
     }
-    state = state.copyWith(
-      lines: [
-        for (final l in state.lines)
-          l.variantId == variantId ? l.copyWith(quantity: quantity) : l,
-      ],
+    _changeSale(
+      state.copyWith(
+        lines: [
+          for (final l in state.lines)
+            l.variantId == variantId ? l.copyWith(quantity: quantity) : l,
+        ],
+      ),
     );
   }
 
-  void remove(int variantId) => state = state.copyWith(
-    lines: state.lines.where((l) => l.variantId != variantId).toList(),
+  void remove(int variantId) => _changeSale(
+    state.copyWith(
+      lines: state.lines.where((l) => l.variantId != variantId).toList(),
+    ),
   );
 
-  void setLineDiscount(int variantId, Discount? discount) =>
-      state = state.copyWith(
-        lines: [
-          for (final l in state.lines)
-            l.variantId == variantId
-                ? l.copyWith(
-                    discount: discount,
-                    clearDiscount: discount == null,
-                  )
-                : l,
-        ],
-      );
+  void setLineDiscount(int variantId, Discount? discount) => _changeSale(
+    state.copyWith(
+      lines: [
+        for (final l in state.lines)
+          l.variantId == variantId
+              ? l.copyWith(discount: discount, clearDiscount: discount == null)
+              : l,
+      ],
+    ),
+  );
 
-  void setOrderDiscount(Discount? discount) => state = state.copyWith(
-    orderDiscount: discount,
-    clearOrderDiscount: discount == null,
+  void setOrderDiscount(Discount? discount) => _changeSale(
+    state.copyWith(
+      orderDiscount: discount,
+      clearOrderDiscount: discount == null,
+    ),
   );
 
   void setCustomer(Customer? customer) => state = state.copyWith(
@@ -103,5 +113,10 @@ class CartController extends Notifier<Cart> {
   void attachApproval(DiscountApprovalGrant grant) =>
       state = state.copyWith(approval: grant);
 
-  void clear() => state = Cart(storeId: state.storeId);
+  /// Starts a new sale (also after a successful checkout): new sale key.
+  void clear() => state = Cart(saleKey: uuidV4(), storeId: state.storeId);
+
+  /// A manager approval covers exactly the lines/discounts it was given for
+  /// (ADR-020), so any change to them drops it.
+  void _changeSale(Cart next) => state = next.copyWith(clearApproval: true);
 }

@@ -35,7 +35,11 @@ class _ApprovalDialogState extends ConsumerState<ApprovalDialog> {
     try {
       final grant = await ref
           .read(posRepositoryProvider)
-          .approveDiscount(_email.text, _password.text);
+          .approveDiscount(
+            _email.text,
+            _password.text,
+            ref.read(cartControllerProvider),
+          );
       ref.read(cartControllerProvider.notifier).attachApproval(grant);
       if (mounted) Navigator.of(context).pop<DiscountApprovalGrant>(grant);
     } on ApiException catch (e) {
@@ -56,7 +60,10 @@ class _ApprovalDialogState extends ConsumerState<ApprovalDialog> {
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text('A manager approves the discounts of this sale.'),
+          const Text(
+            'A manager approves the discounts of this sale as it is now. '
+            'Changing the cart afterwards needs a new approval.',
+          ),
           TextField(
             key: const Key('approval-email'),
             controller: _email,

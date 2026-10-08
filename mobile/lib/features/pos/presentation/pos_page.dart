@@ -5,6 +5,8 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/utils/money.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../customers/domain/customer.dart';
+import '../../orders/domain/order.dart';
+import '../../orders/presentation/orders_controller.dart';
 import '../../products/presentation/products_controller.dart';
 import '../domain/cart.dart';
 import '../domain/pricing.dart';
@@ -12,10 +14,11 @@ import 'approval_dialog.dart';
 import 'cart_controller.dart';
 import 'customer_picker_dialog.dart';
 import 'discount_dialog.dart';
+import 'payment_dialog.dart';
 
-/// Point of sale: scan / type SKU or barcode, adjust lines and discounts.
+/// Point of sale: scan / type SKU or barcode, adjust lines and discounts,
+/// charge (payment dialog → checkout; the server recalculates everything).
 /// Wide screens (tablet / web, TASK-037) show cart and summary side by side.
-/// Payment & checkout come with TASK-016/017 — the server recalculates everything.
 class PosPage extends ConsumerStatefulWidget {
   const PosPage({super.key});
 
@@ -328,14 +331,13 @@ class _Summary extends ConsumerWidget {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Tooltip(
-                  message: 'Payment and checkout are not available yet',
-                  child: FilledButton(
-                    key: const Key('pos-charge'),
-                    onPressed: null, // enabled by checkout (TASK-016/017)
-                    child: Text(
-                      cart.isEmpty ? 'Charge' : 'Charge ${formatVnd(p.total)}',
-                    ),
+                child: FilledButton(
+                  key: const Key('pos-charge'),
+                  onPressed: cart.isEmpty || needsApproval
+                      ? null
+                      : () => _charge(context, ref),
+                  child: Text(
+                    cart.isEmpty ? 'Charge' : 'Charge ${formatVnd(p.total)}',
                   ),
                 ),
               ),
@@ -343,6 +345,21 @@ class _Summary extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Future<void> _charge(BuildContext context, WidgetRef ref) async {
+    final order = await showDialog<Order>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const PaymentDialog(),
+    );
+    if (order == null || !context.mounted) return;
+    ref.read(cartControllerProvider.notifier).clear(); // new sale, new key
+    ref.invalidate(orderListProvider);
+    await showDialog<void>(
+      context: context,
+      builder: (_) => ReceiptDialog(order: order),
     );
   }
 }

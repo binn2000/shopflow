@@ -4,11 +4,14 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pos\DiscountApprovalRequest;
+use App\Models\Store;
 use App\Models\User;
 use App\Pricing\DiscountPolicy;
 use App\Support\ApiResponse;
 use App\Support\CompanyContext;
 use App\Support\DiscountApproval;
+use App\Support\SaleFingerprint;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -36,12 +39,18 @@ class PosController extends Controller
     /**
      * A Manager/Owner of the same company types their credentials on the cashier's device.
      * Wrong credentials and users without orders.discount_override get the same 422 (no account probing).
+     * The token covers exactly this sale (store + sale key + cart fingerprint) and is single-use (ADR-020).
      */
     public function approveDiscount(DiscountApprovalRequest $request): JsonResponse
     {
         /** @var User $cashier */
         $cashier = $request->user();
         $companyId = CompanyContext::id($request);
+
+        $store = Store::query()->where('company_id', $companyId)->find($request->integer('store_id'));
+        if ($store === null || ! $cashier->canAccessStore($store)) {
+            throw new AuthorizationException('You cannot sell in this store.');
+        }
 
         $approver = User::where('email', $request->string('email')->toString())->first();
         $ok = $approver !== null
@@ -55,6 +64,13 @@ class PosController extends Controller
             ]);
         }
 
-        return ApiResponse::success(DiscountApproval::issue($approver, $companyId, $cashier->id), 'Discount approved');
+        return ApiResponse::success(DiscountApproval::issue(
+            $approver,
+            $companyId,
+            $cashier->id,
+            $store->id,
+            $request->string('sale_key')->toString(),
+            SaleFingerprint::cart($request->validated('lines'), $request->validated('order_discount')),
+        ), 'Discount approved');
     }
 }

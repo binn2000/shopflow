@@ -8,13 +8,13 @@ _Recorded during the 2026-10-07 audit. Not fixed — address in the relevant tas
 
 ## High
 
-- **Discount approval token is reusable.** `DiscountApproval` binds company + cashier + 30-min expiry but not a specific sale and is not single-use; the same token could cover several sales. Checkout (TASK-017) must consume it (store a nonce/hash, bind to the order) to honour "one approval per sale" (ADR-019).
-- **TASK-014 is uncommitted** (pricing engine, POS, vat_rate migration). Losing the working tree would lose the whole task; next checkout work builds on it.
-- **Backend tests not re-verified in this audit.** MariaDB/Redis were stopped and running PHPUnit writes to `shopflow_testing`. Last recorded run (2026-10-06): 212 passed. phpstan/pint/flutter analyze/106 Flutter tests pass now.
+- **TASK-015/016/017 is uncommitted** (branch `claude/project-progress-review-573d4c`). _Resolved 2026-10-08:_ discount approval token now single-use and bound to store + sale key + cart (ADR-020); TASK-014 committed (`30dbea0`); full suites re-run (backend 239, Flutter 122).
 
 ## Medium
 
-- No checkout yet: `orders.*` permissions, `InventoryTransactionType::Sale/SaleReturn` and the POS "Charge" button have no backend implementation.
+- Price changed after scanning → checkout 409 `errors.pricing`; the app tells the cashier to clear and rescan (it does not refresh line prices automatically).
+- Orders list in Flutter shows the first page (20) only — no infinite scroll yet.
+- Dev DB `shopflow` holds two cancelled test orders (ORD-000001/000002) from the 2026-10-08 curl verification.
 - Super Admin (no company) must send `X-Company-Id` for company-scoped API calls; the Flutter app never sends it, so a Super Admin cannot use catalog/customer/POS screens in the app (admin panel works).
 - POS cart is in memory only (lost on app restart); acceptable until TASK-029.
 - `PricingResult::vatByRate` is an int-keyed PHP array; a cart with only VAT 0% would JSON-encode as a list. Cast to object when exposing it (noted in code).
@@ -45,4 +45,4 @@ _Recorded during the 2026-10-07 audit. Not fixed — address in the relevant tas
 
 - Dev DB migration status: Unknown / Needs Verification (DB was down). TASK-014 migration `add_vat_rate_to_products_table` was reported as run on 2026-10-06.
 - Flutter Web: `mobile/web` exists but `flutter build web` / hosting has never been exercised (TASK-037).
-- Checkout business rules not yet decided by the user: payment methods, split payments, cash rounding, receipt numbering, cancel/refund policy.
+- Partial returns/refunds and receipt printing: not specified yet (whole-order cancel only).

@@ -31,6 +31,12 @@ class HomePage extends ConsumerWidget {
               title: const Text('Point of sale'),
               onTap: () => context.push('/pos'),
             ),
+          if (user?.can('orders.view') ?? false)
+            ListTile(
+              leading: const Icon(Icons.receipt_long_outlined),
+              title: const Text('Orders'),
+              onTap: () => context.push('/orders'),
+            ),
           if (user?.can('customers.view') ?? false)
             ListTile(
               leading: const Icon(Icons.people_outline),
