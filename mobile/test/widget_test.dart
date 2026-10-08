@@ -3,11 +3,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/app.dart';
 import 'package:mobile/features/auth/presentation/auth_controller.dart';
+import 'package:mobile/features/notifications/presentation/notifications_controller.dart';
+import 'package:mobile/features/realtime/presentation/realtime_controller.dart';
 
 import 'features/auth/fakes.dart';
+import 'support/fakes.dart';
 
 Widget _app(FakeAuthRepository repo) => ProviderScope(
-  overrides: [authRepositoryProvider.overrideWithValue(repo)],
+  overrides: [
+    authRepositoryProvider.overrideWithValue(repo),
+    // No network in widget tests: realtime stays off, the bell has nothing unread.
+    realtimeRepositoryProvider.overrideWithValue(FakeRealtimeRepository()),
+    notificationRepositoryProvider.overrideWithValue(
+      FakeNotificationRepository(),
+    ),
+  ],
   child: const ShopFlowApp(),
 );
 

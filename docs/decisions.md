@@ -104,3 +104,9 @@ Decision: cache and queue run on Redis (cache DB 1, queue and locks DB 0, namesp
 Reason: user decisions and the CLAUDE.md rules ("no ad-hoc caching", "never queue what must be synchronous", dispatch after commit).
 Evidence: `app/Reports/DashboardCache.php`, `app/Jobs/WarmDashboardCache.php`, `app/Listeners/RefreshDashboardCache.php`, `config/queue.php`, `tests/Feature/Api/V1/Reports/DashboardCacheTest.php`; real-Redis run: cache hit, invalidation, one unique queued job, worker run, Redis unreachable.
 
+## Decision 018 — Notifications, WebSocket and exports run on the queue and the domain events
+Status: Active (TASK-025/026/028, ADR-024)
+Decision: notifications (in-app + live push on the user's private channel; email only for low stock and export ready) are triggered by domain events through queued listeners; recipients are chosen by the backend from permission + store access. Realtime uses Laravel Reverb with private channels authorised by the API (`/api/v1/broadcasting/auth`, Sanctum): `user.{id}` and `store.{id}` (needs `reports.view`). The Flutter client speaks the Pusher protocol itself (pure Dart, works on web) and reloads data through the API after an event. CSV exports are queued on a dedicated `exports` queue, stored on the private disk and handed out through a short-lived signed link; text cells are neutralised against formula injection. FCM push is deliberately not wired (needs a Firebase project).
+Reason: user request 2026-10-08; CLAUDE.md rules (events after commit, no business logic in the socket layer, jobs with tries/backoff/idempotency).
+Evidence: `app/Notifications/*`, `app/Listeners/*`, `routes/channels.php`, `app/Exports/*`, `app/Jobs/GenerateExport.php`, `mobile/lib/core/realtime/realtime_client.dart`, tests `Api/V1/{Notifications,Realtime,Exports}`, Flutter `realtime_client_test`, `realtime_controller_test`; live run with Reverb + Redis + worker (events, authorisation, signed download, queue drained).
+

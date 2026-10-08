@@ -4,6 +4,7 @@ namespace App\Actions\Purchasing;
 
 use App\Enums\InventoryTransactionType;
 use App\Enums\PurchaseOrderStatus;
+use App\Events\GoodsReceived;
 use App\Models\GoodsReceipt;
 use App\Models\ProductVariant;
 use App\Models\PurchaseOrder;
@@ -101,6 +102,8 @@ class ReceivePurchaseOrder
             $locked->forceFill([
                 'status' => $complete ? PurchaseOrderStatus::Received : PurchaseOrderStatus::PartiallyReceived,
             ])->save();
+
+            GoodsReceived::dispatch($receipt);
 
             return $receipt;
         });

@@ -13,6 +13,7 @@ use LogicException;
  * `purchase` ledger rows' source document.
  *
  * @property Carbon $created_at
+ * @property User|null $receiver null when the user was deleted
  */
 class GoodsReceipt extends Model
 {

@@ -45,7 +45,7 @@ backend-laravel8-old/  untouched old skeleton, git-ignored
 - `app/Actions/*` one use case each; `app/Services/InventoryService` is the only writer of stock; `app/Pricing/*` pricing engine; `app/Support/*` helpers (ApiResponse, CompanyContext, Money, Phone, Gtin, DiscountApproval, PermissionCatalog).
 - Validation: FormRequests (+ shared rule traits); admin forms mirror them.
 - Errors: rendered in `bootstrap/app.php` into the envelope for `/api/*` (401/403/404/405/409/422/429/500, no internals); `InsufficientStockException` renders itself (409 with shortages).
-- Cache and queue run on Redis (ADR-023). Only the store dashboard is cached; the only queued job warms that cache. Domain events (`OrderCompleted`, `OrderCancelled`) are dispatched after commit; their listener refreshes the dashboard cache. Notifications and broadcasting are not used yet (broadcast driver `log`).
+- Cache and queue run on Redis (ADR-023). Only the store dashboard is cached. Domain events are dispatched after commit and feed three things (ADR-024): the dashboard cache, in-app/email notifications (queued) and live WebSocket pushes through Laravel Reverb. CSV exports are built by a queued job on the `exports` queue.
 
 ## Database
 
@@ -84,7 +84,7 @@ None. PHP and Dart pricing implementations are kept in sync by shared vectors (`
 - Admin forms: `scopedUnique`/`scopedExists` or explicit company filters; relationship pickers need server-side tenant checks.
 - Server is the source of truth for permissions and totals; Flutter checks are UI hints only.
 
-## Registries (required before adding cache / jobs / broadcasts — currently all empty)
+## Registries (every cache key, job and broadcast event must be listed here before it is added)
 
 | Cache key | TTL | Invalidation | Task |
 |---|---|---|---|
@@ -93,12 +93,21 @@ None. PHP and Dart pricing implementations are kept in sync by shared vectors (`
 
 | Job | Queue | tries/backoff | Idempotency | Task |
 |---|---|---|---|---|
-| `App\Jobs\WarmDashboardCache(storeId)` — rebuilds the dashboard cache after a sale or cancellation | `default` (Redis), `after_commit` | tries 3, backoff 5 / 30 / 120 s, timeout 30 s (< `retry_after` 90 s); `failed()` logs a warning and the dashboard computes itself on demand | Overwrites one cache entry with fresh data, so a retry or duplicate is harmless; `ShouldBeUnique` per store for 30 s coalesces bursts of sales into one warm-up | 024 |
+| `App\Jobs\WarmDashboardCache(storeId)` — rebuilds the dashboard cache after a sale or cancellation | `default` (Redis), `after_commit` | tries 3, backoff 5 / 30 / 120 s, timeout 30 s (< `retry_after` 180 s); `failed()` logs a warning and the dashboard computes itself on demand | Overwrites one cache entry with fresh data, so a retry or duplicate is harmless; `ShouldBeUnique` per store for 30 s coalesces bursts of sales into one warm-up | 024 |
+| `App\Jobs\GenerateExport(exportId)` — builds a CSV export and notifies the requester | `exports` | tries 3, backoff 30 / 120 / 300 s, timeout 120 s (< `retry_after` 180 s); a too-large export fails at once (no retry); `failed()` marks the export failed with a generic message and logs the real error | The file path is derived from the export id and overwritten; an export that is already `ready` is skipped, so a retry or duplicate neither rewrites the file nor sends a second notification; `ShouldBeUnique` per export | 028 |
+| Queued listeners `SendLowStockNotifications`, `SendOrderCancelledNotifications`, `SendGoodsReceivedNotifications` — pick the recipients and send the notifications | `default` | tries 3, backoff 10 / 60 / 300 s; `failed()` logs a warning | At-least-once: a retry after a partial failure may deliver a duplicate message (informational only) | 025 |
+| Queued notifications (`LowStock`, `OrderCancelled`, `GoodsReceived`, `ExportReady`) — one queued send per channel (database, broadcast, and mail for low stock / export ready) | `default` | tries 3, backoff 10 / 60 / 300 s | As above | 025 |
 
 Failed jobs are stored in the `failed_jobs` table (`queue.failed` = `database-uuids`); inspect with `php artisan queue:failed`, retry with `queue:retry`. Worker: `bin/worker.sh`.
 
 | Broadcast event | Channel | Payload | Task |
 |---|---|---|---|
-| _(none)_ | | | |
+| `order.completed` (`OrderCompleted`) | `private-store.{storeId}` — joinable with `reports.view` + access to the store | `{store_id, order_id, code, total}` (no customer, items or payments) | 026 |
+| `order.cancelled` (`OrderCancelled`) | `private-store.{storeId}` | same | 026 |
+| `notification.created` (`BroadcastNotificationCreated`) | `private-user.{userId}` — only that user | `{kind, title, body, data:{ids}, id, type}` | 026 |
 
-Domain events (dispatched after commit, `ShouldDispatchAfterCommit`, **no listeners yet** — notifications/realtime attach in TASK-025/026): `App\Events\OrderCompleted`, `App\Events\OrderCancelled` (payload: the order).
+Channel authorisation lives in `routes/channels.php`, answered by `POST /api/v1/broadcasting/auth` (Sanctum bearer). Apps reload data through the API after an event; nothing is trusted from the socket. Server: `bin/reverb.sh` (Reverb, 127.0.0.1:8080) — broadcasts and notifications are queued, so `bin/worker.sh` must run too.
+
+Domain events (dispatched after commit, `ShouldDispatchAfterCommit`, payload = ids/models): `OrderCompleted` / `OrderCancelled` (listener `RefreshDashboardCache`; `SendOrderCancelledNotifications` for cancellations; both also broadcast), `LowStockReached` (fired by `InventoryService` only when a decrease crosses the variant's threshold, once per crossing → `SendLowStockNotifications`), `GoodsReceived` (→ `SendGoodsReceivedNotifications`).
+
+Scheduler: `exports:prune` runs daily (`routes/console.php`); needs `php artisan schedule:work` (dev) or a `schedule:run` cron entry every minute.

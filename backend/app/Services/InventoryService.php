@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\InventoryTransactionType;
+use App\Events\LowStockReached;
 use App\Exceptions\InsufficientStockException;
 use App\Models\Inventory;
 use App\Models\InventoryTransaction;
@@ -60,6 +61,7 @@ class InventoryService
             }
 
             $transactions = [];
+            $lowStock = [];
             foreach ($ids as $id) {
                 $inventory = $rows[$id];
                 $change = $direction * (int) $quantities[$id];
@@ -67,6 +69,11 @@ class InventoryService
                 $after = $before + $change;
 
                 $inventory->forceFill(['quantity' => $after])->save();
+
+                $threshold = $inventory->low_stock_threshold;
+                if ($direction < 0 && $threshold !== null && $before > $threshold && $after <= $threshold) {
+                    $lowStock[] = [$id, $after, $threshold];
+                }
 
                 $transaction = new InventoryTransaction;
                 $transaction->forceFill([
@@ -83,6 +90,12 @@ class InventoryService
                     'note' => $note,
                 ])->save();
                 $transactions[] = $transaction;
+            }
+
+            // Held until the outermost transaction commits (ShouldDispatchAfterCommit).
+            foreach ($lowStock as [$id, $quantity, $threshold]) {
+                $variant = $variants[$id];
+                LowStockReached::dispatch($store->id, $id, $variant->sku, self::label($variant), $quantity, $threshold);
             }
 
             return $transactions;
@@ -158,6 +171,14 @@ class InventoryService
         return collect($lines)
             ->groupBy(fn (StockLine $line) => $line->variantId)
             ->map(fn (Collection $group) => (int) $group->sum(fn (StockLine $line) => $line->quantity));
+    }
+
+    /** "Product" or "Product · Variant" for messages. */
+    private static function label(ProductVariant $variant): string
+    {
+        return $variant->name === ProductVariant::DEFAULT_NAME
+            ? $variant->product->name
+            : "{$variant->product->name} · {$variant->name}";
     }
 
     /**

@@ -51,6 +51,12 @@ final class ReportPeriod
         return new self($from, $to);
     }
 
+    /** A period from two local days, both inclusive (callers have already validated the range). */
+    public static function between(CarbonImmutable $from, CarbonImmutable $to): self
+    {
+        return new self($from->startOfDay(), $to->startOfDay());
+    }
+
     /** The period of the last $days days ending today (inclusive). */
     public static function lastDays(int $days): self
     {

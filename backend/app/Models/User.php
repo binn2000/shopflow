@@ -58,6 +58,12 @@ class User extends Authenticatable implements FilamentUser, HasTenants
         return $this->belongsToMany(Store::class)->withTimestamps();
     }
 
+    /** Private broadcast channel of this user's notifications (ADR-024): `private-user.{id}`. */
+    public function receivesBroadcastNotificationsOn(): string
+    {
+        return "user.{$this->id}";
+    }
+
     public function hasRole(string $role): bool
     {
         return $this->roleNames()->contains($role);

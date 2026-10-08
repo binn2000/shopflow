@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/money.dart';
 import '../../../shared/widgets/state_message.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../exports/domain/export_record.dart';
+import '../../exports/presentation/exports_controller.dart';
 import '../domain/reports.dart';
 import 'reports_controller.dart';
 
@@ -42,6 +45,36 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     if (picked != null) setState(() => _range = picked);
   }
 
+  /// Queues a CSV export of what the current tab shows. It is prepared in the
+  /// background; a notification says when it can be downloaded.
+  Future<void> _export(int storeId) async {
+    final kind = switch (_tab) {
+      _Tab.sales => ExportKind.orders,
+      _Tab.purchases => ExportKind.purchaseOrders,
+      _Tab.stock => ExportKind.stock,
+    };
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref
+          .read(exportRepositoryProvider)
+          .request(storeId, kind, from: _range.start, to: _range.end);
+      ref.invalidate(exportsProvider);
+      messenger.showSnackBar(
+        SnackBar(
+          content: const Text(
+            'Export queued. We will notify you when it is ready.',
+          ),
+          action: SnackBarAction(
+            label: 'View',
+            onPressed: () => GoRouter.maybeOf(context)?.push('/exports'),
+          ),
+        ),
+      );
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
   String _fmt(DateTime d) =>
       '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}';
 
@@ -62,7 +95,22 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     final key = (storeId: storeId, from: _range.start, to: _range.end);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Reports')),
+      appBar: AppBar(
+        title: const Text('Reports'),
+        actions: [
+          IconButton(
+            key: const Key('report-export'),
+            tooltip: 'Export CSV',
+            icon: const Icon(Icons.file_download_outlined),
+            onPressed: () => _export(storeId),
+          ),
+          IconButton(
+            tooltip: 'My exports',
+            icon: const Icon(Icons.folder_open_outlined),
+            onPressed: () => GoRouter.maybeOf(context)?.push('/exports'),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Padding(

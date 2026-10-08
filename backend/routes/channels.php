@@ -1,0 +1,21 @@
+<?php
+
+use App\Models\Store;
+use App\Models\User;
+use Illuminate\Support\Facades\Broadcast;
+
+/*
+ * Private channels (ADR-024). Authorisation happens here, on the server, with the same rules as the API:
+ * the app never decides who may listen.
+ *
+ *  user.{id}   a user's own notifications (BroadcastNotificationCreated → `notification.created`)
+ *  store.{id}  live sales of a store (`order.completed`, `order.cancelled`): only users who may see the
+ *              store's dashboard (reports.view) and work in that store
+ */
+Broadcast::channel('user.{id}', fn (User $user, int $id) => $user->id === $id);
+
+Broadcast::channel('store.{id}', function (User $user, int $id) {
+    $store = Store::query()->find($id);
+
+    return $store !== null && $user->hasPermission('reports.view') && $user->canAccessStore($store);
+});

@@ -14,7 +14,9 @@ import '../../features/purchases/presentation/new_purchase_order_page.dart';
 import '../../features/purchases/presentation/purchase_order_detail_page.dart';
 import '../../features/purchases/presentation/purchase_orders_page.dart';
 import '../../features/purchases/presentation/suppliers_page.dart';
+import '../../features/exports/presentation/exports_page.dart';
 import '../../features/inventory/domain/stock.dart';
+import '../../features/notifications/presentation/notifications_page.dart';
 import '../../features/inventory/presentation/stock_ledger_page.dart';
 import '../../features/inventory/presentation/send_transfer_page.dart';
 import '../../features/inventory/presentation/stock_page.dart';
@@ -50,6 +52,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/customers', builder: (_, _) => const CustomersPage()),
       GoRoute(path: '/pos', builder: (_, _) => const PosPage()),
       GoRoute(path: '/reports', builder: (_, _) => const ReportsPage()),
+      GoRoute(
+        path: '/notifications',
+        builder: (_, _) => const NotificationsPage(),
+      ),
+      GoRoute(path: '/exports', builder: (_, _) => const ExportsPage()),
       GoRoute(path: '/suppliers', builder: (_, _) => const SuppliersPage()),
       GoRoute(
         path: '/purchase-orders',

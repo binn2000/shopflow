@@ -68,8 +68,9 @@ return [
             'driver' => 'redis',
             'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
             'queue' => env('REDIS_QUEUE', 'default'),
-            // Must stay above the longest job timeout (30 s) so a running job is never handed out twice.
-            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 90),
+            // Must stay above the longest job timeout (120 s, GenerateExport) so a running job is never
+            // handed out twice.
+            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 180),
             'block_for' => null,
             // Jobs queued inside a DB transaction are pushed only after it commits (never half-done state).
             'after_commit' => true,

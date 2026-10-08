@@ -7,4 +7,5 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export PATH="$ROOT/bin/shims:$PATH"
 cd "$ROOT/backend"
-exec php artisan queue:work redis --tries=3 --max-time=3600 "$@"
+# `default` = cache warm-ups, notifications, broadcasts; `exports` = CSV exports (long jobs).
+exec php artisan queue:work redis --queue=default,exports --tries=3 --max-time=3600 "$@"

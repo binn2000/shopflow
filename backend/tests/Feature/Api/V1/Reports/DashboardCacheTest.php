@@ -199,6 +199,6 @@ class DashboardCacheTest extends TestCase
 
         $this->assertSame('completed', $order->fresh()->status->value);
         $this->assertSame(49, app(InventoryService::class)->quantity($this->main, $this->coke));
-        Queue::assertNothingPushed(); // the listener gave up before queueing; the TTL bounds the staleness
+        Queue::assertNotPushed(WarmDashboardCache::class); // the listener gave up before queueing; the TTL bounds the staleness
     }
 }

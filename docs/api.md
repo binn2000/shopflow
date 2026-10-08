@@ -123,6 +123,23 @@ All read-only, `reports.view` (Manager, Owner), behind store.access. Money in in
 | GET | /stores/{store}/reports/purchases?from&to | `summary` {receipts_count, received_total (receipts dated in the period), open_orders_count, outstanding_amount (current)}, `by_supplier` |
 | GET | /stores/{store}/reports/stock | `summary` {variants_count, units, value_at_cost, out_of_stock_count, low_stock_count, cost_missing_count}, `low_stock` (20, emptiest first) |
 
+## Notifications, realtime and exports (ADR-024)
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET | /notifications | auth (own only) | `unread=1`, `per_page` (≤100). Item `{id, kind, title, body, data:{store_id, order_id, purchase_order_id, product_variant_id, export_id…}, read_at, created_at}`; kinds `low_stock`, `order_cancelled`, `goods_received`, `export_ready` |
+| GET | /notifications/unread-count | auth | `{count}` |
+| POST | /notifications/{id}/read | auth | another user's id → 404 |
+| POST | /notifications/read-all | auth | `{updated}` |
+| GET | /realtime/config | auth | `{enabled, key, scheme, port}`; the app connects to its API host on that port. `enabled=false` when `BROADCAST_CONNECTION` is not `reverb`. The key is the public app key, never the secret |
+| POST | /broadcasting/auth | Sanctum bearer | Pusher channel auth: body `socket_id`, `channel_name` → `{auth}`; 403 unless allowed: `private-user.{own id}`, `private-store.{id}` only with `reports.view` + access to that store. WebSocket: `ws://host:8080/app/{key}?protocol=7` (Pusher protocol) |
+| POST | /stores/{store}/exports | `reports.view` + store scope | body `type` (`orders`, `purchase_orders`, `stock`), `from`/`to` (Y-m-d, same rules as reports; ignored for `stock`). **202**, status `pending`; at most 3 in progress per user (422) |
+| GET | /exports | auth (own only) | newest first; item `{id, type, type_label, status (pending, processing, ready, failed), store, from, to, file_name, rows, size, error, downloadable, created_at, completed_at, expires_at}` |
+| GET | /exports/{id} | auth (own only) | another user's export → 404 |
+| GET | /exports/{id}/link | `reports.view` + store scope, own only | `{url, file_name, expires_at}`: a signed link valid 10 minutes; 409 when not ready or expired |
+| GET | /exports/{id}/download | **signature** (no token) | streams `text/csv; charset=UTF-8` (UTF-8 BOM, `Content-Disposition: attachment`); bad/expired signature → 403, expired or missing file → 404 |
+
+CSV rules: one header row, money as whole VND, local times in `REPORT_TIMEZONE`, text cells starting with `= + - @` are prefixed with `'` (spreadsheet formula injection), at most `EXPORT_MAX_ROWS` (200,000) data rows, kept 7 days then deleted by `exports:prune`.
+
 ## Purchasing (ADR-021)
 `draft → ordered → partially_received → received`; `cancelled` only while nothing is received; `closed` stops a partially received order. Stock enters only through goods receipts, inside one transaction that locks the purchase order row (concurrent receipts cannot over-receive). The latest receipt price becomes the variant's `cost_price`.
 

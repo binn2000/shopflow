@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../auth/presentation/auth_controller.dart';
+import '../../notifications/presentation/notifications_controller.dart';
 import '../../reports/presentation/dashboard_card.dart';
 import '../../reports/presentation/reports_controller.dart';
 
@@ -14,10 +15,21 @@ class HomePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authControllerProvider).valueOrNull;
     final reportStoreId = ref.watch(reportStoreProvider);
+    final unread = ref.watch(unreadCountProvider).valueOrNull ?? 0;
     return Scaffold(
       appBar: AppBar(
         title: const Text('ShopFlow'),
         actions: [
+          IconButton(
+            key: const Key('home-notifications'),
+            tooltip: 'Notifications',
+            icon: Badge(
+              isLabelVisible: unread > 0,
+              label: Text('$unread'),
+              child: const Icon(Icons.notifications_none),
+            ),
+            onPressed: () => context.push('/notifications'),
+          ),
           IconButton(
             tooltip: 'Sign out',
             icon: const Icon(Icons.logout),

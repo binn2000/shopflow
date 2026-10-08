@@ -1,6 +1,6 @@
 # Current State
 
-_Audited 2026-10-07 from code + git; updated 2026-10-08 after TASK-018/019/020._ _ Source of truth for "where are we". Read this first, then only the docs/source files your task touches._
+_Audited 2026-10-07 from code + git; updated 2026-10-08 after TASK-025/026/028._ _ Source of truth for "where are we". Read this first, then only the docs/source files your task touches._
 
 ## Project Summary
 
@@ -8,7 +8,7 @@ ShopFlow — multi-store POS + sales + inventory for one or more companies (port
 
 ## Current Phase
 
-Phases 4 (Sales), 5 (Purchasing) and 6 (Dashboard/Reports) done: sell at the POS, cancel orders, order from suppliers, receive goods into stock, and read today's numbers and period reports. Next: infrastructure (023–026) or Flutter Web layout (037).
+Phases 4–7 done: sell at the POS, cancel orders, order from suppliers, receive goods, dashboard and reports, Redis cache and queue, in-app/email notifications, live WebSocket updates and CSV exports. Next: audit log (027), Flutter Web layout (037), then production hardening (031–035).
 
 Git: 14 commits on `main` (last `fda0f57`, TASK-015/016/017; TASK-014 is `30dbea0`). TASK-018/019/020 (purchasing) is implemented but **uncommitted** on branch `claude/project-progress-review-573d4c`. `mobile/ios/{Podfile.lock, project.pbxproj, contents.xcworkspacedata}` changes in the main checkout come from the user's `pod install` — not part of any task, leave them.
 
@@ -23,6 +23,7 @@ Git: 14 commits on `main` (last `fda0f57`, TASK-015/016/017; TASK-014 is `30dbea
 - 013 Customers (cashier can create at the till).
 - 036 Filament admin (`/admin`, company tenancy) for all of the above.
 - 014 POS cart + pricing engine.
+- 025/026/028 Notifications, WebSocket (Reverb) and CSV exports: queued notifications (low stock, order cancelled, goods received, export ready) stored in-app, pushed live and emailed where useful; private channels `user.{id}` / `store.{id}` with server-side authorisation; Flutter Pusher-protocol client, notifications page with bell badge and live dashboard refresh; exports (orders, purchase orders, stock) built on the `exports` queue, downloaded through signed links, pruned after 7 days (**uncommitted**). FCM push not wired.
 - 023/024 Redis cache + Queue: Redis wired for cache, queue, locks and rate limiting; dashboard cached 60 s with event-driven invalidation; `WarmDashboardCache` job (unique, retried, `failed()` logged); `bin/worker.sh`; cache failures never break sales (**uncommitted**).
 - 021/022 Dashboard + Reports: store dashboard (today, 7 days, best sellers, stock value, low stock, open POs); sales / purchases reports over a date range; stock report; Flutter home card + Reports page (**uncommitted**). Filament report pages not built.
 - 018/019/020 Purchasing: suppliers, purchase orders (draft → ordered → partial/received, cancel/close), goods receipts adding stock + latest cost; Filament + Flutter (**uncommitted**).
@@ -36,14 +37,14 @@ Git: 14 commits on `main` (last `fda0f57`, TASK-015/016/017; TASK-014 is `30dbea
 
 - Sales follow-ups: partial returns/refunds, receipt printing, customer purchase history.
 - Reports follow-ups: Filament report pages, CSV/PDF export (TASK-028), caching of dashboard numbers (TASK-023).
-- 025 Notifications/FCM, 026 WebSocket (Reverb) — not started. Redis cache and queue are in place (023/024) and the domain events `OrderCompleted` / `OrderCancelled` have one listener (dashboard cache); notifications and broadcasting still attach there.
+- FCM push notifications (needs a Firebase project and credentials from the user).
 - 027 Audit log, 028 Export, 029–030 Offline POS + sync.
 - 031–035 Testing hardening, security audit, CI/CD (no `.github/`), deployment, portfolio docs (no root README).
 - 038 Public storefront: ON HOLD (needs user confirmation).
 
 ## Current Focus
 
-Nothing in progress. TASK-023/024 done (see CLAUDE.md §5/§7); waiting for the user to review/commit and pick the next task.
+Nothing in progress. TASK-025/026/028 done (see CLAUDE.md §5/§7); waiting for the user to review/commit and pick the next task.
 
 ## Applications
 
@@ -70,6 +71,6 @@ See `known-issues.md`. CLAUDE.md still contains some stale statements (Architect
 
 ## Recommended Next Steps
 
-1. User reviews and commits TASK-023/024 (branch `claude/project-progress-review-573d4c`) and updates their local `.env` (docs/environment.md).
-2. Next task: 025 + 026 + 028 (notifications, WebSocket, export — all queue consumers), TASK-027 audit log, or 037 Flutter Web layout.
+1. User reviews and commits TASK-025/026/028 (branch `claude/project-progress-review-573d4c`), then sets up Reverb locally (`php artisan reverb:install`, docs/environment.md) and the `.env` Redis lines from the previous task.
+2. Next task: 027 audit log, 037 Flutter Web layout, or the hardening block 031–035.
 3. Refresh stale CLAUDE.md statements (see known-issues → Architectural Inconsistencies) in the next session that is allowed to edit it.

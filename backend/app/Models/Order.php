@@ -17,6 +17,7 @@ use LogicException;
  * @property array<string, int> $vat_breakdown
  * @property Carbon $created_at
  * @property Carbon|null $cancelled_at
+ * @property User|null $canceller null when the user was deleted
  */
 class Order extends Model
 {

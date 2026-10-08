@@ -21,6 +21,13 @@ _Recorded during the 2026-10-07 audit. Not fixed — address in the relevant tas
 - Reports: only the dashboard is cached (60 s); date-range reports are computed on every request — fine for the demo volume.
 - Redis is now required for login throttling (`throttle:login` uses the cache store). If Redis is stopped (e.g. after a reboot, `bin/services.sh start` is manual) login returns an error; orders and the dashboard keep working.
 - An existing local `.env` still has `CACHE_STORE=database` / `QUEUE_CONNECTION=database` until it is edited (see docs/environment.md); the code works with either driver.
+- **Guzzle is on 7.x, not 8.x.** `laravel/reverb` 1.12 requires `guzzlehttp/psr7` ^2, so installing it downgraded `guzzlehttp/guzzle` 8.2 → 7.15, `psr7` 3.1 → 2.13 and `promises` 3.0 → 2.5 (Laravel 13 supports both). Revisit when Reverb allows psr7 ^3 (`composer outdated laravel/reverb`).
+- FCM push is not implemented (needs a Firebase project + service-account key, which must never be committed). Notifications reach users in-app, live over WebSocket and by email; adding FCM means one more channel in `ShopflowNotification::via()` and `firebase_messaging` in the app.
+- Notifications are at-least-once: a retried queued send can deliver a duplicate.
+- The scheduler is not started by any script: until `schedule:work`/cron runs, `exports:prune` does not delete old exports.
+- Realtime and exports in Flutter: the app does not retry exports or show progress beyond "Waiting/Preparing/Ready" (refresh arrives with the notification); the notification list shows the latest 50 only; push notifications while the app is closed need FCM.
+- Filament admin does not show the notifications bell or exports (the API/app are the only UI for them).
+- Exports are limited to orders, purchase orders and a stock snapshot as CSV; no Excel/PDF, no sales-by-product export.
 - No supervisor for the queue worker in development (`bin/worker.sh` in a terminal tab); production needs a process manager (TASK-034).
 - Reports: a 366-day report runs in-process over all rows of the period (`by_day` groups in PHP); needs a DB-side grouping if volumes grow.
 - Dev DB `shopflow` holds two cancelled test orders (ORD-000001/000002) from the 2026-10-08 curl verification.
