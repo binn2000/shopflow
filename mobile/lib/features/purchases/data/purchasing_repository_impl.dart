@@ -58,11 +58,12 @@ class PurchasingRepositoryImpl implements PurchasingRepository {
   Future<Paginated<PurchaseOrder>> purchaseOrders(
     int storeId, {
     bool open = false,
+    int page = 1,
   }) async => Paginated.fromJson(
     await _map(
       () => _dio.get<dynamic>(
         _po(storeId),
-        queryParameters: {if (open) 'open': 1},
+        queryParameters: {'page': page, if (open) 'open': 1},
       ),
     ),
     PurchaseOrder.fromJson,
@@ -85,6 +86,28 @@ class PurchasingRepositoryImpl implements PurchasingRepository {
     await _map(
       () => _dio.post<dynamic>(
         _po(storeId),
+        data: {
+          'supplier_id': supplierId,
+          'expected_at': expectedAt,
+          'note': (note == null || note.trim().isEmpty) ? null : note.trim(),
+          'items': [for (final l in lines) l.toJson()],
+        },
+      ),
+    ),
+  );
+
+  @override
+  Future<PurchaseOrder> updatePurchaseOrder(
+    int storeId,
+    int id, {
+    required int supplierId,
+    required List<PurchaseLineInput> lines,
+    String? expectedAt,
+    String? note,
+  }) async => PurchaseOrder.fromJson(
+    await _map(
+      () => _dio.patch<dynamic>(
+        _po(storeId, '/$id'),
         data: {
           'supplier_id': supplierId,
           'expected_at': expectedAt,

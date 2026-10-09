@@ -3,6 +3,8 @@
 namespace App\Actions\Inventory;
 
 use App\Actions\Inventory\Concerns\ValidatesStockVariants;
+use App\Audit\Audit;
+use App\Enums\AuditEvent;
 use App\Enums\InventoryTransactionType;
 use App\Enums\StockAdjustmentReason;
 use App\Exceptions\InsufficientStockException;
@@ -91,6 +93,15 @@ class CreateStockAdjustment
                     'quantity_after' => $tx->quantity_after,
                 ]);
             }
+
+            Audit::record(
+                AuditEvent::StockAdjusted,
+                "Adjusted stock {$adjustment->code} at {$store->name} (".count($deltas).' lines, '.$reason->value.')',
+                $adjustment,
+                $user,
+                $store->id,
+                context: ['reason' => $reason->value, 'note' => $note, 'quantity_change' => array_sum($deltas), 'lines' => count($deltas)],
+            );
 
             return $adjustment;
         });

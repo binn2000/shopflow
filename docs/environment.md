@@ -25,6 +25,13 @@ cd ../mobile && flutter pub get && dart format lib test && flutter analyze && fl
 ```
 Android emulator: `--dart-define=API_BASE_URL=http://10.0.2.2:8010/api/v1`.
 
+## Flutter web (staff app)
+```bash
+cd mobile && flutter build web --release --dart-define=API_BASE_URL=http://127.0.0.1:8010/api/v1
+cd build/web && python3 -m http.server 8090      # open http://127.0.0.1:8090
+```
+The API must allow that origin: `CORS_ALLOWED_ORIGINS=http://127.0.0.1:8090` and `REVERB_ALLOWED_ORIGINS=http://127.0.0.1:8090` in `backend/.env` (restart the API and `bin/reverb.sh`). Windows ≥ 900 px wide get the navigation rail (extended ≥ 1200 px); narrower windows keep the phone layout.
+
 ## Admin panel
 `http://127.0.0.1:8010/admin` — log in with `owner@shopflow.test` / `password` (or `manager@`, `admin@` = Super Admin). Cashier/Warehouse are refused (403).
 

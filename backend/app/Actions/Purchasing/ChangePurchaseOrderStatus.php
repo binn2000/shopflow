@@ -2,6 +2,8 @@
 
 namespace App\Actions\Purchasing;
 
+use App\Audit\Audit;
+use App\Enums\AuditEvent;
 use App\Enums\PurchaseOrderStatus;
 use App\Models\PurchaseOrder;
 use App\Models\User;
@@ -23,7 +25,7 @@ class ChangePurchaseOrderStatus
             'status' => PurchaseOrderStatus::Ordered,
             'ordered_by' => $user->id,
             'ordered_at' => now(),
-        ]));
+        ]), $user, AuditEvent::PurchaseOrderPlaced, 'Placed');
     }
 
     /** @throws ConflictHttpException */
@@ -34,7 +36,7 @@ class ChangePurchaseOrderStatus
             'cancelled_by' => $user->id,
             'cancelled_at' => now(),
             'status_reason' => $reason,
-        ]));
+        ]), $user, AuditEvent::PurchaseOrderCancelled, 'Cancelled', $reason);
     }
 
     /** @throws ConflictHttpException */
@@ -45,22 +47,34 @@ class ChangePurchaseOrderStatus
             'closed_by' => $user->id,
             'closed_at' => now(),
             'status_reason' => $reason,
-        ]));
+        ]), $user, AuditEvent::PurchaseOrderClosed, 'Closed', $reason);
     }
 
     /**
      * @param  list<PurchaseOrderStatus>  $from
      * @param  callable(PurchaseOrder): PurchaseOrder  $apply
      */
-    private function transition(PurchaseOrder $order, array $from, string $error, callable $apply): PurchaseOrder
+    private function transition(PurchaseOrder $order, array $from, string $error, callable $apply, User $user, AuditEvent $event, string $verb, ?string $reason = null): PurchaseOrder
     {
-        return DB::transaction(function () use ($order, $from, $error, $apply) {
+        return DB::transaction(function () use ($order, $from, $error, $apply, $user, $event, $verb, $reason) {
             /** @var PurchaseOrder $locked */
             $locked = PurchaseOrder::query()->lockForUpdate()->findOrFail($order->id);
             if (! in_array($locked->status, $from, true)) {
                 throw new ConflictHttpException($error);
             }
+            $previous = $locked->status->value;
             $apply($locked)->save();
+
+            Audit::record(
+                $event,
+                "{$verb} purchase order {$locked->code} ({$locked->total} VND)",
+                $locked,
+                $user,
+                $locked->store_id,
+                old: ['status' => $previous],
+                new: ['status' => $locked->status->value],
+                context: ['reason' => $reason, 'total' => $locked->total],
+            );
 
             return $locked;
         });

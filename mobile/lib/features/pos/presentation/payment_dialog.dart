@@ -43,6 +43,7 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
   final List<_Row> _rows = [];
   bool _busy = false;
   String? _error;
+  bool _pricesStale = false;
 
   int get _total => ref.read(cartControllerProvider).pricing.total;
 
@@ -66,6 +67,7 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
     setState(() {
       _busy = true;
       _error = null;
+      _pricesStale = false;
     });
     try {
       final order = await ref
@@ -73,7 +75,29 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
           .checkout(ref.read(cartControllerProvider), _inputs);
       if (mounted) Navigator.of(context).pop<Order>(order);
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = _describe(e));
+      if (mounted) {
+        setState(() {
+          _error = _describe(e);
+          _pricesStale = e.errors['pricing'] is Map<String, dynamic>;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _refreshPrices() async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(cartControllerProvider.notifier).refreshPrices();
+      if (mounted) {
+        setState(() {
+          _pricesStale = false;
+          _error = 'Prices updated. Check the total and confirm again.';
+        });
+      }
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -91,7 +115,7 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
     if (pricing is Map<String, dynamic>) {
       return 'Prices changed: the total is now '
           '${formatVnd(pricing['total'] as int)}. '
-          'Clear the cart and scan the items again.';
+          'Update the prices to continue.';
     }
     if (e.statusCode == null) {
       return '${e.message} Confirm again to retry — '
@@ -174,6 +198,15 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.error,
                     ),
+                  ),
+                ),
+              if (_pricesStale)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    key: const Key('payment-refresh-prices'),
+                    onPressed: _busy ? null : _refreshPrices,
+                    child: const Text('Update prices'),
                   ),
                 ),
             ],

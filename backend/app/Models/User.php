@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Audited;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Support\Authorization\PermissionCatalog;
 use Database\Factories\UserFactory;
@@ -25,7 +26,7 @@ use Laravel\Sanctum\HasApiTokens;
 class User extends Authenticatable implements FilamentUser, HasTenants
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, Notifiable;
+    use Audited, HasApiTokens, HasFactory, Notifiable;
 
     /**
      * Get the attributes that should be cast.
@@ -158,5 +159,13 @@ class User extends Authenticatable implements FilamentUser, HasTenants
         }
 
         return $query;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function auditExcluded(): array
+    {
+        return ['created_at', 'updated_at', 'email_verified_at', 'remember_token'];
     }
 }

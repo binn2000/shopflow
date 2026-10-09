@@ -19,7 +19,10 @@ Future<FakeReports> _pumpHome(
   WidgetTester tester,
   Set<String> permissions,
 ) async {
-  tester.view.physicalSize = const Size(900, 1600);
+  tester.view.physicalSize = const Size(
+    600,
+    1400,
+  ); // a phone: the wide home is covered by app_shell_test
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final repo = FakeReports();

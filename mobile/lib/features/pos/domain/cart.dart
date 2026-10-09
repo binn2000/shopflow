@@ -43,6 +43,8 @@ class CartLine {
 
   CartLine copyWith({
     int? quantity,
+    int? unitPrice,
+    int? vatRate,
     Discount? discount,
     bool clearDiscount = false,
   }) => CartLine(
@@ -50,8 +52,8 @@ class CartLine {
     productName: productName,
     variantName: variantName,
     sku: sku,
-    unitPrice: unitPrice,
-    vatRate: vatRate,
+    unitPrice: unitPrice ?? this.unitPrice,
+    vatRate: vatRate ?? this.vatRate,
     trackInventory: trackInventory,
     quantity: quantity ?? this.quantity,
     discount: clearDiscount ? null : (discount ?? this.discount),

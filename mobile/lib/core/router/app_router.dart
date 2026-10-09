@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/audit/presentation/audit_page.dart';
 import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/customers/presentation/customers_page.dart';
@@ -26,6 +27,7 @@ import '../../features/products/domain/product.dart';
 import '../../features/products/presentation/catalog_pages.dart';
 import '../../features/products/presentation/product_form_page.dart';
 import '../../features/products/presentation/products_page.dart';
+import '../../shared/layout/app_shell.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   // Re-run redirects whenever the session changes.
@@ -45,97 +47,117 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       return (loc == '/login' || loc == '/splash') ? '/' : null;
     },
     routes: [
-      GoRoute(path: '/', builder: (_, _) => const HomePage()),
-      GoRoute(path: '/categories', builder: (_, _) => const CategoriesPage()),
-      GoRoute(path: '/brands', builder: (_, _) => const BrandsPage()),
-      GoRoute(path: '/units', builder: (_, _) => const UnitsPage()),
-      GoRoute(path: '/customers', builder: (_, _) => const CustomersPage()),
-      GoRoute(path: '/pos', builder: (_, _) => const PosPage()),
-      GoRoute(path: '/reports', builder: (_, _) => const ReportsPage()),
-      GoRoute(
-        path: '/notifications',
-        builder: (_, _) => const NotificationsPage(),
-      ),
-      GoRoute(path: '/exports', builder: (_, _) => const ExportsPage()),
-      GoRoute(path: '/suppliers', builder: (_, _) => const SuppliersPage()),
-      GoRoute(
-        path: '/purchase-orders',
-        builder: (_, _) => const PurchaseOrdersPage(),
+      // Every staff screen lives in the shell: a navigation rail on wide screens, nothing extra on phones.
+      ShellRoute(
+        builder: (context, state, child) =>
+            AppShell(location: state.uri.path, child: child),
         routes: [
+          GoRoute(path: '/', builder: (_, _) => const HomePage()),
           GoRoute(
-            path: ':storeId/new',
-            builder: (_, s) => NewPurchaseOrderPage(
-              storeId: int.parse(s.pathParameters['storeId']!),
-            ),
+            path: '/categories',
+            builder: (_, _) => const CategoriesPage(),
+          ),
+          GoRoute(path: '/brands', builder: (_, _) => const BrandsPage()),
+          GoRoute(path: '/units', builder: (_, _) => const UnitsPage()),
+          GoRoute(path: '/customers', builder: (_, _) => const CustomersPage()),
+          GoRoute(path: '/pos', builder: (_, _) => const PosPage()),
+          GoRoute(path: '/reports', builder: (_, _) => const ReportsPage()),
+          GoRoute(
+            path: '/notifications',
+            builder: (_, _) => const NotificationsPage(),
+          ),
+          GoRoute(path: '/exports', builder: (_, _) => const ExportsPage()),
+          GoRoute(path: '/suppliers', builder: (_, _) => const SuppliersPage()),
+          GoRoute(
+            path: '/purchase-orders',
+            builder: (_, _) => const PurchaseOrdersPage(),
+            routes: [
+              GoRoute(
+                path: ':storeId/new',
+                builder: (_, s) => NewPurchaseOrderPage(
+                  storeId: int.parse(s.pathParameters['storeId']!),
+                ),
+              ),
+              GoRoute(
+                path: ':storeId/:id/edit',
+                builder: (_, s) => EditPurchaseOrderPage(
+                  storeId: int.parse(s.pathParameters['storeId']!),
+                  orderId: int.parse(s.pathParameters['id']!),
+                ),
+              ),
+              GoRoute(
+                path: ':storeId/:id',
+                builder: (_, s) => PurchaseOrderDetailPage(
+                  storeId: int.parse(s.pathParameters['storeId']!),
+                  orderId: int.parse(s.pathParameters['id']!),
+                ),
+              ),
+            ],
+          ),
+          GoRoute(path: '/audit-log', builder: (_, _) => const AuditPage()),
+          GoRoute(
+            path: '/orders',
+            builder: (_, _) => const OrdersPage(),
+            routes: [
+              GoRoute(
+                path: ':storeId/:id',
+                builder: (_, s) => OrderDetailPage(
+                  storeId: int.parse(s.pathParameters['storeId']!),
+                  orderId: int.parse(s.pathParameters['id']!),
+                ),
+              ),
+            ],
           ),
           GoRoute(
-            path: ':storeId/:id',
-            builder: (_, s) => PurchaseOrderDetailPage(
-              storeId: int.parse(s.pathParameters['storeId']!),
-              orderId: int.parse(s.pathParameters['id']!),
-            ),
-          ),
-        ],
-      ),
-      GoRoute(
-        path: '/orders',
-        builder: (_, _) => const OrdersPage(),
-        routes: [
-          GoRoute(
-            path: ':storeId/:id',
-            builder: (_, s) => OrderDetailPage(
-              storeId: int.parse(s.pathParameters['storeId']!),
-              orderId: int.parse(s.pathParameters['id']!),
-            ),
-          ),
-        ],
-      ),
-      GoRoute(
-        path: '/transfers',
-        builder: (_, _) => const TransfersPage(),
-        routes: [
-          GoRoute(
-            path: ':storeId/new',
-            builder: (_, s) => SendTransferPage(
-              storeId: int.parse(s.pathParameters['storeId']!),
-            ),
+            path: '/transfers',
+            builder: (_, _) => const TransfersPage(),
+            routes: [
+              GoRoute(
+                path: ':storeId/new',
+                builder: (_, s) => SendTransferPage(
+                  storeId: int.parse(s.pathParameters['storeId']!),
+                ),
+              ),
+              GoRoute(
+                path: ':storeId/:id',
+                builder: (_, s) => TransferDetailPage(
+                  storeId: int.parse(s.pathParameters['storeId']!),
+                  transferId: int.parse(s.pathParameters['id']!),
+                ),
+              ),
+            ],
           ),
           GoRoute(
-            path: ':storeId/:id',
-            builder: (_, s) => TransferDetailPage(
-              storeId: int.parse(s.pathParameters['storeId']!),
-              transferId: int.parse(s.pathParameters['id']!),
-            ),
+            path: '/inventory',
+            builder: (_, _) => const StockPage(),
+            routes: [
+              GoRoute(
+                path: ':storeId/ledger/:variantId',
+                builder: (_, state) => StockLedgerPage(
+                  storeId: int.parse(state.pathParameters['storeId']!),
+                  variantId: int.parse(state.pathParameters['variantId']!),
+                  level: state.extra is StockLevel
+                      ? state.extra! as StockLevel
+                      : null,
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
-      GoRoute(
-        path: '/inventory',
-        builder: (_, _) => const StockPage(),
-        routes: [
           GoRoute(
-            path: ':storeId/ledger/:variantId',
-            builder: (_, state) => StockLedgerPage(
-              storeId: int.parse(state.pathParameters['storeId']!),
-              variantId: int.parse(state.pathParameters['variantId']!),
-              level: state.extra is StockLevel
-                  ? state.extra! as StockLevel
-                  : null,
-            ),
-          ),
-        ],
-      ),
-      GoRoute(
-        path: '/products',
-        builder: (_, _) => const ProductsPage(),
-        routes: [
-          GoRoute(path: 'new', builder: (_, _) => const ProductFormPage()),
-          GoRoute(
-            path: ':id',
-            builder: (_, state) => ProductFormPage(
-              productId: int.parse(state.pathParameters['id']!),
-              initial: state.extra is Product ? state.extra! as Product : null,
-            ),
+            path: '/products',
+            builder: (_, _) => const ProductsPage(),
+            routes: [
+              GoRoute(path: 'new', builder: (_, _) => const ProductFormPage()),
+              GoRoute(
+                path: ':id',
+                builder: (_, state) => ProductFormPage(
+                  productId: int.parse(state.pathParameters['id']!),
+                  initial: state.extra is Product
+                      ? state.extra! as Product
+                      : null,
+                ),
+              ),
+            ],
           ),
         ],
       ),

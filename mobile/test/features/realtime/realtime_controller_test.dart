@@ -176,7 +176,7 @@ void main() {
         s.notifications.unreadCalls,
         greaterThan(before),
       ); // the badge was reloaded
-      expect(list.read().valueOrNull?.map((n) => n.id), [
+      expect(list.read().valueOrNull?.items.map((n) => n.id), [
         '2',
         '1',
       ]); // and so was the list

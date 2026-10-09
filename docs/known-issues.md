@@ -35,6 +35,8 @@ _Recorded during the 2026-10-07 audit. Not fixed — address in the relevant tas
 - POS cart is in memory only (lost on app restart); acceptable until TASK-029.
 - `PricingResult::vatByRate` is an int-keyed PHP array; a cart with only VAT 0% would JSON-encode as a list. Cast to object when exposing it (noted in code).
 - `freezed` / `json_serializable` / `build_runner` are declared in `pubspec.yaml` but unused.
+- Audit log: entries are never pruned (no retention policy yet) and the Flutter page has no date or user filter (the API supports them).
+- Flutter web: no PWA/offline caching; `API_BASE_URL` is fixed at build time (`--dart-define`).
 - Services do not auto-start after reboot (`bin/services.sh start` required); found stopped during this audit.
 
 ## Low
@@ -47,7 +49,7 @@ _Recorded during the 2026-10-07 audit. Not fixed — address in the relevant tas
 
 ## Architectural Inconsistencies
 
-- Potential inconsistency: CLAUDE.md contains stale statements.
+- RESOLVED 2026-10-09 (stale statements in CLAUDE.md refreshed): CLAUDE.md contained stale statements.
   Evidence: §0 table "Git: no commits yet"; §1 "Repo is not yet initialised"; §4 "Git: initialised, no commits"; ADR-001 note "installed Laravel is 8.83"; ADR-007 title "(currently Laravel 8.83 / PHP 7.4)"; §2 Testing "PHPUnit 9 present … phpunit.xml does not set DB env"; §2 Realtime "Server choice pending (ADR-008)" although ADR-008 chose Reverb; §7 "Files changed (TASK-006, uncommitted)" though committed as `ae940d6`; Known issues "no commits yet".
   Impact: a new session may follow wrong facts (e.g. think git is empty or Laravel 8 rules apply).
   Recommended future investigation: refresh those lines in CLAUDE.md (this audit was restricted to `/docs`).

@@ -2,6 +2,8 @@
 
 namespace App\Actions\Orders;
 
+use App\Audit\Audit;
+use App\Enums\AuditEvent;
 use App\Enums\InventoryTransactionType;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
@@ -49,6 +51,17 @@ class CancelOrder
                 'cancelled_at' => now(),
                 'cancel_reason' => $reason,
             ])->save();
+
+            Audit::record(
+                AuditEvent::OrderCancelled,
+                "Cancelled order {$locked->code} ({$locked->total} VND) at {$locked->store->name}",
+                $locked,
+                $user,
+                $locked->store_id,
+                old: ['status' => OrderStatus::Completed->value],
+                new: ['status' => OrderStatus::Cancelled->value],
+                context: ['reason' => $reason, 'total' => $locked->total],
+            );
 
             OrderCancelled::dispatch($locked);
 

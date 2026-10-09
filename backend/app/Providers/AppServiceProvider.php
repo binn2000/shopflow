@@ -2,11 +2,20 @@
 
 namespace App\Providers;
 
+use App\Models\Brand;
+use App\Models\Category;
+use App\Models\Customer;
+use App\Models\Export;
 use App\Models\GoodsReceipt;
 use App\Models\Order;
+use App\Models\Product;
+use App\Models\ProductVariant;
+use App\Models\PurchaseOrder;
 use App\Models\StockAdjustment;
 use App\Models\StockTransfer;
 use App\Models\Store;
+use App\Models\Supplier;
+use App\Models\Unit;
 use App\Models\User;
 use App\Support\Authorization\PermissionCatalog;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -40,6 +49,15 @@ class AppServiceProvider extends ServiceProvider
             'stock_transfer' => StockTransfer::class,
             'order' => Order::class,
             'goods_receipt' => GoodsReceipt::class,
+            'product' => Product::class,
+            'product_variant' => ProductVariant::class,
+            'customer' => Customer::class,
+            'supplier' => Supplier::class,
+            'category' => Category::class,
+            'brand' => Brand::class,
+            'unit' => Unit::class,
+            'purchase_order' => PurchaseOrder::class,
+            'export' => Export::class,
         ]);
 
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)

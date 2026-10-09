@@ -57,6 +57,9 @@ class _Repo implements PurchasingRepository {
     const Supplier(id: 9, code: 'SUP-000009', name: 'Coca-Cola VN'),
   ];
   List<ReceiveLineInput>? received;
+  List<PurchaseLineInput>? updatedLines;
+  int? updatedSupplier;
+  String? updatedNote;
   List<PurchaseLineInput>? created;
   int? createdSupplier;
   bool placed = false;
@@ -82,6 +85,7 @@ class _Repo implements PurchasingRepository {
   Future<Paginated<PurchaseOrder>> purchaseOrders(
     int storeId, {
     bool open = false,
+    int page = 1,
   }) async => Paginated(
     items: [po],
     currentPage: 1,
@@ -104,6 +108,37 @@ class _Repo implements PurchasingRepository {
     createdSupplier = supplierId;
     created = lines;
     return po = PurchaseOrder.fromJson(_poJson(status: 'draft'));
+  }
+
+  @override
+  Future<PurchaseOrder> updatePurchaseOrder(
+    int storeId,
+    int id, {
+    required int supplierId,
+    required List<PurchaseLineInput> lines,
+    String? expectedAt,
+    String? note,
+  }) async {
+    updatedSupplier = supplierId;
+    updatedLines = lines;
+    updatedNote = note;
+    return po = PurchaseOrder.fromJson(
+      _poJson(status: 'draft')
+        ..['total'] = lines.fold(0, (a, l) => a + l.quantity * l.unitCost)
+        ..['items'] = [
+          {
+            'product_variant_id': lines.first.variantId,
+            'sku': 'COKE-330',
+            'variant_name': 'Can 330ml',
+            'product_name': 'Coca-Cola',
+            'quantity_ordered': lines.first.quantity,
+            'quantity_received': 0,
+            'remaining': lines.first.quantity,
+            'unit_cost': lines.first.unitCost,
+            'line_total': lines.first.quantity * lines.first.unitCost,
+          },
+        ],
+    );
   }
 
   @override
@@ -182,11 +217,13 @@ Future<_Repo> _pump(
   WidgetTester tester, {
   required Set<String> permissions,
   String initial = '/purchase-orders',
+  PurchaseOrder? order,
 }) async {
   tester.view.physicalSize = const Size(900, 1400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final repo = _Repo();
+  if (order != null) repo.po = order;
   final router = GoRouter(
     initialLocation: initial,
     routes: [
@@ -199,6 +236,13 @@ Future<_Repo> _pump(
             path: ':storeId/new',
             builder: (_, s) => NewPurchaseOrderPage(
               storeId: int.parse(s.pathParameters['storeId']!),
+            ),
+          ),
+          GoRoute(
+            path: ':storeId/:id/edit',
+            builder: (_, s) => EditPurchaseOrderPage(
+              storeId: int.parse(s.pathParameters['storeId']!),
+              orderId: int.parse(s.pathParameters['id']!),
             ),
           ),
           GoRoute(
@@ -350,6 +394,68 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.placed, isTrue);
     expect(find.text('Purchase order placed'), findsOneWidget);
+  });
+
+  testWidgets('a draft can be edited: lines are pre-filled and all saved', (
+    tester,
+  ) async {
+    final repo = await _pump(
+      tester,
+      permissions: _manager,
+      initial: '/purchase-orders/1/3',
+      order: PurchaseOrder.fromJson(_poJson(status: 'draft')),
+    );
+
+    await tester.tap(find.byKey(const Key('po-edit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit purchase order'), findsOneWidget);
+    expect(find.text('Save changes · 172.800 ₫'), findsOneWidget);
+    expect(find.text('Coca-Cola · Can 330ml (COKE-330)'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextFormField>(find.byKey(const Key('po-qty-1')))
+          .initialValue,
+      '24',
+    );
+    expect(
+      tester
+          .widget<TextFormField>(find.byKey(const Key('po-cost-1')))
+          .initialValue,
+      '7200',
+    );
+
+    await tester.enterText(find.byKey(const Key('po-qty-1')), '30');
+    await tester.enterText(find.byKey(const Key('po-cost-1')), '7000');
+    await tester.pump();
+    expect(find.text('Save changes · 210.000 ₫'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('po-save')));
+    await tester.pumpAndSettle();
+
+    expect(repo.updatedSupplier, 9);
+    expect(repo.updatedLines!.single.toJson(), {
+      'product_variant_id': 1,
+      'quantity': 30,
+      'unit_cost': 7000,
+    });
+    // Back on the order, showing the saved lines.
+    expect(find.byKey(const Key('po-place')), findsOneWidget);
+    expect(find.text('Received 0/30'), findsOneWidget);
+  });
+
+  testWidgets('only drafts can be edited', (tester) async {
+    await _pump(tester, permissions: _manager, initial: '/purchase-orders/1/3');
+    expect(find.byKey(const Key('po-edit')), findsNothing); // already ordered
+
+    final repo = await _pump(
+      tester,
+      permissions: _manager,
+      initial: '/purchase-orders/1/3/edit',
+    );
+    expect(
+      find.text('Only draft purchase orders can be edited.'),
+      findsOneWidget,
+    );
+    expect(repo.updatedLines, isNull);
   });
 
   testWidgets('suppliers: managers add, warehouse only reads', (tester) async {

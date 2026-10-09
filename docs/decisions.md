@@ -110,3 +110,14 @@ Decision: notifications (in-app + live push on the user's private channel; email
 Reason: user request 2026-10-08; CLAUDE.md rules (events after commit, no business logic in the socket layer, jobs with tries/backoff/idempotency).
 Evidence: `app/Notifications/*`, `app/Listeners/*`, `routes/channels.php`, `app/Exports/*`, `app/Jobs/GenerateExport.php`, `mobile/lib/core/realtime/realtime_client.dart`, tests `Api/V1/{Notifications,Realtime,Exports}`, Flutter `realtime_client_test`, `realtime_controller_test`; live run with Reverb + Redis + worker (events, authorisation, signed download, queue drained).
 
+## Decision 019 — Audit trail: append-only, written in the action's transaction, secret-free, Owner-only
+Status: Active (TASK-027, ADR-025)
+Decision: `audit_logs` records who did what. Sensitive actions (login/failed login/logout, discount override/approval, order cancel, stock adjustment, transfers, purchase-order status changes and receipts, exports, user access changes) are written explicitly by the action, **in the same database transaction** — if the audit row cannot be written the action fails, so nothing sensitive happens unrecorded and nothing is recorded that did not happen. Master data (products, variants, customers, suppliers, categories, brands, units, stores, users) is audited automatically by the `Audited` model trait, only for signed-in users (seeders, jobs and guests are skipped). Values are scrubbed (passwords, tokens, secrets never stored), failed sign-ins store the email only, the model refuses update/delete and no API or admin screen can write. Read access: `audit.view` (Owner), company-scoped, store-scoped for users without access to every store.
+Reason: user request 2026-10-09; accountability for discounts, cancellations and stock changes.
+Evidence: `app/Audit/*`, `app/Models/Concerns/Audited.php`, `app/Models/AuditLog.php`, `AuditLogController`, tests `Feature/Audit/AuditTrailTest`, `Api/V1/Audit/AuditLogApiTest`, `Admin/AuditLogAdminTest`; Flutter `audit_test`.
+
+## Decision 020 — Staff web app is the Flutter web build with a responsive shell
+Status: Active (TASK-037, ADR-015)
+Decision: one navigation shell (`AppShell`) wraps the signed-in routes: windows ≥ 900 px get a `NavigationRail` (extended ≥ 1200 px) whose entries come from the user's permissions (`nav_destinations.dart`), content is capped at 1100 px except the POS, and the home page becomes the full dashboard. Phones keep the list-style home menu. Lists load more pages as they scroll (`PagedList`). The API allows the web origin through env-driven CORS (and Reverb origins).
+Reason: no second frontend (ADR-015); the backend stays the source of truth for permissions.
+Evidence: `mobile/lib/shared/layout/*`, `mobile/test/shared/app_shell_test.dart`, `Api/V1/CorsTest`; a real `flutter build web` run against the API, Reverb and the queue worker.

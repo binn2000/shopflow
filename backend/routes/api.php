@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BrandController;
 use App\Http\Controllers\Api\V1\CategoryController;
@@ -44,6 +45,11 @@ Route::prefix('v1')->group(function () {
 
         // WebSocket connection details for the apps (TASK-026). Channel auth is POST /api/v1/broadcasting/auth.
         Route::get('realtime/config', [RealtimeController::class, 'config']);
+
+        // Read-only audit trail (TASK-027): audit.view, company-scoped.
+        Route::get('audit-logs/events', [AuditLogController::class, 'events']);
+        Route::get('audit-logs', [AuditLogController::class, 'index']);
+        Route::get('audit-logs/{auditLog}', [AuditLogController::class, 'show'])->whereNumber('auditLog');
 
         // The signed-in user's own in-app notifications (TASK-025).
         Route::get('notifications', [NotificationController::class, 'index']);

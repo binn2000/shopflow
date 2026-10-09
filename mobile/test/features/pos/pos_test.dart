@@ -38,8 +38,20 @@ const _rice = VariantLookup(
 );
 
 class _Products implements ProductRepository {
+  int? cokePrice;
+
   @override
   Future<VariantLookup> lookupByCode(String code) async => switch (code) {
+    '8930000000019' || 'COKE-330' when cokePrice != null => VariantLookup(
+      variant: ProductVariant(
+        id: 1,
+        name: 'Can 330ml',
+        sku: 'COKE-330',
+        price: cokePrice!,
+      ),
+      productId: 1,
+      productName: 'Coca-Cola',
+    ),
     '8930000000019' || 'COKE-330' => _coke,
     'RICE' => _rice,
     _ => throw const ApiException(
@@ -53,6 +65,8 @@ class _Products implements ProductRepository {
 }
 
 class _Pos implements PosRepository {
+  final products = _Products();
+
   _Pos({this.canOverride = false});
   final bool canOverride;
   int approvals = 0;
@@ -187,7 +201,7 @@ Future<_Pos> _pump(
     ProviderScope(
       overrides: [
         posRepositoryProvider.overrideWithValue(pos),
-        productRepositoryProvider.overrideWithValue(_Products()),
+        productRepositoryProvider.overrideWithValue(pos.products),
         customerRepositoryProvider.overrideWithValue(_Customers()),
         authRepositoryProvider.overrideWithValue(
           FakeAuthRepository(
@@ -640,6 +654,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('the total is now 13.000 ₫'), findsOneWidget);
     expect(find.text('Coca-Cola · Can 330ml'), findsOneWidget); // cart kept
+
+    // The shelf price went up: refresh instead of rescanning.
+    pos.products.cokePrice = 13000;
+    await tester.tap(find.byKey(const Key('payment-refresh-prices')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Prices updated'), findsOneWidget);
+    expect(find.byKey(const Key('payment-refresh-prices')), findsNothing);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byKey(const Key('payment-confirm'))),
+    );
+    expect(
+      container.read(cartControllerProvider).lines.single.unitPrice,
+      13000,
+    );
   });
 
   testWidgets('split payment: card then cash with change', (tester) async {

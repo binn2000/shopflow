@@ -2,6 +2,8 @@
 
 namespace App\Actions\Purchasing;
 
+use App\Audit\Audit;
+use App\Enums\AuditEvent;
 use App\Enums\InventoryTransactionType;
 use App\Enums\PurchaseOrderStatus;
 use App\Events\GoodsReceived;
@@ -102,6 +104,16 @@ class ReceivePurchaseOrder
             $locked->forceFill([
                 'status' => $complete ? PurchaseOrderStatus::Received : PurchaseOrderStatus::PartiallyReceived,
             ])->save();
+
+            Audit::record(
+                AuditEvent::GoodsReceived,
+                "Received {$receipt->code} for purchase order {$locked->code} (".count($items).' lines, '.$total.' VND)',
+                $receipt,
+                $user,
+                $locked->store_id,
+                new: ['status' => $locked->status->value],
+                context: ['purchase_order_id' => $locked->id, 'total' => $total, 'cost_prices_updated' => array_keys($costs)],
+            );
 
             GoodsReceived::dispatch($receipt);
 

@@ -9,12 +9,26 @@ abstract class PurchasingRepository {
   Future<void> deleteSupplier(int id);
 
   /// [open] = ordered or partially received (waiting for goods).
-  Future<Paginated<PurchaseOrder>> purchaseOrders(int storeId, {bool open});
+  Future<Paginated<PurchaseOrder>> purchaseOrders(
+    int storeId, {
+    bool open,
+    int page,
+  });
   Future<PurchaseOrder> purchaseOrder(int storeId, int id);
 
   /// Creates a draft.
   Future<PurchaseOrder> createPurchaseOrder(
     int storeId, {
+    required int supplierId,
+    required List<PurchaseLineInput> lines,
+    String? expectedAt,
+    String? note,
+  });
+
+  /// Replaces the supplier, dates, note and every line of a draft (409 once it is placed).
+  Future<PurchaseOrder> updatePurchaseOrder(
+    int storeId,
+    int id, {
     required int supplierId,
     required List<PurchaseLineInput> lines,
     String? expectedAt,

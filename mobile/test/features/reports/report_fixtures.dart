@@ -136,10 +136,12 @@ class FakeReports implements ReportRepository {
   DateTime? lastTo;
 
   int dashboardCalls = 0;
+  int? lastDashboardStore;
 
   @override
   Future<Dashboard> dashboard(int storeId) async {
     dashboardCalls++;
+    lastDashboardStore = storeId;
     return Dashboard.fromJson(dashboardJson());
   }
 

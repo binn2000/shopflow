@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Audit\Audit;
+use App\Enums\AuditEvent;
 use App\Enums\ExportStatus;
 use App\Enums\ExportType;
 use App\Http\Controllers\Controller;
@@ -59,6 +61,15 @@ class ExportController extends Controller
             'expires_at' => now()->addDays((int) config('exports.retention_days')),
         ])->save();
 
+        Audit::record(
+            AuditEvent::ExportRequested,
+            "{$user->name} requested a {$type->label()} export for {$store->name}",
+            $export,
+            $user,
+            $store->id,
+            context: ['type' => $type->value, 'from' => $period?->from->toDateString(), 'to' => $period?->to->toDateString()],
+        );
+
         GenerateExport::dispatch($export->id);
 
         return ApiResponse::success(new ExportResource($export->refresh()->load('store')), 'Export queued', 202);
@@ -96,6 +107,7 @@ class ExportController extends Controller
         }
 
         $expires = now()->addMinutes((int) config('exports.link_minutes'));
+        Audit::record(AuditEvent::ExportLinkIssued, "{$user->name} opened export {$export->file_name}", $export, $user, $export->store_id);
 
         return ApiResponse::success([
             'url' => URL::temporarySignedRoute('exports.download', $expires, ['export' => $export->id]),

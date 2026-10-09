@@ -147,3 +147,17 @@ CSV rules: one header row, money as whole VND, local times in `REPORT_TIMEZONE`,
 One database transaction: idempotency check → sellable variants (active variant + product of the company) → **server pricing** with `PriceCalculator` (client prices are never read; `expected_total` is only compared) → discount limit (own `orders.discount_override`, or a valid unused approval token for this exact sale) → payments → order + items + payments → `InventoryService::move(sale)` (row locks; 409 rolls everything back) → commit → `OrderCompleted` event (after commit).
 Payments: cash, bank transfer, card; split allowed (≤5); card/transfer ≤ total; at most one cash payment, which may exceed what is left — the excess is `change`. No cash rounding (user decision 2026-10-08).
 Retry rule for clients: keep the cart's sale key until a 2xx arrives; a timeout/network error is retried with the **same** key.
+
+## Audit log (TASK-027, ADR-025)
+Read-only; permission `audit.view` (Owner; Super Admin through the gate). Company-scoped; users without access to every store only see entries of their stores plus company-wide ones.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | /audit-logs | newest first, paginated (`per_page` ≤ 100, default 30). Filters: `event`, `subject_type`, `subject_id`, `user_id`, `store_id`, `q` (description), `from`/`to` (`Y-m-d`, local days in `REPORT_TIMEZONE`) |
+| GET | /audit-logs/{id} | one entry; another company's entry → 404 |
+| GET | /audit-logs/events | `[{value,label}]` for the filter (deliberate events + `{model}.{created,updated,deleted}`) |
+
+Entry: `{id, event, summary, actor{id,label}|null, store{id,name}|null, subject{type,id}|null, old_values, new_values, context, ip_address, created_at}`. There is no write endpoint: entries cannot be edited or deleted. Passwords, tokens and other secrets are never stored (failed sign-ins keep only the email).
+
+## Web client (TASK-037)
+The Flutter web build (`flutter build web`) calls the same API from another origin: set `CORS_ALLOWED_ORIGINS` (comma-separated, e.g. `http://127.0.0.1:8090`) and `REVERB_ALLOWED_ORIGINS` in `backend/.env`. `*` is only for local development; with `*` credentials are never allowed (bearer token in the `Authorization` header).

@@ -19,9 +19,11 @@ class _Line {
 
 /// New purchase order for [storeId]: supplier, lines by SKU / barcode with
 /// quantity and unit cost. Saved as a draft; it is placed from the detail page.
+/// With [editing] (a draft) the same form changes that order instead.
 class NewPurchaseOrderPage extends ConsumerStatefulWidget {
-  const NewPurchaseOrderPage({super.key, required this.storeId});
+  const NewPurchaseOrderPage({super.key, required this.storeId, this.editing});
   final int storeId;
+  final PurchaseOrder? editing;
 
   @override
   ConsumerState<NewPurchaseOrderPage> createState() =>
@@ -36,6 +38,27 @@ class _NewPurchaseOrderPageState extends ConsumerState<NewPurchaseOrderPage> {
   DateTime? _expected;
   bool _busy = false;
   String? _error;
+
+  bool get _isEdit => widget.editing != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final po = widget.editing;
+    if (po == null) return;
+    _supplierId = po.supplierId;
+    _expected = po.expectedAt == null
+        ? null
+        : DateTime.tryParse(po.expectedAt!);
+    _note.text = po.note ?? '';
+    for (final i in po.items) {
+      _lines.add(
+        _Line(i.variantId, '${i.name} (${i.sku})')
+          ..quantity = i.quantityOrdered
+          ..unitCost = i.unitCost,
+      );
+    }
+  }
 
   @override
   void dispose() {
@@ -102,20 +125,37 @@ class _NewPurchaseOrderPageState extends ConsumerState<NewPurchaseOrderPage> {
       _error = null;
     });
     try {
-      final po = await ref
-          .read(purchaseOrderActionsProvider)
-          .create(
-            widget.storeId,
-            supplierId: _supplierId!,
-            lines: [
-              for (final l in _lines)
-                PurchaseLineInput(l.variantId, l.quantity, l.unitCost!),
-            ],
-            expectedAt: _date(_expected),
-            note: _note.text,
-          );
-      if (mounted) {
-        context.pushReplacement('/purchase-orders/${widget.storeId}/${po.id}');
+      final lines = [
+        for (final l in _lines)
+          PurchaseLineInput(l.variantId, l.quantity, l.unitCost!),
+      ];
+      final actions = ref.read(purchaseOrderActionsProvider);
+      final po = _isEdit
+          ? await actions.update(
+              widget.storeId,
+              widget.editing!.id,
+              supplierId: _supplierId!,
+              lines: lines,
+              expectedAt: _date(_expected),
+              note: _note.text,
+            )
+          : await actions.create(
+              widget.storeId,
+              supplierId: _supplierId!,
+              lines: lines,
+              expectedAt: _date(_expected),
+              note: _note.text,
+            );
+      if (!mounted) return;
+      final detail = '/purchase-orders/${widget.storeId}/${po.id}';
+      final router = GoRouter.of(context);
+      // An edit returns to the order it came from; a new order replaces this form.
+      if (_isEdit && router.canPop()) {
+        router.pop();
+      } else if (_isEdit) {
+        router.go(detail);
+      } else {
+        router.pushReplacement(detail);
       }
     } on ApiException catch (e) {
       final first = e.errors.values
@@ -132,14 +172,20 @@ class _NewPurchaseOrderPageState extends ConsumerState<NewPurchaseOrderPage> {
   Widget build(BuildContext context) {
     final suppliers = ref.watch(activeSuppliersProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('New purchase order')),
+      appBar: AppBar(
+        title: Text(_isEdit ? 'Edit purchase order' : 'New purchase order'),
+      ),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: FilledButton(
             key: const Key('po-save'),
             onPressed: _busy ? null : _save,
-            child: Text('Save draft · ${formatVnd(_total)}'),
+            child: Text(
+              _isEdit
+                  ? 'Save changes · ${formatVnd(_total)}'
+                  : 'Save draft · ${formatVnd(_total)}',
+            ),
           ),
         ),
       ),
@@ -157,6 +203,12 @@ class _NewPurchaseOrderPageState extends ConsumerState<NewPurchaseOrderPage> {
               items: [
                 for (final s in list)
                   DropdownMenuItem(value: s.id, child: Text(s.name)),
+                if (widget.editing != null &&
+                    list.every((s) => s.id != widget.editing!.supplierId))
+                  DropdownMenuItem(
+                    value: widget.editing!.supplierId,
+                    child: Text(widget.editing!.supplierName),
+                  ),
               ],
               onChanged: (id) => setState(() => _supplierId = id),
             ),
@@ -224,6 +276,7 @@ class _NewPurchaseOrderPageState extends ConsumerState<NewPurchaseOrderPage> {
                     width: 110,
                     child: TextFormField(
                       key: Key('po-cost-${line.variantId}'),
+                      initialValue: line.unitCost?.toString(),
                       keyboardType: TextInputType.number,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       textAlign: TextAlign.end,
@@ -251,6 +304,45 @@ class _NewPurchaseOrderPageState extends ConsumerState<NewPurchaseOrderPage> {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Loads a purchase order and edits it while it is still a draft.
+class EditPurchaseOrderPage extends ConsumerWidget {
+  const EditPurchaseOrderPage({
+    super.key,
+    required this.storeId,
+    required this.orderId,
+  });
+
+  final int storeId;
+  final int orderId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final order = ref.watch(
+      purchaseOrderDetailProvider((storeId: storeId, id: orderId)),
+    );
+    return order.when(
+      loading: () => Scaffold(
+        appBar: AppBar(title: const Text('Edit purchase order')),
+        body: const Center(child: CircularProgressIndicator()),
+      ),
+      error: (e, _) => Scaffold(
+        appBar: AppBar(title: const Text('Edit purchase order')),
+        body: Center(
+          child: Text(e is ApiException ? e.message : 'Something went wrong'),
+        ),
+      ),
+      data: (po) => po.status == PurchaseOrderStatus.draft
+          ? NewPurchaseOrderPage(storeId: storeId, editing: po)
+          : Scaffold(
+              appBar: AppBar(title: const Text('Edit purchase order')),
+              body: const Center(
+                child: Text('Only draft purchase orders can be edited.'),
+              ),
+            ),
     );
   }
 }

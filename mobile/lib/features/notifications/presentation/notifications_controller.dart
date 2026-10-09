@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/dio_client.dart';
+import '../../../core/network/paged_list.dart';
+import '../../../core/network/paginated.dart';
 import '../data/notification_repository_impl.dart';
 import '../domain/app_notification.dart';
 import '../domain/notification_repository.dart';
@@ -26,37 +28,43 @@ final latestNotificationProvider = StateProvider<AppNotification?>(
 final notificationsControllerProvider =
     AsyncNotifierProvider.autoDispose<
       NotificationsController,
-      List<AppNotification>
+      PagedList<AppNotification>
     >(NotificationsController.new);
 
 class NotificationsController
-    extends AutoDisposeAsyncNotifier<List<AppNotification>> {
+    extends AutoDisposeAsyncNotifier<PagedList<AppNotification>>
+    with PagedLoading<AppNotification> {
   NotificationRepository get _repo => ref.read(notificationRepositoryProvider);
 
   @override
-  Future<List<AppNotification>> build() async => (await _repo.list()).items;
+  Future<PagedList<AppNotification>> build() => loadFirstPage();
 
-  Future<void> refresh() async {
-    state = const AsyncLoading<List<AppNotification>>().copyWithPrevious(state);
-    state = await AsyncValue.guard(() async => (await _repo.list()).items);
-  }
+  @override
+  Future<Paginated<AppNotification>> fetchPage(int page) =>
+      _repo.list(page: page);
 
   Future<void> markRead(AppNotification n) async {
     if (n.isRead) return;
     final updated = await _repo.markRead(n.id);
-    state = AsyncData([
-      for (final item in state.valueOrNull ?? <AppNotification>[])
-        item.id == n.id ? updated : item,
-    ]);
+    _replaceItems((item) => item.id == n.id ? updated : item);
     ref.invalidate(unreadCountProvider);
   }
 
   Future<void> markAllRead() async {
     await _repo.markAllRead();
-    state = AsyncData([
-      for (final item in state.valueOrNull ?? <AppNotification>[])
-        item.markedRead(),
-    ]);
+    _replaceItems((item) => item.markedRead());
     ref.invalidate(unreadCountProvider);
+  }
+
+  void _replaceItems(AppNotification Function(AppNotification) change) {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncData(
+      PagedList(
+        items: [for (final item in current.items) change(item)],
+        page: current.page,
+        hasMore: current.hasMore,
+      ),
+    );
   }
 }

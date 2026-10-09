@@ -3,6 +3,8 @@
 namespace App\Actions\Inventory;
 
 use App\Actions\Inventory\Concerns\ValidatesStockVariants;
+use App\Audit\Audit;
+use App\Enums\AuditEvent;
 use App\Enums\InventoryTransactionType;
 use App\Enums\StockTransferStatus;
 use App\Exceptions\InsufficientStockException;
@@ -53,6 +55,15 @@ class SendStockTransfer
 
             $lines = array_map(fn (array $i) => new StockLine((int) $i['product_variant_id'], (int) $i['quantity']), $items);
             $this->inventory->move($from, InventoryTransactionType::TransferOut, $lines, $transfer, $user, $note);
+
+            Audit::record(
+                AuditEvent::TransferSent,
+                "Sent transfer {$transfer->code} from {$from->name} to {$to->name} (".count($lines).' lines)',
+                $transfer,
+                $user,
+                $from->id,
+                context: ['to_store_id' => $to->id, 'units' => array_sum(array_map(fn (StockLine $l) => $l->quantity, $lines))],
+            );
 
             foreach ($lines as $line) {
                 $transfer->items()->forceCreate([

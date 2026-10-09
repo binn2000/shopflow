@@ -2,6 +2,8 @@
 
 namespace App\Actions\Auth;
 
+use App\Audit\Audit;
+use App\Enums\AuditEvent;
 use App\Models\User;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Support\Facades\Hash;
@@ -22,17 +24,37 @@ class LoginUser
         // Burn a hash on unknown emails so response time does not reveal whether the account exists.
         if (! $user) {
             Hash::make($password);
+            $this->failed($email, null);
 
             throw new AuthenticationException('Invalid credentials.');
         }
 
         if (! Hash::check($password, $user->password)) {
+            $this->failed($email, $user);
+
             throw new AuthenticationException('Invalid credentials.');
         }
+
+        Audit::record(AuditEvent::AuthLogin, "{$user->name} signed in", $user, $user, context: ['device' => $deviceName]);
 
         return [
             'user' => $user,
             'token' => $user->createToken($deviceName)->plainTextToken,
         ];
+    }
+
+    /**
+     * Failed attempts are audited without the password and without telling unknown and known accounts apart
+     * in the entry itself (the same summary and context; only the owning company differs).
+     */
+    private function failed(string $email, ?User $user): void
+    {
+        Audit::record(
+            AuditEvent::AuthLoginFailed,
+            'Failed sign-in attempt',
+            $user,
+            companyId: $user?->company_id,
+            context: ['email' => mb_strtolower(mb_substr($email, 0, 255))],
+        );
     }
 }

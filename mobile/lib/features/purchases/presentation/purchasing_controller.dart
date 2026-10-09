@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/dio_client.dart';
+import '../../../core/network/paged_list.dart';
+import '../../../core/network/paginated.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../inventory/presentation/inventory_controller.dart';
 import '../data/purchasing_repository_impl.dart';
@@ -75,14 +77,29 @@ final purchaseStoreProvider = StateProvider<int?>((ref) {
   return stores.isEmpty ? null : stores.first.id;
 });
 
-final purchaseOrderListProvider = FutureProvider.autoDispose
-    .family<List<PurchaseOrder>, PurchaseOrderListKey>(
-      (ref, key) async =>
-          (await ref
-                  .watch(purchasingRepositoryProvider)
-                  .purchaseOrders(key.storeId, open: key.open))
-              .items,
-    );
+final purchaseOrderListProvider = AsyncNotifierProvider.autoDispose
+    .family<
+      PurchaseOrderListNotifier,
+      PagedList<PurchaseOrder>,
+      PurchaseOrderListKey
+    >(PurchaseOrderListNotifier.new);
+
+class PurchaseOrderListNotifier
+    extends
+        AutoDisposeFamilyAsyncNotifier<
+          PagedList<PurchaseOrder>,
+          PurchaseOrderListKey
+        >
+    with PagedLoading<PurchaseOrder> {
+  @override
+  Future<PagedList<PurchaseOrder>> build(PurchaseOrderListKey arg) =>
+      loadFirstPage();
+
+  @override
+  Future<Paginated<PurchaseOrder>> fetchPage(int page) => ref
+      .read(purchasingRepositoryProvider)
+      .purchaseOrders(arg.storeId, open: arg.open, page: page);
+}
 
 final purchaseOrderDetailProvider = FutureProvider.autoDispose
     .family<PurchaseOrder, PurchaseOrderKey>(
@@ -111,6 +128,24 @@ class PurchaseOrderActions {
   }) => _after(
     _repo.createPurchaseOrder(
       storeId,
+      supplierId: supplierId,
+      lines: lines,
+      expectedAt: expectedAt,
+      note: note,
+    ),
+  );
+
+  Future<PurchaseOrder> update(
+    int storeId,
+    int id, {
+    required int supplierId,
+    required List<PurchaseLineInput> lines,
+    String? expectedAt,
+    String? note,
+  }) => _after(
+    _repo.updatePurchaseOrder(
+      storeId,
+      id,
       supplierId: supplierId,
       lines: lines,
       expectedAt: expectedAt,

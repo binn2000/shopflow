@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Audited;
 use App\Models\Concerns\BelongsToCompanyCatalog;
 use App\Models\Concerns\HasCatalogProducts;
 use Database\Factories\BrandFactory;
@@ -12,10 +13,10 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['name', 'description', 'is_active'])]
 class Brand extends Model
 {
-    use BelongsToCompanyCatalog, HasCatalogProducts;
-
     /** @use HasFactory<BrandFactory> */
-    use HasFactory;
+    use Audited, HasFactory;
+
+    use BelongsToCompanyCatalog, HasCatalogProducts;
 
     /**
      * @return array<string, string>

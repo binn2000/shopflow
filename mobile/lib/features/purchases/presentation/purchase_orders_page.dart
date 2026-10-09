@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/money.dart';
+import '../../../shared/widgets/paged_list_view.dart';
 import '../../../shared/widgets/state_message.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/purchase_order.dart';
@@ -91,37 +92,36 @@ class _PurchaseOrdersPageState extends ConsumerState<PurchaseOrdersPage> {
                   onAction: () =>
                       ref.invalidate(purchaseOrderListProvider(key)),
                 ),
-                data: (orders) => orders.isEmpty
+                data: (orders) => orders.items.isEmpty
                     ? StateMessage(
                         icon: Icons.inventory_2_outlined,
                         text: _open
                             ? 'No deliveries expected'
                             : 'No purchase orders',
                       )
-                    : ListView.separated(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        itemCount: orders.length,
-                        separatorBuilder: (_, _) => const Divider(height: 1),
-                        itemBuilder: (context, i) {
-                          final o = orders[i];
-                          return ListTile(
-                            key: ValueKey('po-${o.id}'),
-                            title: Text('${o.code} · ${o.supplierName}'),
-                            subtitle: Text(
-                              [
-                                if (o.expectedAt != null)
-                                  'Expected ${o.expectedAt}',
-                                if (o.itemsCount != null)
-                                  '${o.itemsCount} lines',
-                                formatVnd(o.total),
-                              ].join(' · '),
-                            ),
-                            trailing: PurchaseStatusChip(o.status),
-                            onTap: () => context.push(
-                              '/purchase-orders/$storeId/${o.id}',
-                            ),
-                          );
-                        },
+                    : PagedListView<PurchaseOrder>(
+                        list: orders,
+                        onLoadMore: () => ref
+                            .read(purchaseOrderListProvider(key).notifier)
+                            .loadMore(),
+                        onRetry: () => ref
+                            .read(purchaseOrderListProvider(key).notifier)
+                            .retryLoadMore(),
+                        itemBuilder: (context, o) => ListTile(
+                          key: ValueKey('po-${o.id}'),
+                          title: Text('${o.code} · ${o.supplierName}'),
+                          subtitle: Text(
+                            [
+                              if (o.expectedAt != null)
+                                'Expected ${o.expectedAt}',
+                              if (o.itemsCount != null) '${o.itemsCount} lines',
+                              formatVnd(o.total),
+                            ].join(' · '),
+                          ),
+                          trailing: PurchaseStatusChip(o.status),
+                          onTap: () =>
+                              context.push('/purchase-orders/$storeId/${o.id}'),
+                        ),
                       ),
               ),
             ),

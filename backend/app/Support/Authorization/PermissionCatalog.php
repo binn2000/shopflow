@@ -57,6 +57,7 @@ final class PermissionCatalog
         'purchases.create' => 'Create, edit and place purchase orders',
         'purchases.receive' => 'Receive goods against purchase orders',
         'purchases.cancel' => 'Cancel or close purchase orders',
+        'audit.view' => 'View the audit log',
     ];
 
     /**

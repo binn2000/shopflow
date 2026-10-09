@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/dio_client.dart';
+import '../../../core/network/paged_list.dart';
+import '../../../core/network/paginated.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../data/order_repository_impl.dart';
 import '../domain/order.dart';
@@ -19,15 +21,23 @@ final orderStoreProvider = StateProvider<int?>((ref) {
   return stores.isEmpty ? null : stores.first.id;
 });
 
-/// First page (newest first, 20 per page) — enough for the till's recent sales.
-final orderListProvider = FutureProvider.autoDispose
-    .family<List<Order>, OrderListKey>(
-      (ref, key) async =>
-          (await ref
-                  .watch(orderRepositoryProvider)
-                  .list(key.storeId, query: key.query, status: key.status))
-              .items,
+/// Orders of a store, newest first, 20 per page; the next page loads when the end of the list is reached.
+final orderListProvider = AsyncNotifierProvider.autoDispose
+    .family<OrderListNotifier, PagedList<Order>, OrderListKey>(
+      OrderListNotifier.new,
     );
+
+class OrderListNotifier
+    extends AutoDisposeFamilyAsyncNotifier<PagedList<Order>, OrderListKey>
+    with PagedLoading<Order> {
+  @override
+  Future<PagedList<Order>> build(OrderListKey arg) => loadFirstPage();
+
+  @override
+  Future<Paginated<Order>> fetchPage(int page) => ref
+      .read(orderRepositoryProvider)
+      .list(arg.storeId, query: arg.query, status: arg.status, page: page);
+}
 
 final orderDetailProvider = FutureProvider.autoDispose.family<Order, OrderKey>(
   (ref, key) => ref.watch(orderRepositoryProvider).get(key.storeId, key.id),

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/money.dart';
+import '../../../shared/widgets/paged_list_view.dart';
 import '../../../shared/widgets/state_message.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/order.dart';
@@ -102,40 +103,39 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
                   actionLabel: 'Retry',
                   onAction: () => ref.invalidate(orderListProvider(key)),
                 ),
-                data: (orders) => orders.isEmpty
+                data: (orders) => orders.items.isEmpty
                     ? const StateMessage(
                         icon: Icons.receipt_long_outlined,
                         text: 'No orders',
                       )
-                    : ListView.separated(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        itemCount: orders.length,
-                        separatorBuilder: (_, _) => const Divider(height: 1),
-                        itemBuilder: (context, i) {
-                          final o = orders[i];
-                          return ListTile(
-                            key: ValueKey('order-${o.id}'),
-                            title: Text(o.code),
-                            subtitle: Text(
-                              [
-                                formatDateTime(o.createdAt),
-                                o.customerName ?? 'Walk-in',
-                                if (o.itemsCount != null)
-                                  '${o.itemsCount} lines',
-                              ].join(' · '),
-                            ),
-                            trailing: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(formatVnd(o.total)),
-                                OrderStatusLabel(o.status),
-                              ],
-                            ),
-                            onTap: () =>
-                                context.push('/orders/$storeId/${o.id}'),
-                          );
-                        },
+                    : PagedListView<Order>(
+                        list: orders,
+                        onLoadMore: () => ref
+                            .read(orderListProvider(key).notifier)
+                            .loadMore(),
+                        onRetry: () => ref
+                            .read(orderListProvider(key).notifier)
+                            .retryLoadMore(),
+                        itemBuilder: (context, o) => ListTile(
+                          key: ValueKey('order-${o.id}'),
+                          title: Text(o.code),
+                          subtitle: Text(
+                            [
+                              formatDateTime(o.createdAt),
+                              o.customerName ?? 'Walk-in',
+                              if (o.itemsCount != null) '${o.itemsCount} lines',
+                            ].join(' · '),
+                          ),
+                          trailing: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(formatVnd(o.total)),
+                              OrderStatusLabel(o.status),
+                            ],
+                          ),
+                          onTap: () => context.push('/orders/$storeId/${o.id}'),
+                        ),
                       ),
               ),
             ),

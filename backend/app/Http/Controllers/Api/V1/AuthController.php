@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Auth\LoginUser;
+use App\Audit\Audit;
+use App\Enums\AuditEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Resources\UserResource;
@@ -34,7 +36,9 @@ class AuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
-        $request->user()->currentAccessToken()->delete();
+        $user = $request->user();
+        Audit::record(AuditEvent::AuthLogout, "{$user->name} signed out", $user, $user);
+        $user->currentAccessToken()->delete();
 
         return ApiResponse::success(null, 'Logged out');
     }

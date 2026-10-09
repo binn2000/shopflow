@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Audited;
 use App\Models\Concerns\BelongsToCompanyCatalog;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -20,10 +21,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[Fillable(['category_id', 'brand_id', 'unit_id', 'name', 'description', 'vat_rate', 'track_inventory', 'is_active'])]
 class Product extends Model
 {
-    use BelongsToCompanyCatalog;
-
     /** @use HasFactory<ProductFactory> */
-    use HasFactory, SoftDeletes;
+    use Audited, HasFactory, SoftDeletes;
+
+    use BelongsToCompanyCatalog;
 
     /** Product-level attributes accepted from input (variant shortcut fields excluded). */
     public const PRODUCT_FIELDS = ['category_id', 'brand_id', 'unit_id', 'name', 'description', 'vat_rate', 'track_inventory', 'is_active'];

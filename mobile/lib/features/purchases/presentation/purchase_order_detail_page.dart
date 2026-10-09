@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/money.dart';
@@ -84,6 +85,15 @@ class PurchaseOrderDetailPage extends ConsumerWidget {
                 ),
             ],
             const SizedBox(height: 16),
+            if (po.status == PurchaseOrderStatus.draft &&
+                can('purchases.create'))
+              OutlinedButton.icon(
+                key: const Key('po-edit'),
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('Edit'),
+                onPressed: () =>
+                    context.push('/purchase-orders/$storeId/${po.id}/edit'),
+              ),
             if (po.status == PurchaseOrderStatus.draft &&
                 can('purchases.create'))
               FilledButton.icon(

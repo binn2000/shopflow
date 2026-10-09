@@ -2,6 +2,8 @@
 
 namespace App\Actions\Orders;
 
+use App\Audit\Audit;
+use App\Enums\AuditEvent;
 use App\Enums\InventoryTransactionType;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
@@ -154,6 +156,23 @@ class Checkout
 
                 foreach ($payments as $payment) {
                     $order->payments()->forceCreate($payment + ['status' => PaymentStatus::Paid]);
+                }
+
+                if ($approvedBy !== null) {
+                    $discounts = ['line_discount_total' => $pricing->lineDiscountTotal, 'order_discount' => $pricing->orderDiscount, 'subtotal' => $pricing->subtotal];
+                    if ($nonce === null) {
+                        Audit::record(AuditEvent::DiscountOverride, "{$cashier->name} gave a discount above the limit on {$order->code}", $order, $cashier, $store->id, context: $discounts);
+                    } else {
+                        $approver = User::query()->find($approvedBy);
+                        Audit::record(
+                            AuditEvent::DiscountApproved,
+                            "Discount on {$order->code} approved by ".($approver->name ?? "user {$approvedBy}"),
+                            $order,
+                            $cashier,
+                            $store->id,
+                            context: $discounts + ['approver_id' => $approvedBy],
+                        );
+                    }
                 }
 
                 $this->inventory->move(

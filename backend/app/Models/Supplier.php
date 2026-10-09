@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Audited;
 use App\Models\Concerns\BelongsToCompanyCatalog;
 use App\Support\Phone;
 use Database\Factories\SupplierFactory;
@@ -19,10 +20,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[Fillable(['name', 'contact_name', 'phone', 'email', 'tax_code', 'address', 'note', 'is_active'])]
 class Supplier extends Model
 {
-    use BelongsToCompanyCatalog;
-
     /** @use HasFactory<SupplierFactory> */
-    use HasFactory, SoftDeletes;
+    use Audited, HasFactory, SoftDeletes;
+
+    use BelongsToCompanyCatalog;
 
     protected static function booted(): void
     {

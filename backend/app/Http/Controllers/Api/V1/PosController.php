@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Audit\Audit;
+use App\Enums\AuditEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pos\DiscountApprovalRequest;
 use App\Models\Store;
@@ -59,10 +61,28 @@ class PosController extends Controller
             && DiscountPolicy::canOverride($approver);
 
         if (! $ok) {
+            Audit::record(
+                AuditEvent::DiscountApprovalFailed,
+                "{$cashier->name} tried to get a discount approved with credentials that cannot approve",
+                null,
+                $cashier,
+                $store->id,
+                context: ['attempted_email' => mb_strtolower(mb_substr($request->string('email')->toString(), 0, 255))],
+            );
+
             throw ValidationException::withMessages([
                 'email' => 'These credentials cannot approve discounts.',
             ]);
         }
+
+        Audit::record(
+            AuditEvent::DiscountApprovalIssued,
+            "{$approver->name} approved a discount for {$cashier->name}",
+            null,
+            $cashier,
+            $store->id,
+            context: ['approver_id' => $approver->id, 'approver_name' => $approver->name, 'sale_key' => $request->string('sale_key')->toString()],
+        );
 
         return ApiResponse::success(DiscountApproval::issue(
             $approver,

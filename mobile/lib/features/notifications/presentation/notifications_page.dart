@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../shared/widgets/paged_list_view.dart';
 import '../../../shared/widgets/state_message.dart';
 import '../domain/app_notification.dart';
 import 'notifications_controller.dart';
@@ -31,7 +32,7 @@ class NotificationsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(notificationsControllerProvider);
     final controller = ref.read(notificationsControllerProvider.notifier);
-    final anyUnread = state.valueOrNull?.any((n) => !n.isRead) ?? false;
+    final anyUnread = state.valueOrNull?.items.any((n) => !n.isRead) ?? false;
 
     return Scaffold(
       appBar: AppBar(
@@ -55,36 +56,33 @@ class NotificationsPage extends ConsumerWidget {
             actionLabel: 'Retry',
             onAction: controller.refresh,
           ),
-          data: (items) => items.isEmpty
+          data: (list) => list.items.isEmpty
               ? const StateMessage(
                   icon: Icons.notifications_none,
                   text: 'No notifications',
                 )
-              : ListView.separated(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  itemCount: items.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1),
-                  itemBuilder: (context, i) {
-                    final n = items[i];
-                    return ListTile(
-                      key: ValueKey('notification-${n.id}'),
-                      leading: Icon(_icon(n.kind)),
-                      title: Text(
-                        n.title,
-                        style: TextStyle(
-                          fontWeight: n.isRead
-                              ? FontWeight.normal
-                              : FontWeight.bold,
-                        ),
+              : PagedListView<AppNotification>(
+                  list: list,
+                  onLoadMore: controller.loadMore,
+                  onRetry: controller.retryLoadMore,
+                  itemBuilder: (context, n) => ListTile(
+                    key: ValueKey('notification-${n.id}'),
+                    leading: Icon(_icon(n.kind)),
+                    title: Text(
+                      n.title,
+                      style: TextStyle(
+                        fontWeight: n.isRead
+                            ? FontWeight.normal
+                            : FontWeight.bold,
                       ),
-                      subtitle: Text('${n.body}\n${_when(n.createdAt)}'),
-                      isThreeLine: true,
-                      trailing: n.isRead
-                          ? null
-                          : const Icon(Icons.circle, size: 10),
-                      onTap: () => _open(context, controller, n),
-                    );
-                  },
+                    ),
+                    subtitle: Text('${n.body}\n${_when(n.createdAt)}'),
+                    isThreeLine: true,
+                    trailing: n.isRead
+                        ? null
+                        : const Icon(Icons.circle, size: 10),
+                    onTap: () => _open(context, controller, n),
+                  ),
                 ),
         ),
       ),

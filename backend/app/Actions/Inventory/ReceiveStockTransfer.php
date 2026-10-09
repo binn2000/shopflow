@@ -2,6 +2,8 @@
 
 namespace App\Actions\Inventory;
 
+use App\Audit\Audit;
+use App\Enums\AuditEvent;
 use App\Enums\InventoryTransactionType;
 use App\Enums\StockTransferStatus;
 use App\Models\StockTransfer;
@@ -54,6 +56,16 @@ class ReceiveStockTransfer
                 'received_at' => now(),
                 'receive_note' => $note,
             ])->save();
+
+            $short = $items->sum(fn ($item) => $item->quantity_sent - (int) $item->quantity_received);
+            Audit::record(
+                AuditEvent::TransferReceived,
+                "Received transfer {$locked->code} at {$locked->toStore->name}".($short > 0 ? " ({$short} units short)" : ''),
+                $locked,
+                $user,
+                $locked->to_store_id,
+                context: ['from_store_id' => $locked->from_store_id, 'shortage_units' => $short],
+            );
 
             return $locked;
         });

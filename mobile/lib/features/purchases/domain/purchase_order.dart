@@ -80,6 +80,7 @@ class PurchaseOrder {
     required this.code,
     required this.status,
     required this.storeId,
+    required this.supplierId,
     required this.supplierName,
     required this.total,
     this.expectedAt,
@@ -94,6 +95,7 @@ class PurchaseOrder {
   final String code;
   final PurchaseOrderStatus status;
   final int storeId;
+  final int supplierId;
   final String supplierName;
   final int total;
   final String? expectedAt; // Y-m-d
@@ -108,6 +110,7 @@ class PurchaseOrder {
     code: j['code'] as String,
     status: PurchaseOrderStatus.parse(j['status'] as String),
     storeId: (j['store'] as Map<String, dynamic>)['id'] as int,
+    supplierId: (j['supplier'] as Map<String, dynamic>)['id'] as int,
     supplierName: (j['supplier'] as Map<String, dynamic>)['name'] as String,
     total: j['total'] as int,
     expectedAt: j['expected_at'] as String?,

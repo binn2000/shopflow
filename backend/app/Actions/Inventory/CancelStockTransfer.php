@@ -2,6 +2,8 @@
 
 namespace App\Actions\Inventory;
 
+use App\Audit\Audit;
+use App\Enums\AuditEvent;
 use App\Enums\InventoryTransactionType;
 use App\Enums\StockTransferStatus;
 use App\Models\StockTransfer;
@@ -39,6 +41,15 @@ class CancelStockTransfer
                 'cancelled_by' => $user->id,
                 'cancelled_at' => now(),
             ])->save();
+
+            Audit::record(
+                AuditEvent::TransferCancelled,
+                "Cancelled transfer {$locked->code} (stock returned to {$locked->fromStore->name})",
+                $locked,
+                $user,
+                $locked->from_store_id,
+                context: ['note' => $note],
+            );
 
             return $locked;
         });

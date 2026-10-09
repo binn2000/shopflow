@@ -5,6 +5,7 @@ import '../../../core/utils/uuid.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../customers/domain/customer.dart';
 import '../../products/domain/product_variant.dart';
+import '../../products/presentation/products_controller.dart';
 import '../data/pos_repository.dart';
 import '../domain/cart.dart';
 import '../domain/pricing.dart';
@@ -112,6 +113,19 @@ class CartController extends Notifier<Cart> {
 
   void attachApproval(DiscountApprovalGrant grant) =>
       state = state.copyWith(approval: grant);
+
+  /// Reloads the current price and VAT of every line (after the server reported
+  /// the prices changed). Quantities and discounts stay; a manager approval is
+  /// dropped because the cart changed. Throws if a line can no longer be sold.
+  Future<void> refreshPrices() async {
+    final products = ref.read(productRepositoryProvider);
+    final lines = <CartLine>[];
+    for (final l in state.lines) {
+      final hit = await products.lookupByCode(l.sku);
+      lines.add(l.copyWith(unitPrice: hit.variant.price, vatRate: hit.vatRate));
+    }
+    _changeSale(state.copyWith(lines: lines));
+  }
 
   /// Starts a new sale (also after a successful checkout): new sale key.
   void clear() => state = Cart(saleKey: uuidV4(), storeId: state.storeId);
