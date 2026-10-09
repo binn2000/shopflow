@@ -27,6 +27,8 @@ return Application::configure(basePath: dirname(__DIR__))
         'middleware' => ['api', 'auth:sanctum'],
     ])
     ->withMiddleware(function (Middleware $middleware): void {
+        // The API has no login page to redirect to: guests get the 401 envelope even without `Accept: application/json`.
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : '/admin/login');
         $middleware->alias([
             'store.access' => EnsureStoreAccess::class,
         ]);

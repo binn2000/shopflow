@@ -106,4 +106,14 @@ class AuthTest extends TestCase
 
         $this->withToken($token)->getJson('/api/v1/auth/me')->assertUnauthorized();
     }
+
+    public function test_protected_routes_return_401_envelope_even_without_json_accept_header(): void
+    {
+        $this->call('GET', '/api/v1/auth/me')
+            ->assertStatus(401)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', 'Unauthenticated.');
+
+        $this->call('GET', '/api/v1/realtime/config')->assertStatus(401);
+    }
 }
