@@ -19,7 +19,8 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 /**
  * Cancels a whole completed order (ADR-020): every item goes back to stock (sale_return ledger rows)
  * and every payment is marked refunded (the money itself is returned at the till / bank).
- * The order row is locked so two cancels cannot both return the stock. Partial returns: later task.
+ * The order row is locked so two cancels cannot both return the stock. An order with returns is not
+ * cancelled any more (ADR-027): the remaining items are returned instead, so no stock or money moves twice.
  */
 class CancelOrder
 {
@@ -33,6 +34,9 @@ class CancelOrder
             $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
             if ($locked->status !== OrderStatus::Completed) {
                 throw new ConflictHttpException('Only completed orders can be cancelled.');
+            }
+            if ($locked->returns()->exists()) {
+                throw new ConflictHttpException('This order already has returns; return the remaining items instead of cancelling it.');
             }
 
             $this->inventory->move(

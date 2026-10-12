@@ -8,6 +8,8 @@ import '../../auth/presentation/auth_controller.dart';
 import '../domain/order.dart';
 import 'orders_controller.dart';
 import 'orders_page.dart';
+import 'receipt_printer_provider.dart';
+import 'return_dialog.dart';
 
 /// Receipt view of an order; Manager/Owner can cancel a completed order
 /// (stock returned, payments refunded — the API enforces the same rule).
@@ -25,12 +27,23 @@ class OrderDetailPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final key = (storeId: storeId, id: orderId);
     final detail = ref.watch(orderDetailProvider(key));
-    final canCancel =
-        ref.watch(authControllerProvider).valueOrNull?.can('orders.cancel') ??
-        false;
+    final user = ref.watch(authControllerProvider).valueOrNull;
+    final canCancel = user?.can('orders.cancel') ?? false;
+    final canRefund = user?.can('orders.refund') ?? false;
 
     return Scaffold(
-      appBar: AppBar(title: Text(detail.valueOrNull?.code ?? 'Order')),
+      appBar: AppBar(
+        title: Text(detail.valueOrNull?.code ?? 'Order'),
+        actions: [
+          if (detail.valueOrNull != null)
+            IconButton(
+              key: const Key('order-print'),
+              tooltip: 'Print receipt',
+              icon: const Icon(Icons.print_outlined),
+              onPressed: () => _print(context, ref, detail.requireValue),
+            ),
+        ],
+      ),
       body: detail.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => StateMessage(
@@ -78,6 +91,8 @@ class OrderDetailPage extends ConsumerWidget {
                     [
                       '${formatVnd(i.unitPrice)} × ${i.quantity}',
                       if (i.lineDiscount > 0) '− ${formatVnd(i.lineDiscount)}',
+                      if (i.returnedQuantity > 0)
+                        'returned ${i.returnedQuantity}',
                     ].join('  '),
                   ),
                   trailing: Text(formatVnd(i.total)),
@@ -100,8 +115,37 @@ class OrderDetailPage extends ConsumerWidget {
                     if (p.refunded) 'refunded',
                   ].join(' · '),
                 ),
+              if (o.returns.isNotEmpty) ...[
+                const Divider(height: 24),
+                Text('Returns', style: Theme.of(context).textTheme.titleSmall),
+                for (final r in o.returns)
+                  ListTile(
+                    key: ValueKey('return-${r.id}'),
+                    contentPadding: EdgeInsets.zero,
+                    title: Text('${r.code} · ${r.refundMethod.label}'),
+                    subtitle: Text(
+                      [
+                        formatDateTime(r.createdAt),
+                        if (r.createdBy != null) r.createdBy!,
+                        r.reason,
+                        if (!r.restock) 'written off',
+                      ].join(' · '),
+                    ),
+                    trailing: Text('− ${formatVnd(r.refundAmount)}'),
+                  ),
+                row('Net of returns', o.total - o.returnedTotal, bold: true),
+              ],
               const SizedBox(height: 16),
-              if (canCancel && o.status == OrderStatus.completed)
+              if (canRefund && o.hasReturnableItems)
+                OutlinedButton.icon(
+                  key: const Key('order-return'),
+                  icon: const Icon(Icons.assignment_return_outlined),
+                  label: const Text('Return items'),
+                  onPressed: () => _return(context, o),
+                ),
+              if (canCancel &&
+                  o.status == OrderStatus.completed &&
+                  o.returns.isEmpty)
                 OutlinedButton.icon(
                   key: const Key('order-cancel'),
                   icon: const Icon(Icons.cancel_outlined),
@@ -111,6 +155,34 @@ class OrderDetailPage extends ConsumerWidget {
             ],
           );
         },
+      ),
+    );
+  }
+
+  Future<void> _print(BuildContext context, WidgetRef ref, Order o) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(receiptPrinterProvider).print(o);
+    } on Object {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not print the receipt')),
+      );
+    }
+  }
+
+  Future<void> _return(BuildContext context, Order o) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await showDialog<OrderReturn>(
+      context: context,
+      builder: (_) => ReturnDialog(order: o),
+    );
+    if (result == null) return;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          '${result.code}: give back ${formatVnd(result.refundAmount)} '
+          '(${result.refundMethod.label})',
+        ),
       ),
     );
   }

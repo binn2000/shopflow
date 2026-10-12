@@ -1,6 +1,6 @@
 # Current State
 
-_Audited 2026-10-07 from code + git; updated 2026-10-09 after TASK-027/037._ _ Source of truth for "where are we". Read this first, then only the docs/source files your task touches._
+_Audited 2026-10-07 from code + git; updated 2026-10-09 after the sales/purchasing follow-ups (ADR-027)._ _ Source of truth for "where are we". Read this first, then only the docs/source files your task touches._
 
 ## Project Summary
 
@@ -10,7 +10,7 @@ ShopFlow — multi-store POS + sales + inventory for one or more companies (port
 
 Phases 4–7 done: sell at the POS, cancel orders, order from suppliers, receive goods, dashboard and reports, Redis cache and queue, in-app/email notifications, live WebSocket updates and CSV exports. Audit log (027) and the Flutter web layout (037) are done too. Next: production hardening (031–035) or offline POS (029–030).
 
-Git: `main` has one commit per task up to `2fdaf45` (TASK-025/026/028). TASK-027/037 and the small leftovers are **uncommitted** on branch `claude/project-progress-review-573d4c`. `mobile/ios/{Podfile.lock, project.pbxproj, contents.xcworkspacedata}` changes in the main checkout come from the user's `pod install` — not part of any task, leave them.
+Git: `main` has one commit per task up to `3854c37` (401 fix) after `25ed1fb` (TASK-027/037). The sales/purchasing follow-ups (ADR-027) are **uncommitted** on branch `claude/project-progress-review-573d4c`. `mobile/ios/{Podfile.lock, project.pbxproj, contents.xcworkspacedata}` changes in the main checkout come from the user's `pod install` — not part of any task, leave them.
 
 ## Completed
 
@@ -23,8 +23,9 @@ Git: `main` has one commit per task up to `2fdaf45` (TASK-025/026/028). TASK-027
 - 013 Customers (cashier can create at the till).
 - 036 Filament admin (`/admin`, company tenancy) for all of the above.
 - 014 POS cart + pricing engine.
-- 027 Audit log: append-only `audit_logs` (explicit events in the action transaction + automatic master-data trail), Owner-only API + Filament + Flutter page (**uncommitted**).
-- 037 Flutter web layout: responsive shell with navigation rail, wide dashboard with store switcher, env-driven CORS; plus paged lists, draft PO editing and POS "Update prices" (**uncommitted**).
+- Follow-ups (ADR-027): partial customer returns with proportional refunds, receipt printing (PDF in the apps, printable page in the admin), customer purchase history, goods returned to suppliers and supplier payables with payments, report pages in the Filament admin (**uncommitted**).
+- 027 Audit log: append-only `audit_logs` (explicit events in the action transaction + automatic master-data trail), Owner-only API + Filament + Flutter page (`25ed1fb`).
+- 037 Flutter web layout: responsive shell with navigation rail, wide dashboard with store switcher, env-driven CORS; plus paged lists, draft PO editing and POS "Update prices" (`25ed1fb`).
 - 025/026/028 Notifications, WebSocket (Reverb) and CSV exports: queued notifications (low stock, order cancelled, goods received, export ready) stored in-app, pushed live and emailed where useful; private channels `user.{id}` / `store.{id}` with server-side authorisation; Flutter Pusher-protocol client, notifications page with bell badge and live dashboard refresh; exports (orders, purchase orders, stock) built on the `exports` queue, downloaded through signed links, pruned after 7 days (**uncommitted**). FCM push not wired.
 - 023/024 Redis cache + Queue: Redis wired for cache, queue, locks and rate limiting; dashboard cached 60 s with event-driven invalidation; `WarmDashboardCache` job (unique, retried, `failed()` logged); `bin/worker.sh`; cache failures never break sales (**uncommitted**).
 - 021/022 Dashboard + Reports: store dashboard (today, 7 days, best sellers, stock value, low stock, open POs); sales / purchases reports over a date range; stock report; Flutter home card + Reports page (**uncommitted**). Filament report pages not built.
@@ -37,8 +38,7 @@ Git: `main` has one commit per task up to `2fdaf45` (TASK-025/026/028). TASK-027
 
 ## Remaining
 
-- Sales follow-ups: partial returns/refunds, receipt printing, customer purchase history.
-- Reports follow-ups: Filament report pages, CSV/PDF export (TASK-028), caching of dashboard numbers (TASK-023).
+- Follow-ups still open: bank/ESC-POS receipt printers, cash drawer and shifts, voiding or adjusting supplier payments, netting returns in the dashboard, CSV/PDF export of reports beyond TASK-028.
 - FCM push notifications (needs a Firebase project and credentials from the user).
 - 029–030 Offline POS + sync.
 - 031–035 Testing hardening, security audit, CI/CD (no `.github/`), deployment, portfolio docs (no root README).
@@ -46,7 +46,7 @@ Git: `main` has one commit per task up to `2fdaf45` (TASK-025/026/028). TASK-027
 
 ## Current Focus
 
-Nothing in progress. TASK-027/037 done (see CLAUDE.md §5/§7); waiting for the user to review/commit and pick the next task.
+Nothing in progress. The ADR-027 follow-ups are done (see CLAUDE.md §5/§7); waiting for the user to review/commit and pick the next task.
 
 ## Applications
 
@@ -73,5 +73,5 @@ See `known-issues.md`. CLAUDE.md still contains some stale statements (Architect
 
 ## Recommended Next Steps
 
-1. User reviews and commits TASK-027/037 (branch `claude/project-progress-review-573d4c`) and fast-forwards `main`.
+1. User reviews and commits the follow-ups (branch `claude/project-progress-review-573d4c`) and fast-forwards `main`.
 2. Next: hardening block 031–035 (CI needs a git remote), or offline POS 029–030.

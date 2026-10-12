@@ -49,6 +49,11 @@ class PurchaseOrderPolicy
         return $this->allowed($user, $order, 'purchases.receive');
     }
 
+    public function returnGoods(User $user, PurchaseOrder $order): bool
+    {
+        return $this->allowed($user, $order, 'purchases.return');
+    }
+
     public function cancel(User $user, PurchaseOrder $order): bool
     {
         return $this->allowed($user, $order, 'purchases.cancel');

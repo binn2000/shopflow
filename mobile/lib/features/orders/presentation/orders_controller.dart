@@ -50,6 +50,31 @@ class OrderActions {
   OrderActions(this._ref);
   final Ref _ref;
 
+  Future<OrderReturn> returnItems(
+    int storeId,
+    int orderId, {
+    required List<ReturnLineInput> lines,
+    required String reason,
+    required PaymentMethod refundMethod,
+    required bool restock,
+    required String key,
+  }) async {
+    final result = await _ref
+        .read(orderRepositoryProvider)
+        .returnItems(
+          storeId,
+          orderId,
+          lines: lines,
+          reason: reason,
+          refundMethod: refundMethod,
+          restock: restock,
+          key: key,
+        );
+    _ref.invalidate(orderListProvider);
+    _ref.invalidate(orderDetailProvider);
+    return result;
+  }
+
   Future<Order> cancel(int storeId, int id, String reason) async {
     final order = await _ref
         .read(orderRepositoryProvider)

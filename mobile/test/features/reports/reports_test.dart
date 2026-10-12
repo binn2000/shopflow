@@ -132,6 +132,11 @@ void main() {
       expect(find.text('Coca-Cola · Can 330ml'), findsOneWidget);
       expect(find.text('An'), findsOneWidget);
       expect(find.text('Cash'), findsOneWidget);
+      // Customer returns are shown on their own, next to what they do to revenue and profit.
+      expect(find.text('1 · 12.000 ₫'), findsOneWidget);
+      expect(find.text('Revenue after returns'), findsOneWidget);
+      expect(find.text('47.800 ₫'), findsOneWidget);
+      expect(find.text('15.537 ₫'), findsOneWidget);
       expect(
         find.textContaining('lines were sold before a cost price was set'),
         findsOneWidget,

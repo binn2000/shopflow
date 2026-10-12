@@ -35,6 +35,11 @@ _Recorded during the 2026-10-07 audit. Not fixed — address in the relevant tas
 - POS cart is in memory only (lost on app restart); acceptable until TASK-029.
 - `PricingResult::vatByRate` is an int-keyed PHP array; a cart with only VAT 0% would JSON-encode as a list. Cast to object when exposing it (noted in code).
 - `freezed` / `json_serializable` / `build_runner` are declared in `pubspec.yaml` but unused.
+- Returns (ADR-027): the refund method is not checked against how the customer paid (a card sale may be refunded in cash); there is no cash drawer, so cash refunds are not reconciled with a shift.
+- Returns: the dashboard and the day-by-day chart do not net returns (only the sales report summary has `*_after_returns`); a return is dated the day it is made.
+- Supplier returns are credited at the latest delivery price of the item on the order; if an order was delivered at different prices the credit can differ from the cost of the units actually sent back.
+- Supplier payments and returns cannot be edited or voided (immutable); correcting a wrong payment needs a new adjusting document that does not exist yet. Payables are company-wide and ignore store scope (they need `payables.view`, Manager and Owner only).
+- Receipts: the PDF is built in the app (Roboto from `mobile/assets/fonts`) and sent to the system print dialog; it was not tried on a real thermal printer, and Bluetooth/ESC-POS printing is not supported.
 - Audit log: entries are never pruned (no retention policy yet) and the Flutter page has no date or user filter (the API supports them).
 - Flutter web: no PWA/offline caching; `API_BASE_URL` is fixed at build time (`--dart-define`).
 - Services do not auto-start after reboot (`bin/services.sh start` required); found stopped during this audit.
@@ -63,4 +68,3 @@ _Recorded during the 2026-10-07 audit. Not fixed — address in the relevant tas
 
 - Dev DB migration status: Unknown / Needs Verification (DB was down). TASK-014 migration `add_vat_rate_to_products_table` was reported as run on 2026-10-06.
 - Flutter Web: `mobile/web` exists but `flutter build web` / hosting has never been exercised (TASK-037).
-- Partial returns/refunds and receipt printing: not specified yet (whole-order cancel only).

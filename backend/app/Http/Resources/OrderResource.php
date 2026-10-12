@@ -18,12 +18,16 @@ class OrderResource extends JsonResource
     public function toArray(Request $request): array
     {
         $user = fn (?User $u) => $u ? ['id' => $u->id, 'name' => $u->name] : null;
+        // Quantity already brought back per order line (only when the returns are loaded).
+        $returned = $this->relationLoaded('returns')
+            ? $this->returns->flatMap->items->groupBy('order_item_id')->map(fn ($rows) => (int) $rows->sum('quantity'))
+            : collect();
 
         return [
             'id' => $this->id,
             'code' => $this->code,
             'status' => $this->status->value,
-            'store' => ['id' => $this->store->id, 'name' => $this->store->name, 'code' => $this->store->code],
+            'store' => ['id' => $this->store->id, 'name' => $this->store->name, 'code' => $this->store->code, 'address' => $this->store->address, 'phone' => $this->store->phone],
             'customer' => $this->customer ? [
                 'id' => $this->customer->id,
                 'code' => $this->customer->code,
@@ -43,6 +47,9 @@ class OrderResource extends JsonResource
             'vat_by_rate' => (object) $this->vat_breakdown, // keep a JSON object even for a lone rate 0
             'paid_total' => $this->paid_total,
             'change_due' => $this->change_due,
+            'returned_total' => $this->relationLoaded('returns')
+                ? (int) $this->returns->sum('refund_amount')
+                : (int) ($this->returns_sum_refund_amount ?? 0),
             'discount_approved_by' => $this->whenLoaded('discountApprover', fn () => $user($this->discountApprover)),
             'note' => $this->note,
             'cancelled_by' => $this->whenLoaded('canceller', fn () => $user($this->canceller)),
@@ -50,6 +57,8 @@ class OrderResource extends JsonResource
             'cancel_reason' => $this->cancel_reason,
             'items_count' => $this->whenCounted('items'),
             'items' => $this->whenLoaded('items', fn () => $this->items->map(fn (OrderItem $i) => [
+                'id' => $i->id,
+                'returned_quantity' => (int) ($returned[$i->id] ?? 0),
                 'product_variant_id' => $i->product_variant_id,
                 'product_name' => $i->product_name,
                 'variant_name' => $i->variant_name,
@@ -74,6 +83,7 @@ class OrderResource extends JsonResource
                 'status' => $p->status->value,
                 'refunded_at' => $p->refunded_at?->toIso8601String(),
             ])),
+            'returns' => $this->whenLoaded('returns', fn () => OrderReturnResource::collection($this->returns)),
             'created_at' => $this->created_at->toIso8601String(),
         ];
     }

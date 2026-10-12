@@ -31,6 +31,17 @@ class _PagedOrders implements OrderRepository {
   );
 
   @override
+  Future<OrderReturn> returnItems(
+    int storeId,
+    int orderId, {
+    required List<ReturnLineInput> lines,
+    required String reason,
+    required PaymentMethod refundMethod,
+    required bool restock,
+    required String key,
+  }) => throw UnimplementedError();
+
+  @override
   Future<Paginated<Order>> list(
     int storeId, {
     String? query,

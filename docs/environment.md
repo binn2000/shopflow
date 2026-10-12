@@ -32,6 +32,9 @@ cd build/web && python3 -m http.server 8090      # open http://127.0.0.1:8090
 ```
 The API must allow that origin: `CORS_ALLOWED_ORIGINS=http://127.0.0.1:8090` and `REVERB_ALLOWED_ORIGINS=http://127.0.0.1:8090` in `backend/.env` (restart the API and `bin/reverb.sh`). Windows ≥ 900 px wide get the navigation rail (extended ≥ 1200 px); narrower windows keep the phone layout.
 
+## Receipts
+The Flutter app builds the receipt as a PDF (`pdf` + `printing` packages, Roboto from `mobile/assets/fonts`, copied from the Flutter SDK because the built-in PDF fonts cannot draw Vietnamese or ₫) and opens the system print dialog (on the web, the browser's). The admin panel opens `GET /receipts/{order}` in a new tab (needs the admin session) with a print stylesheet for an 80 mm roll.
+
 ## Admin panel
 `http://127.0.0.1:8010/admin` — log in with `owner@shopflow.test` / `password` (or `manager@`, `admin@` = Super Admin). Cashier/Warehouse are refused (403).
 

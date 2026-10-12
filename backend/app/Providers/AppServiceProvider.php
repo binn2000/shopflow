@@ -8,6 +8,7 @@ use App\Models\Customer;
 use App\Models\Export;
 use App\Models\GoodsReceipt;
 use App\Models\Order;
+use App\Models\OrderReturn;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\PurchaseOrder;
@@ -15,6 +16,8 @@ use App\Models\StockAdjustment;
 use App\Models\StockTransfer;
 use App\Models\Store;
 use App\Models\Supplier;
+use App\Models\SupplierPayment;
+use App\Models\SupplierReturn;
 use App\Models\Unit;
 use App\Models\User;
 use App\Support\Authorization\PermissionCatalog;
@@ -49,6 +52,9 @@ class AppServiceProvider extends ServiceProvider
             'stock_transfer' => StockTransfer::class,
             'order' => Order::class,
             'goods_receipt' => GoodsReceipt::class,
+            'order_return' => OrderReturn::class,
+            'supplier_return' => SupplierReturn::class,
+            'supplier_payment' => SupplierPayment::class,
             'product' => Product::class,
             'product_variant' => ProductVariant::class,
             'customer' => Customer::class,

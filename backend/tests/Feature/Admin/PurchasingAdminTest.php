@@ -139,6 +139,30 @@ class PurchasingAdminTest extends AdminTestCase
         $this->assertSame('closed', $po->fresh()->status->value);
     }
 
+    public function test_goods_can_be_returned_to_the_supplier_after_receiving(): void
+    {
+        $po = $this->ordered($this->main, 10);
+        $this->loginToPanel($this->userWithRole(P::MANAGER, $this->company, [$this->main]));
+
+        Livewire::test(ViewPurchaseOrder::class, ['record' => $po->getRouteKey()])
+            ->assertActionHidden('returnGoods') // nothing received yet
+            ->callAction('receive', [
+                'items' => [['product_variant_id' => $this->coke->id, 'remaining' => 10, 'quantity' => 6, 'unit_cost' => 7300]],
+            ]);
+
+        Livewire::test(ViewPurchaseOrder::class, ['record' => $po->getRouteKey()])
+            ->assertActionVisible('returnGoods')
+            ->callAction('returnGoods', [
+                'items' => [['product_variant_id' => $this->coke->id, 'returnable' => 6, 'quantity' => 2]],
+                'reason' => 'Damaged cans',
+            ])
+            ->assertNotified('Goods returned to the supplier');
+
+        $this->assertSame(4, app(InventoryService::class)->quantity($this->main, $this->coke));
+        $this->assertSame(14600, (int) \DB::table('supplier_returns')->sum('total'));
+        $this->assertSame(2, $po->items()->first()->quantity_returned);
+    }
+
     public function test_list_is_store_scoped(): void
     {
         $mine = $this->ordered($this->main);

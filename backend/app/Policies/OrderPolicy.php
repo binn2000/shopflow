@@ -33,6 +33,13 @@ class OrderPolicy
         return false;
     }
 
+    public function refund(User $user, Order $order): bool
+    {
+        return $order->company_id === $user->company_id
+            && $user->hasPermission('orders.refund')
+            && $user->canAccessStore($order->store);
+    }
+
     public function cancel(User $user, Order $order): bool
     {
         return $order->company_id === $user->company_id

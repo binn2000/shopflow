@@ -4,6 +4,7 @@ namespace App\Filament\Resources\PurchaseOrders\Pages;
 
 use App\Actions\Purchasing\ChangePurchaseOrderStatus;
 use App\Actions\Purchasing\ReceivePurchaseOrder;
+use App\Actions\Purchasing\ReturnToSupplier;
 use App\Enums\PurchaseOrderStatus;
 use App\Filament\Resources\PurchaseOrders\Pages\Concerns\NotifiesFailures;
 use App\Filament\Resources\PurchaseOrders\PurchaseOrderResource;
@@ -89,6 +90,53 @@ class ViewPurchaseOrder extends ViewRecord
                     $this->done(
                         fn () => app(ReceivePurchaseOrder::class)->execute($this->order(), $this->user(), $items, $data['note'] ?? null),
                         'Goods received',
+                    );
+                }),
+            Action::make('returnGoods')
+                ->label('Return goods to supplier')
+                ->icon('heroicon-o-arrow-uturn-left')
+                ->color('warning')
+                ->modalDescription('The goods leave this store\'s stock and the amount owed to the supplier shrinks.')
+                ->visible(fn () => $this->user()->can('returnGoods', $this->order())
+                    && $this->order()->items()->get()->contains(fn (PurchaseOrderItem $i) => $i->returnable() > 0))
+                ->fillForm(fn () => [
+                    'items' => $this->order()->items()->with('variant.product')->get()
+                        ->filter(fn (PurchaseOrderItem $i) => $i->returnable() > 0)
+                        ->map(fn (PurchaseOrderItem $i) => [
+                            'product_variant_id' => $i->product_variant_id,
+                            'label' => VariantPicker::label($i->variant),
+                            'returnable' => $i->returnable(),
+                            'quantity' => 0,
+                        ])->values()->all(),
+                ])
+                ->schema([
+                    Repeater::make('items')
+                        ->addable(false)
+                        ->reorderable(false)
+                        ->deletable(false)
+                        ->columns(3)
+                        ->schema([
+                            Hidden::make('product_variant_id'),
+                            TextInput::make('label')->label('Product')->disabled()->dehydrated(false),
+                            TextInput::make('returnable')->label('Can be returned')->disabled()->dehydrated(false),
+                            TextInput::make('quantity')->label('Return now')->integer()->required()->minValue(0)
+                                ->maxValue(fn ($get) => (int) $get('returnable')),
+                        ]),
+                    Textarea::make('reason')->required()->maxLength(500),
+                ])
+                ->action(function (array $data) {
+                    $items = array_values(array_filter(array_map(fn (array $r) => [
+                        'product_variant_id' => (int) $r['product_variant_id'],
+                        'quantity' => (int) $r['quantity'],
+                    ], $data['items'] ?? []), fn (array $r) => $r['quantity'] > 0));
+                    if ($items === []) {
+                        Notification::make()->warning()->title('Nothing to return.')->send();
+
+                        return;
+                    }
+                    $this->done(
+                        fn () => app(ReturnToSupplier::class)->execute($this->order(), $this->user(), $items, $data['reason']),
+                        'Goods returned to the supplier',
                     );
                 }),
             Action::make('cancel')

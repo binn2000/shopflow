@@ -14,13 +14,14 @@ enum InventoryTransactionType: string
     case AdjustmentOut = 'adjustment_out';
     case TransferIn = 'transfer_in';      // TASK-012
     case TransferOut = 'transfer_out';
+    case PurchaseReturn = 'purchase_return'; // goods sent back to the supplier
 
     /** +1 increases stock, -1 decreases it. */
     public function direction(): int
     {
         return match ($this) {
             self::Purchase, self::SaleReturn, self::AdjustmentIn, self::TransferIn => 1,
-            self::Sale, self::AdjustmentOut, self::TransferOut => -1,
+            self::Sale, self::AdjustmentOut, self::TransferOut, self::PurchaseReturn => -1,
         };
     }
 }

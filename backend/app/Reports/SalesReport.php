@@ -13,6 +13,9 @@ use Illuminate\Support\Facades\DB;
  *
  * - Revenue = total of COMPLETED orders created in the period (VAT included, after discounts).
  * - Cancelled orders are not revenue; they are reported separately by their cancellation date.
+ * - Returns (ADR-027) are reported by the date of the return, never netted into the order's own day:
+ *   `revenue`/`gross_profit` stay what the till took; `*_after_returns` subtract the refunds (and add back the
+ *   cost of goods that went back on the shelf).
  * - Net revenue = revenue − VAT. Cost = Σ quantity × cost price snapshot taken at sale time.
  * - Gross profit = net revenue − cost. Lines sold before a cost price existed count cost 0 and are
  *   listed as cost_missing_lines, so the profit is never silently overstated.
@@ -57,6 +60,20 @@ final class SalesReport
             ->selectRaw('COUNT(*) AS count, COALESCE(SUM(total), 0) AS amount')
             ->first();
 
+        $returns = DB::table('order_returns')
+            ->where('store_id', $store->id)
+            ->where('created_at', '>=', $period->startUtc())
+            ->where('created_at', '<', $period->endExclusiveUtc())
+            ->selectRaw('COUNT(*) AS count, COALESCE(SUM(refund_amount), 0) AS amount, COALESCE(SUM(refund_vat), 0) AS vat')
+            ->first();
+        $returnedCost = (int) DB::table('order_return_items')
+            ->join('order_returns', 'order_returns.id', '=', 'order_return_items.order_return_id')
+            ->where('order_returns.store_id', $store->id)
+            ->where('order_returns.restock', true)
+            ->where('order_returns.created_at', '>=', $period->startUtc())
+            ->where('order_returns.created_at', '<', $period->endExclusiveUtc())
+            ->sum(DB::raw('order_return_items.quantity * COALESCE(order_return_items.cost_price, 0)'));
+
         $count = (int) $row->orders_count;
         $revenue = (int) $row->revenue;
         $vat = (int) $row->vat;
@@ -75,6 +92,12 @@ final class SalesReport
             'cost_missing_lines' => (int) $items->cost_missing_lines,
             'cancelled_count' => (int) $cancelled->count,
             'cancelled_amount' => (int) $cancelled->amount,
+            'returns_count' => (int) $returns->count,
+            'returns_amount' => (int) $returns->amount,
+            'returns_vat' => (int) $returns->vat,
+            'returned_cost' => $returnedCost,
+            'revenue_after_returns' => $revenue - (int) $returns->amount,
+            'gross_profit_after_returns' => $revenue - $vat - $cost - ((int) $returns->amount - (int) $returns->vat) + $returnedCost,
         ];
     }
 

@@ -12,7 +12,12 @@ class SalesSummary {
     required this.costMissingLines,
     required this.cancelledCount,
     required this.cancelledAmount,
-  });
+    this.returnsCount = 0,
+    this.returnsAmount = 0,
+    int? revenueAfterReturns,
+    int? grossProfitAfterReturns,
+  }) : revenueAfterReturns = revenueAfterReturns ?? revenue,
+       grossProfitAfterReturns = grossProfitAfterReturns ?? grossProfit;
 
   final int ordersCount;
   final int unitsSold;
@@ -26,6 +31,12 @@ class SalesSummary {
   final int cancelledCount;
   final int cancelledAmount;
 
+  /// Customer returns (ADR-027) are reported on their own day; the figures above stay what the till took.
+  final int returnsCount;
+  final int returnsAmount;
+  final int revenueAfterReturns;
+  final int grossProfitAfterReturns;
+
   factory SalesSummary.fromJson(Map<String, dynamic> j) => SalesSummary(
     ordersCount: j['orders_count'] as int,
     unitsSold: j['units_sold'] as int,
@@ -38,6 +49,10 @@ class SalesSummary {
     costMissingLines: j['cost_missing_lines'] as int,
     cancelledCount: j['cancelled_count'] as int,
     cancelledAmount: j['cancelled_amount'] as int,
+    returnsCount: j['returns_count'] as int? ?? 0,
+    returnsAmount: j['returns_amount'] as int? ?? 0,
+    revenueAfterReturns: j['revenue_after_returns'] as int?,
+    grossProfitAfterReturns: j['gross_profit_after_returns'] as int?,
   );
 }
 

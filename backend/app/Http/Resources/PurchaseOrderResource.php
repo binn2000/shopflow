@@ -45,6 +45,8 @@ class PurchaseOrderResource extends JsonResource
                 'product_name' => $i->variant->product?->name,
                 'quantity_ordered' => $i->quantity_ordered,
                 'quantity_received' => $i->quantity_received,
+                'quantity_returned' => $i->quantity_returned,
+                'returnable' => $i->returnable(),
                 'remaining' => $i->remaining(),
                 'unit_cost' => $i->unit_cost,
                 'line_total' => $i->quantity_ordered * $i->unit_cost,
@@ -63,6 +65,7 @@ class PurchaseOrderResource extends JsonResource
                     'unit_cost' => $ri->unit_cost,
                 ]),
             ])),
+            'supplier_returns' => $this->whenLoaded('supplierReturns', fn () => SupplierReturnResource::collection($this->supplierReturns)),
             'created_at' => $this->created_at->toIso8601String(),
         ];
     }

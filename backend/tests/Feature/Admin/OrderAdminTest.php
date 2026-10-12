@@ -60,6 +60,44 @@ class OrderAdminTest extends AdminTestCase
             ->assertCanNotSeeTableRecords([$other]);
     }
 
+    public function test_manager_returns_part_of_an_order_and_the_goods_go_back_on_the_shelf(): void
+    {
+        $order = $this->sell($this->main, 3); // 30,000
+        $item = $order->items()->firstOrFail();
+        $this->loginToPanel($this->userWithRole(P::MANAGER, $this->company, [$this->main]));
+
+        Livewire::test(ViewOrder::class, ['record' => $order->getRouteKey()])
+            ->assertActionVisible('return')
+            ->callAction('return', [
+                'lines' => [['order_item_id' => $item->id, 'quantity' => 2]],
+                'refund_method' => 'cash',
+                'restock' => true,
+                'reason' => 'Wrong size',
+            ])
+            ->assertNotified();
+
+        $this->assertSame(9, $this->qty($this->main));
+        $this->assertSame(20000, (int) $order->returns()->sum('refund_amount'));
+
+        // One unit is left; asking for two is refused and nothing changes.
+        Livewire::test(ViewOrder::class, ['record' => $order->getRouteKey()])
+            ->callAction('return', [
+                'lines' => [['order_item_id' => $item->id, 'quantity' => 2]],
+                'refund_method' => 'cash', 'restock' => true, 'reason' => 'Again',
+            ]);
+        $this->assertSame(1, $order->returns()->count());
+        $this->assertSame(9, $this->qty($this->main));
+    }
+
+    public function test_only_users_with_the_refund_permission_in_the_orders_store_may_return(): void
+    {
+        $order = $this->sell($this->main);
+
+        $this->assertTrue($this->userWithRole(P::MANAGER, $this->company, [$this->main])->can('refund', $order));
+        $this->assertFalse($this->userWithRole(P::MANAGER, $this->company, [$this->branch])->can('refund', $order)); // other store
+        $this->assertFalse($this->userWithRole(P::CASHIER, $this->company, [$this->main])->can('refund', $order)); // no orders.refund
+    }
+
     public function test_manager_cancels_an_order_and_stock_returns(): void
     {
         $order = $this->sell($this->main, 3);

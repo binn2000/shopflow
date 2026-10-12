@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../../../core/network/api_request.dart';
 import '../../../core/network/paginated.dart';
+import '../domain/payables.dart';
 import '../domain/purchase_order.dart';
 import '../domain/purchasing_repository.dart';
 import '../domain/supplier.dart';
@@ -163,4 +164,49 @@ class PurchasingRepositoryImpl implements PurchasingRepository {
           ),
         ),
       );
+
+  @override
+  Future<SupplierReturn> returnToSupplier(
+    int storeId,
+    int orderId,
+    List<SupplierReturnLine> lines,
+    String reason,
+  ) async => SupplierReturn.fromJson(
+    await _map(
+      () => _dio.post<dynamic>(
+        _po(storeId, '/$orderId/returns'),
+        data: {
+          'items': [for (final l in lines) l.toJson()],
+          'reason': reason,
+        },
+      ),
+    ),
+  );
+
+  @override
+  Future<PayablesOverview> payables({bool owingOnly = false}) async =>
+      PayablesOverview.fromJson(
+        await _map(
+          () => _dio.get<dynamic>(
+            '/payables',
+            queryParameters: {if (owingOnly) 'owing': 1},
+          ),
+        ),
+      );
+
+  @override
+  Future<SupplierAccount> supplierAccount(int supplierId) async =>
+      SupplierAccount.fromJson(
+        await _map(() => _dio.get<dynamic>('/suppliers/$supplierId/payables')),
+      );
+
+  @override
+  Future<void> paySupplier(int supplierId, SupplierPaymentInput input) async {
+    await _map(
+      () => _dio.post<dynamic>(
+        '/suppliers/$supplierId/payments',
+        data: input.toJson(),
+      ),
+    );
+  }
 }

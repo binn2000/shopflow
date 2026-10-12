@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/network/api_exception.dart';
@@ -6,6 +7,9 @@ import 'package:mobile/core/network/paginated.dart';
 import 'package:mobile/features/auth/domain/user.dart';
 import 'package:mobile/features/auth/presentation/auth_controller.dart';
 import 'package:mobile/features/customers/domain/customer.dart';
+import 'package:mobile/features/customers/domain/customer_history.dart';
+import 'package:mobile/features/customers/presentation/customer_history_page.dart';
+import 'package:mobile/features/orders/domain/order.dart';
 import 'package:mobile/features/customers/domain/customer_repository.dart';
 import 'package:mobile/features/customers/presentation/customers_controller.dart';
 import 'package:mobile/features/customers/presentation/customers_page.dart';
@@ -80,6 +84,42 @@ class FakeCustomerRepository implements CustomerRepository {
     return c;
   }
 
+  final List<int> historyPages = [];
+
+  @override
+  Future<Paginated<Order>> orders(int customerId, {int page = 1}) async {
+    historyPages.add(page);
+    return Paginated(
+      items: [
+        Order(
+          id: 9,
+          code: 'ORD-000009',
+          status: OrderStatus.completed,
+          storeId: 2,
+          storeName: 'Branch',
+          total: 50000,
+          returnedTotal: 12000,
+          createdAt: DateTime(2026, 10, 8, 9, 30),
+          itemsCount: 2,
+        ),
+      ],
+      currentPage: 1,
+      perPage: 20,
+      total: 1,
+      lastPage: 1,
+    );
+  }
+
+  @override
+  Future<CustomerSummary> summary(int customerId) async => CustomerSummary(
+    ordersCount: 3,
+    cancelledCount: 1,
+    totalSpent: 188000,
+    returnedTotal: 12000,
+    averageOrderValue: 66667,
+    lastOrderAt: DateTime(2026, 10, 8, 9, 30),
+  );
+
   @override
   Future<void> delete(int id) async =>
       items = items.where((c) => c.id != id).toList();
@@ -120,7 +160,7 @@ Future<FakeCustomerRepository> _pump(
   return repo;
 }
 
-const _cashier = {'customers.view', 'customers.create'};
+const _cashier = {'customers.view', 'customers.create', 'orders.view'};
 const _manager = {
   'customers.view',
   'customers.create',
@@ -217,5 +257,74 @@ void main() {
   testWidgets('no create button without customers.create', (tester) async {
     await _pump(tester, {'customers.view'});
     expect(find.byTooltip('New customer'), findsNothing);
+  });
+
+  testWidgets('the history button opens the purchase history with totals', (
+    tester,
+  ) async {
+    final repo = FakeCustomerRepository([_an]);
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => const CustomersPage(),
+          routes: [
+            GoRoute(
+              path: 'customers/:id/history',
+              builder: (_, s) => CustomerHistoryPage(
+                customerId: int.parse(s.pathParameters['id']!),
+                customerName: s.extra as String?,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          customerRepositoryProvider.overrideWithValue(repo),
+          authRepositoryProvider.overrideWithValue(
+            FakeAuthRepository(
+              restored: const User(
+                id: 1,
+                name: 'U',
+                email: 'u@x',
+                permissions: {'customers.view', 'orders.view'},
+              ),
+            ),
+          ),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    router.push('/customers/1/history', extra: 'Nguyễn Văn An');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nguyễn Văn An'), findsOneWidget);
+    expect(find.byKey(const Key('hist-spent')), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('hist-spent'))).data,
+      '188.000 ₫',
+    );
+    expect(tester.widget<Text>(find.byKey(const Key('hist-orders'))).data, '3');
+    expect(find.textContaining('Returned 12.000 ₫'), findsOneWidget);
+    expect(find.text('ORD-000009'), findsOneWidget);
+    expect(find.textContaining('Branch'), findsOneWidget);
+    expect(find.textContaining('returned 12.000 ₫'), findsOneWidget);
+  });
+
+  testWidgets('users without orders.view get no history button', (
+    tester,
+  ) async {
+    await _pump(tester, {'customers.view'});
+    expect(find.byTooltip('Purchase history'), findsNothing);
+  });
+
+  testWidgets('users with orders.view see the history button', (tester) async {
+    await _pump(tester, _cashier);
+    expect(find.byTooltip('Purchase history'), findsWidgets);
   });
 }

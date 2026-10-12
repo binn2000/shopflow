@@ -246,6 +246,11 @@ class _SalesTab extends ConsumerWidget {
             'Cancelled',
             '${s.cancelledCount} · ${formatVnd(s.cancelledAmount)}',
           ),
+          if (s.returnsCount > 0) ...[
+            ('Returned', '${s.returnsCount} · ${formatVnd(s.returnsAmount)}'),
+            ('Revenue after returns', formatVnd(s.revenueAfterReturns)),
+            ('Profit after returns', formatVnd(s.grossProfitAfterReturns)),
+          ],
         ]),
         if (s.costMissingLines > 0)
           Padding(

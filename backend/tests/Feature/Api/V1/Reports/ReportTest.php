@@ -4,10 +4,12 @@ namespace Tests\Feature\Api\V1\Reports;
 
 use App\Actions\Orders\CancelOrder;
 use App\Actions\Orders\Checkout;
+use App\Actions\Orders\CreateOrderReturn;
 use App\Actions\Purchasing\ChangePurchaseOrderStatus;
 use App\Actions\Purchasing\CreatePurchaseOrder;
 use App\Actions\Purchasing\ReceivePurchaseOrder;
 use App\Enums\InventoryTransactionType as T;
+use App\Enums\PaymentMethod;
 use App\Models\Company;
 use App\Models\Order;
 use App\Models\Product;
@@ -130,6 +132,28 @@ class ReportTest extends TestCase
         $this->assertSame(0, $summary['cost_missing_lines']);
         $this->assertSame(1, $summary['cancelled_count']);
         $this->assertSame(75000, $summary['cancelled_amount']); // not in revenue
+    }
+
+    public function test_returns_are_reported_separately_and_adjust_the_after_returns_figures(): void
+    {
+        $this->seedSales();
+        $a = Order::query()->where('total', 49000)->firstOrFail();
+        $cokeLine = $a->items()->where('product_variant_id', $this->coke->id)->firstOrFail();
+        app(CreateOrderReturn::class)->execute($a, $this->manager, [['order_item_id' => $cokeLine->id, 'quantity' => 1]], 'Wrong flavour', PaymentMethod::Cash);
+        Cache::flush();
+        Sanctum::actingAs($this->manager);
+
+        $summary = $this->getJson($this->url('/reports/sales'))->assertOk()->json('data.summary');
+
+        // What the till took is unchanged; the return is its own line (12,000 refunded, VAT 1,091, cost 7,000 back on the shelf).
+        $this->assertSame(59800, $summary['revenue']);
+        $this->assertSame(19446, $summary['gross_profit']);
+        $this->assertSame(1, $summary['returns_count']);
+        $this->assertSame(12000, $summary['returns_amount']);
+        $this->assertSame(1091, $summary['returns_vat']);
+        $this->assertSame(7000, $summary['returned_cost']);
+        $this->assertSame(47800, $summary['revenue_after_returns']);
+        $this->assertSame(15537, $summary['gross_profit_after_returns']); // 19,446 − (12,000 − 1,091) + 7,000
     }
 
     public function test_period_is_inclusive_and_excludes_days_outside_it(): void

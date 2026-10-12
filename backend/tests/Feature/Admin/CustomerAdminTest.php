@@ -2,12 +2,20 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Actions\Orders\Checkout;
+use App\Enums\InventoryTransactionType as T;
 use App\Filament\Resources\Customers\Pages\CreateCustomer;
 use App\Filament\Resources\Customers\Pages\EditCustomer;
 use App\Filament\Resources\Customers\Pages\ListCustomers;
+use App\Filament\Resources\Customers\RelationManagers\OrdersRelationManager;
 use App\Models\Company;
 use App\Models\Customer;
+use App\Models\Product;
+use App\Models\Store;
+use App\Services\InventoryService;
+use App\Services\StockLine;
 use App\Support\Authorization\PermissionCatalog as P;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 
 class CustomerAdminTest extends AdminTestCase
@@ -55,5 +63,29 @@ class CustomerAdminTest extends AdminTestCase
         $this->assertSame('Renamed', $mine->fresh()->name);
 
         Livewire::test(ListCustomers::class)->assertCanSeeTableRecords([$mine])->assertCanNotSeeTableRecords([$foreign]);
+    }
+
+    public function test_purchase_history_shows_only_orders_of_the_users_stores(): void
+    {
+        $main = Store::factory()->for($this->company)->create(['name' => 'Main']);
+        $branch = Store::factory()->for($this->company)->create(['name' => 'Branch']);
+        $coke = Product::factory()->for($this->company)->create(['price' => 10000])->defaultVariant;
+        $customer = Customer::factory()->for($this->company)->create();
+        $cashier = $this->userWithRole(P::CASHIER, $this->company, [$main, $branch]);
+        $orders = [];
+        foreach ([$main, $branch] as $store) {
+            app(InventoryService::class)->move($store, T::Purchase, [new StockLine($coke->id, 5)]);
+            $orders[$store->id] = app(Checkout::class)->execute($store, $cashier, (string) Str::uuid(), [
+                'lines' => [['product_variant_id' => $coke->id, 'quantity' => 1]],
+                'customer_id' => $customer->id,
+                'expected_total' => 10000,
+                'payments' => [['method' => 'cash', 'amount' => 10000]],
+            ])->order;
+        }
+        $this->loginToPanel($this->userWithRole(P::MANAGER, $this->company, [$main]));
+
+        Livewire::test(OrdersRelationManager::class, ['ownerRecord' => $customer, 'pageClass' => EditCustomer::class])
+            ->assertCanSeeTableRecords([$orders[$main->id]])
+            ->assertCanNotSeeTableRecords([$orders[$branch->id]]);
     }
 }

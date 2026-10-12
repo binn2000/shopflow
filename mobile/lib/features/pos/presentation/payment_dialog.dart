@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/money.dart';
 import '../../orders/domain/order.dart';
+import '../../orders/presentation/receipt_printer_provider.dart';
 import '../domain/payment_plan.dart';
 import 'cart_controller.dart';
 
@@ -324,12 +325,12 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
 }
 
 /// Shown after a successful checkout.
-class ReceiptDialog extends StatelessWidget {
+class ReceiptDialog extends ConsumerWidget {
   const ReceiptDialog({super.key, required this.order});
   final Order order;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return AlertDialog(
       icon: const Icon(Icons.check_circle, color: Colors.green, size: 40),
       title: Text('Paid · ${order.code}'),
@@ -354,6 +355,21 @@ class ReceiptDialog extends StatelessWidget {
         ],
       ),
       actions: [
+        TextButton.icon(
+          key: const Key('receipt-print'),
+          icon: const Icon(Icons.print_outlined),
+          label: const Text('Print'),
+          onPressed: () async {
+            final messenger = ScaffoldMessenger.of(context);
+            try {
+              await ref.read(receiptPrinterProvider).print(order);
+            } on Object {
+              messenger.showSnackBar(
+                const SnackBar(content: Text('Could not print the receipt')),
+              );
+            }
+          },
+        ),
         FilledButton(
           key: const Key('receipt-new-sale'),
           onPressed: () => Navigator.of(context).pop(),

@@ -47,6 +47,7 @@ class PaymentInput {
 
 class OrderItem {
   const OrderItem({
+    this.id = 0,
     required this.variantId,
     required this.productName,
     required this.variantName,
@@ -56,8 +57,12 @@ class OrderItem {
     required this.lineDiscount,
     required this.total,
     required this.vatRate,
+    this.returnedQuantity = 0,
   });
 
+  /// The order line id, used to say what is being returned.
+  final int id;
+  final int returnedQuantity;
   final int variantId;
   final String productName;
   final String variantName;
@@ -71,7 +76,12 @@ class OrderItem {
   String get displayName =>
       variantName == 'Default' ? productName : '$productName · $variantName';
 
+  /// How many units can still be brought back.
+  int get returnable => quantity - returnedQuantity;
+
   factory OrderItem.fromJson(Map<String, dynamic> j) => OrderItem(
+    id: j['id'] as int? ?? 0,
+    returnedQuantity: j['returned_quantity'] as int? ?? 0,
     variantId: j['product_variant_id'] as int,
     productName: j['product_name'] as String,
     variantName: j['variant_name'] as String,
@@ -111,6 +121,52 @@ class OrderPayment {
   );
 }
 
+/// One unit count of an order line the customer brings back.
+class ReturnLineInput {
+  const ReturnLineInput({required this.orderItemId, required this.quantity});
+  final int orderItemId;
+  final int quantity;
+
+  Map<String, dynamic> toJson() => {
+    'order_item_id': orderItemId,
+    'quantity': quantity,
+  };
+}
+
+/// A partial return of an order and the refund given (ADR-027).
+class OrderReturn {
+  const OrderReturn({
+    required this.id,
+    required this.code,
+    required this.refundAmount,
+    required this.refundMethod,
+    required this.restock,
+    required this.reason,
+    required this.createdAt,
+    this.createdBy,
+  });
+
+  final int id;
+  final String code;
+  final int refundAmount;
+  final PaymentMethod refundMethod;
+  final bool restock;
+  final String reason;
+  final DateTime createdAt;
+  final String? createdBy;
+
+  factory OrderReturn.fromJson(Map<String, dynamic> j) => OrderReturn(
+    id: j['id'] as int,
+    code: j['code'] as String,
+    refundAmount: j['refund_amount'] as int,
+    refundMethod: PaymentMethod.parse(j['refund_method'] as String),
+    restock: j['restock'] as bool? ?? true,
+    reason: j['reason'] as String? ?? '',
+    createdAt: DateTime.parse(j['created_at'] as String).toLocal(),
+    createdBy: (j['created_by'] as Map<String, dynamic>?)?['name'] as String?,
+  );
+}
+
 class Order {
   const Order({
     required this.id,
@@ -131,6 +187,11 @@ class Order {
     this.payments = const [],
     this.cancelReason,
     this.cancelledBy,
+    this.storeName = '',
+    this.storeAddress,
+    this.storePhone,
+    this.returnedTotal = 0,
+    this.returns = const [],
   });
 
   final int id;
@@ -151,14 +212,34 @@ class Order {
   final List<OrderPayment> payments;
   final String? cancelReason;
   final String? cancelledBy;
+  final String storeName;
+  final String? storeAddress;
+  final String? storePhone;
+
+  /// Refunds given for partial returns (VND); the order itself stays completed.
+  final int returnedTotal;
+  final List<OrderReturn> returns;
+
+  /// Whether at least one unit can still be returned.
+  bool get hasReturnableItems =>
+      status == OrderStatus.completed && items.any((i) => i.returnable > 0);
 
   factory Order.fromJson(Map<String, dynamic> j) {
     String? name(Object? o) => (o as Map<String, dynamic>?)?['name'] as String?;
+    final store = j['store'] as Map<String, dynamic>;
     return Order(
       id: j['id'] as int,
       code: j['code'] as String,
       status: OrderStatus.parse(j['status'] as String),
-      storeId: (j['store'] as Map<String, dynamic>)['id'] as int,
+      storeId: store['id'] as int,
+      storeName: store['name'] as String? ?? '',
+      storeAddress: store['address'] as String?,
+      storePhone: store['phone'] as String?,
+      returnedTotal: j['returned_total'] as int? ?? 0,
+      returns: [
+        for (final r in (j['returns'] as List<dynamic>? ?? const []))
+          OrderReturn.fromJson(r as Map<String, dynamic>),
+      ],
       total: j['total'] as int,
       subtotal: j['subtotal'] as int? ?? 0,
       lineDiscountTotal: j['line_discount_total'] as int? ?? 0,

@@ -20,6 +20,12 @@ Map<String, dynamic> summaryJson({
   'cost_missing_lines': costMissing,
   'cancelled_count': 1,
   'cancelled_amount': 75000,
+  'returns_count': 1,
+  'returns_amount': 12000,
+  'returns_vat': 1091,
+  'returned_cost': 7000,
+  'revenue_after_returns': revenue - 12000,
+  'gross_profit_after_returns': profit - 10909 + 7000,
 };
 
 Map<String, dynamic> salesJson({

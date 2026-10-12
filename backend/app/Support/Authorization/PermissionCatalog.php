@@ -57,6 +57,9 @@ final class PermissionCatalog
         'purchases.create' => 'Create, edit and place purchase orders',
         'purchases.receive' => 'Receive goods against purchase orders',
         'purchases.cancel' => 'Cancel or close purchase orders',
+        'purchases.return' => 'Return received goods to the supplier',
+        'payables.view' => 'View what is owed to suppliers',
+        'payables.pay' => 'Record payments to suppliers',
         'audit.view' => 'View the audit log',
     ];
 
@@ -81,7 +84,8 @@ final class PermissionCatalog
                 'reports.view',
                 'customers.view', 'customers.create', 'customers.update', 'customers.delete',
                 'suppliers.view', 'suppliers.manage',
-                'purchases.view', 'purchases.create', 'purchases.receive', 'purchases.cancel',
+                'purchases.view', 'purchases.create', 'purchases.receive', 'purchases.cancel', 'purchases.return',
+                'payables.view', 'payables.pay',
             ],
             self::CASHIER => [
                 'stores.view',

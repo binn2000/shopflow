@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../shared/widgets/state_message.dart';
@@ -23,8 +24,23 @@ class SuppliersPage extends ConsumerWidget {
             ?.can('suppliers.manage') ??
         false;
 
+    final canSeePayables =
+        ref.watch(authControllerProvider).valueOrNull?.can('payables.view') ??
+        false;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Suppliers')),
+      appBar: AppBar(
+        title: const Text('Suppliers'),
+        actions: [
+          if (canSeePayables)
+            IconButton(
+              key: const Key('suppliers-payables'),
+              tooltip: 'Supplier payables',
+              icon: const Icon(Icons.account_balance_wallet_outlined),
+              onPressed: () => context.push('/payables'),
+            ),
+        ],
+      ),
       floatingActionButton: canManage
           ? FloatingActionButton(
               tooltip: 'New supplier',
@@ -77,9 +93,22 @@ class SuppliersPage extends ConsumerWidget {
                             subtitle: Text(
                               [?s.contactName, ?s.phone, ?s.code].join(' · '),
                             ),
-                            trailing: s.isActive
-                                ? null
-                                : const Text('Inactive'),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (!s.isActive) const Text('Inactive'),
+                                if (canSeePayables)
+                                  IconButton(
+                                    key: ValueKey('supplier-account-${s.id}'),
+                                    tooltip: 'Account',
+                                    icon: const Icon(
+                                      Icons.account_balance_wallet_outlined,
+                                    ),
+                                    onPressed: () =>
+                                        context.push('/payables/${s.id}'),
+                                  ),
+                              ],
+                            ),
                             onTap: canManage
                                 ? () => showDialog<Supplier>(
                                     context: context,

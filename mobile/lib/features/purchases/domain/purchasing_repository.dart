@@ -1,4 +1,5 @@
 import '../../../core/network/paginated.dart';
+import 'payables.dart';
 import 'purchase_order.dart';
 import 'supplier.dart';
 
@@ -43,4 +44,17 @@ abstract class PurchasingRepository {
   });
   Future<PurchaseOrder> cancel(int storeId, int id, String reason);
   Future<PurchaseOrder> close(int storeId, int id, String reason);
+
+  /// Sends received goods back to the supplier (stock leaves, the payable shrinks).
+  Future<SupplierReturn> returnToSupplier(
+    int storeId,
+    int orderId,
+    List<SupplierReturnLine> lines,
+    String reason,
+  );
+
+  /// Every supplier with a movement and what is owed (company-wide, `payables.view`).
+  Future<PayablesOverview> payables({bool owingOnly});
+  Future<SupplierAccount> supplierAccount(int supplierId);
+  Future<void> paySupplier(int supplierId, SupplierPaymentInput input);
 }

@@ -3,14 +3,22 @@
 namespace App\Filament\Resources\Orders\Pages;
 
 use App\Actions\Orders\CancelOrder;
+use App\Actions\Orders\CreateOrderReturn;
 use App\Enums\OrderStatus;
+use App\Enums\PaymentMethod;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Models\Order;
 use App\Models\User;
+use App\Support\Money;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 class ViewOrder extends ViewRecord
@@ -20,6 +28,51 @@ class ViewOrder extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('print')
+                ->label('Print receipt')
+                ->icon('heroicon-o-printer')
+                ->color('gray')
+                ->url(fn () => route('receipts.show', $this->order()), shouldOpenInNewTab: true),
+            Action::make('return')
+                ->label('Return items')
+                ->icon('heroicon-o-arrow-uturn-left')
+                ->color('warning')
+                ->modalDescription('Partial return: the customer gets back the share of what they paid for these items.')
+                ->visible(fn () => $this->order()->status === OrderStatus::Completed
+                    && $this->user()->can('refund', $this->order())
+                    && $this->returnableOptions() !== [])
+                ->schema([
+                    Repeater::make('lines')
+                        ->schema([
+                            Select::make('order_item_id')->label('Item')->options(fn () => $this->returnableOptions())->required()->distinct(),
+                            TextInput::make('quantity')->numeric()->integer()->minValue(1)->default(1)->required(),
+                        ])
+                        ->columns(2)->minItems(1)->defaultItems(1)->addActionLabel('Add item'),
+                    Select::make('refund_method')->label('Refund paid back by')
+                        ->options(['cash' => 'Cash', 'bank_transfer' => 'Bank transfer', 'card' => 'Card'])->default('cash')->required(),
+                    Toggle::make('restock')->label('Put the goods back on the shelf')->default(true),
+                    Textarea::make('reason')->required()->maxLength(500),
+                ])
+                ->action(function (array $data, Action $action) {
+                    try {
+                        $result = app(CreateOrderReturn::class)->execute(
+                            $this->order(),
+                            $this->user(),
+                            array_map(fn (array $l) => ['order_item_id' => (int) $l['order_item_id'], 'quantity' => (int) $l['quantity']], $data['lines']),
+                            $data['reason'],
+                            PaymentMethod::from($data['refund_method']),
+                            (bool) $data['restock'],
+                        );
+                        Notification::make()->success()->title("Return {$result->return->code}: refund ".Money::format($result->return->refund_amount))->send();
+                    } catch (ValidationException $e) {
+                        Notification::make()->danger()->title(collect($e->errors())->flatten()->first())->send();
+                        $action->halt();
+                    } catch (ConflictHttpException $e) {
+                        Notification::make()->danger()->title($e->getMessage())->send();
+                        $action->halt();
+                    }
+                    $this->record->refresh();
+                }),
             Action::make('cancel')
                 ->label('Cancel order')
                 ->icon('heroicon-o-x-circle')
@@ -40,6 +93,21 @@ class ViewOrder extends ViewRecord
                     $this->record->refresh();
                 }),
         ];
+    }
+
+    /** @return array<int, string> order item id => label with what can still be returned */
+    private function returnableOptions(): array
+    {
+        $returned = $this->order()->returnedQuantities();
+        $options = [];
+        foreach ($this->order()->items as $item) {
+            $left = $item->quantity - ($returned[$item->id] ?? 0);
+            if ($left > 0) {
+                $options[$item->id] = "{$item->product_name} ({$item->sku}) — {$left} left";
+            }
+        }
+
+        return $options;
     }
 
     private function order(): Order

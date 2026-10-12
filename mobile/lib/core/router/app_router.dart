@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/audit/presentation/audit_page.dart';
 import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/auth/presentation/login_page.dart';
+import '../../features/customers/presentation/customer_history_page.dart';
 import '../../features/customers/presentation/customers_page.dart';
 import '../../features/dashboard/presentation/home_page.dart';
 import '../../features/orders/presentation/order_detail_page.dart';
@@ -12,6 +13,7 @@ import '../../features/orders/presentation/orders_page.dart';
 import '../../features/pos/presentation/pos_page.dart';
 import '../../features/reports/presentation/reports_page.dart';
 import '../../features/purchases/presentation/new_purchase_order_page.dart';
+import '../../features/purchases/presentation/payables_pages.dart';
 import '../../features/purchases/presentation/purchase_order_detail_page.dart';
 import '../../features/purchases/presentation/purchase_orders_page.dart';
 import '../../features/purchases/presentation/suppliers_page.dart';
@@ -59,7 +61,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(path: '/brands', builder: (_, _) => const BrandsPage()),
           GoRoute(path: '/units', builder: (_, _) => const UnitsPage()),
-          GoRoute(path: '/customers', builder: (_, _) => const CustomersPage()),
+          GoRoute(
+            path: '/customers',
+            builder: (_, _) => const CustomersPage(),
+            routes: [
+              GoRoute(
+                path: ':id/history',
+                builder: (_, s) => CustomerHistoryPage(
+                  customerId: int.parse(s.pathParameters['id']!),
+                  customerName: s.extra as String?,
+                ),
+              ),
+            ],
+          ),
           GoRoute(path: '/pos', builder: (_, _) => const PosPage()),
           GoRoute(path: '/reports', builder: (_, _) => const ReportsPage()),
           GoRoute(
@@ -68,6 +82,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(path: '/exports', builder: (_, _) => const ExportsPage()),
           GoRoute(path: '/suppliers', builder: (_, _) => const SuppliersPage()),
+          GoRoute(
+            path: '/payables',
+            builder: (_, _) => const PayablesPage(),
+            routes: [
+              GoRoute(
+                path: ':supplierId',
+                builder: (_, s) => SupplierAccountPage(
+                  supplierId: int.parse(s.pathParameters['supplierId']!),
+                ),
+              ),
+            ],
+          ),
           GoRoute(
             path: '/purchase-orders',
             builder: (_, _) => const PurchaseOrdersPage(),

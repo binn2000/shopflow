@@ -9,10 +9,12 @@ import 'package:mobile/features/auth/presentation/auth_controller.dart';
 import 'package:mobile/features/products/domain/product_repository.dart';
 import 'package:mobile/features/products/domain/product_variant.dart';
 import 'package:mobile/features/products/presentation/products_controller.dart';
+import 'package:mobile/features/purchases/domain/payables.dart';
 import 'package:mobile/features/purchases/domain/purchase_order.dart';
 import 'package:mobile/features/purchases/domain/purchasing_repository.dart';
 import 'package:mobile/features/purchases/domain/supplier.dart';
 import 'package:mobile/features/purchases/presentation/new_purchase_order_page.dart';
+import 'package:mobile/features/purchases/presentation/payables_pages.dart';
 import 'package:mobile/features/purchases/presentation/purchase_order_detail_page.dart';
 import 'package:mobile/features/purchases/presentation/purchase_orders_page.dart';
 import 'package:mobile/features/purchases/presentation/purchasing_controller.dart';
@@ -23,7 +25,9 @@ import '../auth/fakes.dart';
 Map<String, dynamic> _poJson({
   String status = 'ordered',
   int received = 0,
+  int returned = 0,
   List<Map<String, dynamic>> receipts = const [],
+  List<Map<String, dynamic>> supplierReturns = const [],
 }) => {
   'id': 3,
   'code': 'PO-000003',
@@ -42,12 +46,15 @@ Map<String, dynamic> _poJson({
       'product_name': 'Coca-Cola',
       'quantity_ordered': 24,
       'quantity_received': received,
+      'quantity_returned': returned,
+      'returnable': received - returned,
       'remaining': 24 - received,
       'unit_cost': 7200,
       'line_total': 24 * 7200,
     },
   ],
   'receipts': receipts,
+  'supplier_returns': supplierReturns,
   'created_at': '2026-10-08T09:00:00+07:00',
 };
 
@@ -63,6 +70,90 @@ class _Repo implements PurchasingRepository {
   List<PurchaseLineInput>? created;
   int? createdSupplier;
   bool placed = false;
+  List<SupplierReturnLine>? returnedLines;
+  String? returnReason;
+  int owed = 100000;
+  final List<({int supplier, SupplierPaymentInput input})> payments = [];
+
+  @override
+  Future<SupplierReturn> returnToSupplier(
+    int storeId,
+    int orderId,
+    List<SupplierReturnLine> lines,
+    String reason,
+  ) async {
+    returnedLines = lines;
+    returnReason = reason;
+    final qty = lines.single.quantity;
+    po = PurchaseOrder.fromJson(
+      _poJson(
+        status: 'partially_received',
+        received: 10,
+        returned: qty,
+        supplierReturns: [
+          {
+            'id': 1,
+            'code': 'SRT-000001',
+            'total': qty * 7200,
+            'reason': reason,
+            'created_at': '2026-10-09T09:00:00+07:00',
+          },
+        ],
+      ),
+    );
+    return po.supplierReturns.single;
+  }
+
+  @override
+  Future<PayablesOverview> payables({bool owingOnly = false}) async =>
+      PayablesOverview(
+        suppliers: [
+          SupplierBalance(
+            supplierId: 9,
+            name: 'Coca-Cola VN',
+            received: 172800,
+            returned: 14400,
+            paid: 58400 - (100000 - owed),
+            balance: owed,
+          ),
+        ],
+        totalOwed: owed,
+      );
+
+  @override
+  Future<SupplierAccount> supplierAccount(int supplierId) async =>
+      SupplierAccount(
+        supplierId: supplierId,
+        name: 'Coca-Cola VN',
+        received: 172800,
+        returned: 14400,
+        paid: 58400,
+        balance: owed,
+        ledger: [
+          LedgerEntry(
+            type: LedgerEntryType.supplierPayment,
+            id: 2,
+            code: 'PAY-000002',
+            date: DateTime(2026, 10, 9, 9),
+            amount: -58400,
+            note: 'FT123',
+          ),
+          LedgerEntry(
+            type: LedgerEntryType.goodsReceipt,
+            id: 1,
+            code: 'GRN-000001',
+            date: DateTime(2026, 10, 8, 9),
+            amount: 172800,
+            purchaseOrderCode: 'PO-000003',
+          ),
+        ],
+      );
+
+  @override
+  Future<void> paySupplier(int supplierId, SupplierPaymentInput input) async {
+    payments.add((supplier: supplierId, input: input));
+    owed -= input.amount;
+  }
 
   @override
   Future<Paginated<Supplier>> suppliers({String? query, bool? active}) async =>
@@ -228,6 +319,18 @@ Future<_Repo> _pump(
     initialLocation: initial,
     routes: [
       GoRoute(path: '/suppliers', builder: (_, _) => const SuppliersPage()),
+      GoRoute(
+        path: '/payables',
+        builder: (_, _) => const PayablesPage(),
+        routes: [
+          GoRoute(
+            path: ':supplierId',
+            builder: (_, s) => SupplierAccountPage(
+              supplierId: int.parse(s.pathParameters['supplierId']!),
+            ),
+          ),
+        ],
+      ),
       GoRoute(
         path: '/purchase-orders',
         builder: (_, _) => const PurchaseOrdersPage(),
@@ -476,5 +579,129 @@ void main() {
     await _pump(tester, permissions: _warehouse, initial: '/suppliers');
     expect(find.text('Coca-Cola VN'), findsOneWidget);
     expect(find.byTooltip('New supplier'), findsNothing);
+  });
+
+  testWidgets('goods received can be sent back to the supplier', (
+    tester,
+  ) async {
+    final repo = await _pump(
+      tester,
+      permissions: {..._manager, 'purchases.return'},
+      initial: '/purchase-orders/1/3',
+      order: PurchaseOrder.fromJson(
+        _poJson(status: 'partially_received', received: 10),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('po-return')));
+    await tester.pumpAndSettle();
+
+    // More than can be returned, no reason: stopped before any request.
+    await tester.enterText(find.byKey(const Key('return-goods-qty-1')), '11');
+    await tester.tap(find.byKey(const Key('return-goods-confirm')));
+    await tester.pump();
+    expect(find.text('COKE-330: only 10 can be returned'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('return-goods-qty-1')), '4');
+    await tester.tap(find.byKey(const Key('return-goods-confirm')));
+    await tester.pump();
+    expect(find.text('Say why the goods go back'), findsOneWidget);
+    expect(repo.returnedLines, isNull);
+
+    await tester.enterText(
+      find.byKey(const Key('return-goods-reason')),
+      'Damaged cans',
+    );
+    await tester.tap(find.byKey(const Key('return-goods-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(repo.returnedLines!.single.variantId, 1);
+    expect(repo.returnedLines!.single.quantity, 4);
+    expect(repo.returnReason, 'Damaged cans');
+    expect(find.text('SRT-000001: 28.800 ₫ credited'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('supplier-return-SRT-000001')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Returned 4'), findsOneWidget);
+  });
+
+  testWidgets('the return button needs purchases.return', (tester) async {
+    await _pump(
+      tester,
+      permissions: _manager,
+      initial: '/purchase-orders/1/3',
+      order: PurchaseOrder.fromJson(
+        _poJson(status: 'partially_received', received: 10),
+      ),
+    );
+    expect(find.byKey(const Key('po-return')), findsNothing);
+  });
+
+  testWidgets('payables: overview, account and paying a supplier', (
+    tester,
+  ) async {
+    final repo = await _pump(
+      tester,
+      permissions: {..._manager, 'payables.view', 'payables.pay'},
+      initial: '/payables',
+    );
+    expect(
+      tester.widget<Text>(find.byKey(const Key('payables-total'))).data,
+      '100.000 ₫',
+    );
+
+    await tester.tap(find.byKey(const ValueKey('payable-9')));
+    await tester.pumpAndSettle();
+    expect(find.text('Coca-Cola VN'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('account-balance'))).data,
+      '100.000 ₫',
+    );
+    expect(find.text('Payment · PAY-000002'), findsOneWidget);
+    expect(find.text('Goods received · GRN-000001'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('account-pay')));
+    await tester.pumpAndSettle();
+    // More than is owed is stopped on the device (the server refuses it as well).
+    await tester.enterText(find.byKey(const Key('pay-amount')), '100001');
+    await tester.tap(find.byKey(const Key('pay-confirm')));
+    await tester.pump();
+    expect(find.text('Enter an amount up to 100.000 ₫'), findsOneWidget);
+    expect(repo.payments, isEmpty);
+
+    await tester.enterText(find.byKey(const Key('pay-amount')), '30000');
+    await tester.enterText(find.byKey(const Key('pay-reference')), 'FT999');
+    await tester.tap(find.byKey(const Key('pay-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(repo.payments.single.supplier, 9);
+    expect(repo.payments.single.input.toJson(), {
+      'amount': 30000,
+      'method': 'bank_transfer',
+      'reference': 'FT999',
+    });
+    expect(
+      tester.widget<Text>(find.byKey(const Key('account-balance'))).data,
+      '70.000 ₫',
+    );
+  });
+
+  testWidgets('without payables.pay the account page has no payment button', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      permissions: {..._manager, 'payables.view'},
+      initial: '/payables',
+    );
+    await tester.tap(find.byKey(const ValueKey('payable-9')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('account-pay')), findsNothing);
+  });
+
+  testWidgets('suppliers link to their account only with payables.view', (
+    tester,
+  ) async {
+    await _pump(tester, permissions: _manager, initial: '/suppliers');
+    expect(find.byKey(const ValueKey('supplier-account-9')), findsNothing);
   });
 }

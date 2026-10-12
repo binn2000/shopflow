@@ -93,6 +93,12 @@ class PurchaseOrder extends Model
         return $this->hasMany(PurchaseOrderItem::class)->orderBy('id');
     }
 
+    /** @return HasMany<SupplierReturn, $this> */
+    public function supplierReturns(): HasMany
+    {
+        return $this->hasMany(SupplierReturn::class)->orderBy('id');
+    }
+
     /** @return HasMany<GoodsReceipt, $this> */
     public function receipts(): HasMany
     {

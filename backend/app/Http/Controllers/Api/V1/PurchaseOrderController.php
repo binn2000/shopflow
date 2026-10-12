@@ -149,6 +149,7 @@ class PurchaseOrderController extends Controller
             'store', 'supplier', 'creator:id,name', 'orderer:id,name', 'canceller:id,name', 'closer:id,name',
             'items.variant.product' => fn ($q) => $q->withTrashed(),
             'receipts.receiver:id,name', 'receipts.items.variant',
+            'supplierReturns.items.variant', 'supplierReturns.creator:id,name',
         ]);
     }
 }

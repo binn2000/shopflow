@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use LogicException;
 
 /**
@@ -90,6 +91,29 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    /**
+     * Quantity already brought back per order line (order_items.id => units).
+     *
+     * @return array<int, int>
+     */
+    public function returnedQuantities(): array
+    {
+        return DB::table('order_return_items')
+            ->join('order_returns', 'order_returns.id', '=', 'order_return_items.order_return_id')
+            ->where('order_returns.order_id', $this->id)
+            ->groupBy('order_return_items.order_item_id')
+            ->selectRaw('order_return_items.order_item_id AS item_id, SUM(order_return_items.quantity) AS qty')
+            ->pluck('qty', 'item_id')
+            ->map(fn ($q) => (int) $q)
+            ->all();
+    }
+
+    /** @return HasMany<OrderReturn, $this> */
+    public function returns(): HasMany
+    {
+        return $this->hasMany(OrderReturn::class)->orderBy('id');
     }
 
     /** @return HasMany<Payment, $this> */

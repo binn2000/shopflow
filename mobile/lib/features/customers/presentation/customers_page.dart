@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../shared/widgets/state_message.dart';
@@ -20,6 +21,7 @@ class CustomersPage extends ConsumerWidget {
     final canCreate = user?.can('customers.create') ?? false;
     final canUpdate = user?.can('customers.update') ?? false;
     final canDelete = user?.can('customers.delete') ?? false;
+    final canSeeHistory = user?.can('orders.view') ?? false;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Customers')),
@@ -85,12 +87,37 @@ class CustomersPage extends ConsumerWidget {
                                     ),
                                   )
                                 : null,
-                            trailing: canDelete
-                                ? IconButton(
-                                    tooltip: 'Delete',
-                                    icon: const Icon(Icons.delete_outline),
-                                    onPressed: () =>
-                                        _confirmDelete(context, c, controller),
+                            trailing: (canSeeHistory || canDelete)
+                                ? Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      if (canSeeHistory)
+                                        IconButton(
+                                          key: ValueKey(
+                                            'customer-history-${c.id}',
+                                          ),
+                                          tooltip: 'Purchase history',
+                                          icon: const Icon(
+                                            Icons.receipt_long_outlined,
+                                          ),
+                                          onPressed: () => context.push(
+                                            '/customers/${c.id}/history',
+                                            extra: c.name,
+                                          ),
+                                        ),
+                                      if (canDelete)
+                                        IconButton(
+                                          tooltip: 'Delete',
+                                          icon: const Icon(
+                                            Icons.delete_outline,
+                                          ),
+                                          onPressed: () => _confirmDelete(
+                                            context,
+                                            c,
+                                            controller,
+                                          ),
+                                        ),
+                                    ],
                                   )
                                 : null,
                           );

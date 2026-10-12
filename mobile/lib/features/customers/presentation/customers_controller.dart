@@ -1,8 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/dio_client.dart';
+import '../../../core/network/paged_list.dart';
+import '../../../core/network/paginated.dart';
+import '../../orders/domain/order.dart';
 import '../data/customer_repository_impl.dart';
 import '../domain/customer.dart';
+import '../domain/customer_history.dart';
 import '../domain/customer_repository.dart';
 
 final customerRepositoryProvider = Provider<CustomerRepository>(
@@ -52,3 +56,25 @@ class CustomersController extends AsyncNotifier<List<Customer>> {
     await refresh();
   }
 }
+
+/// Purchase history of one customer, loaded page by page.
+final customerOrdersProvider = AsyncNotifierProvider.autoDispose
+    .family<CustomerOrdersNotifier, PagedList<Order>, int>(
+      CustomerOrdersNotifier.new,
+    );
+
+class CustomerOrdersNotifier
+    extends AutoDisposeFamilyAsyncNotifier<PagedList<Order>, int>
+    with PagedLoading<Order> {
+  @override
+  Future<PagedList<Order>> build(int arg) => loadFirstPage();
+
+  @override
+  Future<Paginated<Order>> fetchPage(int page) =>
+      ref.read(customerRepositoryProvider).orders(arg, page: page);
+}
+
+final customerSummaryProvider = FutureProvider.autoDispose
+    .family<CustomerSummary, int>(
+      (ref, id) => ref.watch(customerRepositoryProvider).summary(id),
+    );

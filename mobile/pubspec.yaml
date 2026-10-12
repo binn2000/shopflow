@@ -42,6 +42,8 @@ dependencies:
   json_annotation: ^4.12.0
   web_socket_channel: ^3.0.3
   url_launcher: ^6.3.3
+  pdf: ^3.12.0
+  printing: ^5.14.3
 
 dev_dependencies:
   flutter_test:
@@ -69,6 +71,11 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # Roboto (Apache 2.0, from the Flutter SDK): covers Vietnamese and the dong sign, used for PDF receipts.
+  assets:
+    - assets/fonts/Roboto-Regular.ttf
+    - assets/fonts/Roboto-Bold.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

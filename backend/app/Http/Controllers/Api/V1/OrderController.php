@@ -4,10 +4,14 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Orders\CancelOrder;
 use App\Actions\Orders\Checkout;
+use App\Actions\Orders\CreateOrderReturn;
 use App\Enums\OrderStatus;
+use App\Enums\PaymentMethod;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Orders\StoreOrderRequest;
+use App\Http\Requests\Orders\StoreOrderReturnRequest;
 use App\Http\Resources\OrderResource;
+use App\Http\Resources\OrderReturnResource;
 use App\Models\Order;
 use App\Models\Store;
 use App\Models\User;
@@ -50,6 +54,7 @@ class OrderController extends Controller
             ->when($request->has('date_to'), fn (Builder $b) => $b->where('created_at', '<=', $request->date('date_to')?->endOfDay()))
             ->with(['store', 'customer', 'cashier:id,name'])
             ->withCount('items')
+            ->withSum('returns', 'refund_amount')
             ->orderByDesc('id')
             ->paginate($request->integer('per_page', 20));
 
@@ -89,6 +94,33 @@ class OrderController extends Controller
         return ApiResponse::success(new OrderResource($this->detail($order)), 'Order cancelled');
     }
 
+    /**
+     * Partial return (ADR-027). 201 for a new return; 200 with Idempotent-Replayed: true when the
+     * Idempotency-Key was already used for it (a retry).
+     */
+    public function refund(StoreOrderReturnRequest $request, Store $store, Order $order, CreateOrderReturn $create): JsonResponse
+    {
+        Gate::authorize('orders.refund');
+        $this->assertInStore($store, $order);
+
+        $result = $create->execute(
+            $order,
+            $this->user($request),
+            $request->validated('lines'),
+            $request->validated('reason'),
+            PaymentMethod::from($request->validated('refund_method')),
+            $request->boolean('restock', true),
+            $request->validated('note'),
+            $request->idempotencyKey(),
+        );
+        $result->return->load(['creator:id,name', 'items']);
+        $resource = new OrderReturnResource($result->return);
+
+        return $result->replayed
+            ? ApiResponse::success($resource, 'Return already recorded')->header('Idempotent-Replayed', 'true')
+            : ApiResponse::created($resource, 'Return recorded');
+    }
+
     private function assertInStore(Store $store, Order $order): void
     {
         if ($order->store_id !== $store->id) {
@@ -106,6 +138,6 @@ class OrderController extends Controller
 
     private function detail(Order $order): Order
     {
-        return $order->refresh()->load(['store', 'customer', 'cashier:id,name', 'discountApprover:id,name', 'canceller:id,name', 'items', 'payments']);
+        return $order->refresh()->load(['store', 'customer', 'cashier:id,name', 'discountApprover:id,name', 'canceller:id,name', 'items', 'payments', 'returns.items', 'returns.creator:id,name']);
     }
 }

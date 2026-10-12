@@ -37,6 +37,30 @@ class OrderRepositoryImpl implements OrderRepository {
   );
 
   @override
+  Future<OrderReturn> returnItems(
+    int storeId,
+    int orderId, {
+    required List<ReturnLineInput> lines,
+    required String reason,
+    required PaymentMethod refundMethod,
+    required bool restock,
+    required String key,
+  }) async => OrderReturn.fromJson(
+    await apiRequest<Map<String, dynamic>>(
+      () => _dio.post<dynamic>(
+        '/stores/$storeId/orders/$orderId/returns',
+        data: {
+          'lines': [for (final l in lines) l.toJson()],
+          'reason': reason,
+          'refund_method': refundMethod.value,
+          'restock': restock,
+        },
+        options: Options(headers: {'Idempotency-Key': key}),
+      ),
+    ),
+  );
+
+  @override
   Future<Order> cancel(int storeId, int id, String reason) async =>
       Order.fromJson(
         await apiRequest<Map<String, dynamic>>(

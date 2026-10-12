@@ -1,3 +1,5 @@
+import 'payables.dart';
+
 /// Purchase orders and goods receipts (ADR-021). Money is integer VND.
 enum PurchaseOrderStatus {
   draft('draft', 'Draft'),
@@ -26,6 +28,8 @@ class PurchaseOrderItem {
     required this.quantityReceived,
     required this.remaining,
     required this.unitCost,
+    this.quantityReturned = 0,
+    this.returnable = 0,
   });
 
   final int variantId;
@@ -35,6 +39,10 @@ class PurchaseOrderItem {
   final int quantityReceived;
   final int remaining;
   final int unitCost;
+
+  /// Units already sent back to the supplier, and units that still can be.
+  final int quantityReturned;
+  final int returnable;
 
   factory PurchaseOrderItem.fromJson(Map<String, dynamic> j) {
     final product = j['product_name'] as String?;
@@ -49,6 +57,8 @@ class PurchaseOrderItem {
       quantityReceived: j['quantity_received'] as int,
       remaining: j['remaining'] as int,
       unitCost: j['unit_cost'] as int,
+      quantityReturned: j['quantity_returned'] as int? ?? 0,
+      returnable: j['returnable'] as int? ?? 0,
     );
   }
 }
@@ -89,6 +99,7 @@ class PurchaseOrder {
     this.itemsCount,
     this.items = const [],
     this.receipts = const [],
+    this.supplierReturns = const [],
   });
 
   final int id;
@@ -104,6 +115,10 @@ class PurchaseOrder {
   final int? itemsCount;
   final List<PurchaseOrderItem> items;
   final List<GoodsReceipt> receipts;
+  final List<SupplierReturn> supplierReturns;
+
+  /// Whether received goods can still be sent back.
+  bool get hasReturnable => items.any((i) => i.returnable > 0);
 
   factory PurchaseOrder.fromJson(Map<String, dynamic> j) => PurchaseOrder(
     id: j['id'] as int,
@@ -124,6 +139,10 @@ class PurchaseOrder {
     receipts: [
       for (final r in (j['receipts'] as List<dynamic>? ?? const []))
         GoodsReceipt.fromJson(r as Map<String, dynamic>),
+    ],
+    supplierReturns: [
+      for (final r in (j['supplier_returns'] as List<dynamic>? ?? const []))
+        SupplierReturn.fromJson(r as Map<String, dynamic>),
     ],
   );
 }

@@ -6,6 +6,7 @@ import '../../../core/network/paginated.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../inventory/presentation/inventory_controller.dart';
 import '../data/purchasing_repository_impl.dart';
+import '../domain/payables.dart';
 import '../domain/purchase_order.dart';
 import '../domain/purchasing_repository.dart';
 import '../domain/supplier.dart';
@@ -169,6 +170,23 @@ class PurchaseOrderActions {
   Future<PurchaseOrder> close(int storeId, int id, String reason) =>
       _after(_repo.close(storeId, id, reason));
 
+  /// Goods leave the store: stock, the order and what is owed all change.
+  Future<SupplierReturn> returnGoods(
+    int storeId,
+    int id,
+    List<SupplierReturnLine> lines,
+    String reason,
+  ) async {
+    final result = await _repo.returnToSupplier(storeId, id, lines, reason);
+    _ref.invalidate(purchaseOrderListProvider);
+    _ref.invalidate(purchaseOrderDetailProvider);
+    _ref.invalidate(stockLedgerProvider);
+    _ref.invalidate(stockControllerProvider);
+    _ref.invalidate(payablesOverviewProvider);
+    _ref.invalidate(supplierAccountProvider);
+    return result;
+  }
+
   Future<PurchaseOrder> _after(
     Future<PurchaseOrder> op, {
     bool stock = false,
@@ -182,4 +200,26 @@ class PurchaseOrderActions {
     }
     return po;
   }
+}
+
+/// Suppliers and what is owed to each (company-wide).
+final payablesOverviewProvider = FutureProvider.autoDispose<PayablesOverview>(
+  (ref) => ref.watch(purchasingRepositoryProvider).payables(),
+);
+
+final supplierAccountProvider = FutureProvider.autoDispose
+    .family<SupplierAccount, int>(
+      (ref, supplierId) =>
+          ref.watch(purchasingRepositoryProvider).supplierAccount(supplierId),
+    );
+
+/// Records a payment and refreshes the accounts.
+Future<void> paySupplier(
+  WidgetRef ref,
+  int supplierId,
+  SupplierPaymentInput input,
+) async {
+  await ref.read(purchasingRepositoryProvider).paySupplier(supplierId, input);
+  ref.invalidate(payablesOverviewProvider);
+  ref.invalidate(supplierAccountProvider);
 }

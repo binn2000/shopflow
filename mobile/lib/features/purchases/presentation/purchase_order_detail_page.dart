@@ -7,6 +7,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/utils/money.dart';
 import '../../../shared/widgets/state_message.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../domain/payables.dart';
 import '../domain/purchase_order.dart';
 import 'purchase_orders_page.dart';
 import 'purchasing_controller.dart';
@@ -65,8 +66,10 @@ class PurchaseOrderDetailPage extends ConsumerWidget {
                 title: Text(i.name),
                 subtitle: Text('${i.sku} · ${formatVnd(i.unitCost)}'),
                 trailing: Text(
-                  'Received ${i.quantityReceived}/${i.quantityOrdered}',
+                  'Received ${i.quantityReceived}/${i.quantityOrdered}'
+                  '${i.quantityReturned > 0 ? '\nReturned ${i.quantityReturned}' : ''}',
                   key: Key('po-line-${i.variantId}'),
+                  textAlign: TextAlign.end,
                 ),
               ),
             if (po.receipts.isNotEmpty) ...[
@@ -84,7 +87,34 @@ class PurchaseOrderDetailPage extends ConsumerWidget {
                   trailing: Text(formatVnd(r.total)),
                 ),
             ],
+            if (po.supplierReturns.isNotEmpty) ...[
+              const Divider(height: 24),
+              Text(
+                'Returned to supplier',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              for (final r in po.supplierReturns)
+                ListTile(
+                  key: ValueKey('supplier-return-${r.code}'),
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  title: Text(r.code),
+                  subtitle: Text(r.reason),
+                  trailing: Text('− ${formatVnd(r.total)}'),
+                ),
+            ],
             const SizedBox(height: 16),
+            if (po.hasReturnable && can('purchases.return'))
+              OutlinedButton.icon(
+                key: const Key('po-return'),
+                icon: const Icon(Icons.assignment_return_outlined),
+                label: const Text('Return goods'),
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (_) =>
+                      _ReturnGoodsDialog(storeId: storeId, order: po),
+                ),
+              ),
             if (po.status == PurchaseOrderStatus.draft &&
                 can('purchases.create'))
               OutlinedButton.icon(
@@ -379,6 +409,157 @@ class _ReceiveDialogState extends ConsumerState<_ReceiveDialog> {
           key: const Key('receive-confirm'),
           onPressed: _saving ? null : _submit,
           child: const Text('Receive'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Goods sent back to the supplier: how many of each received item (never more than is still here to
+/// return), and why. Stock leaves the store and the amount owed to the supplier shrinks.
+class _ReturnGoodsDialog extends ConsumerStatefulWidget {
+  const _ReturnGoodsDialog({required this.storeId, required this.order});
+  final int storeId;
+  final PurchaseOrder order;
+
+  @override
+  ConsumerState<_ReturnGoodsDialog> createState() => _ReturnGoodsDialogState();
+}
+
+class _ReturnGoodsDialogState extends ConsumerState<_ReturnGoodsDialog> {
+  late final List<PurchaseOrderItem> _items = widget.order.items
+      .where((i) => i.returnable > 0)
+      .toList();
+  late final Map<int, TextEditingController> _qty = {
+    for (final i in _items) i.variantId: TextEditingController(text: '0'),
+  };
+  final _reason = TextEditingController();
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    for (final c in [..._qty.values, _reason]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final lines = <SupplierReturnLine>[];
+    for (final i in _items) {
+      final qty = int.tryParse(_qty[i.variantId]!.text) ?? 0;
+      if (qty > i.returnable) {
+        setState(
+          () => _error = '${i.sku}: only ${i.returnable} can be returned',
+        );
+        return;
+      }
+      if (qty > 0) lines.add(SupplierReturnLine(i.variantId, qty));
+    }
+    if (lines.isEmpty) {
+      setState(() => _error = 'Enter at least one quantity to return');
+      return;
+    }
+    if (_reason.text.trim().isEmpty) {
+      setState(() => _error = 'Say why the goods go back');
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final result = await ref
+          .read(purchaseOrderActionsProvider)
+          .returnGoods(
+            widget.storeId,
+            widget.order.id,
+            lines,
+            _reason.text.trim(),
+          );
+      if (mounted) {
+        Navigator.of(context).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              '${result.code}: ${formatVnd(result.total)} credited',
+            ),
+          ),
+        );
+      }
+    } on ApiException catch (e) {
+      final first = e.errors.values
+          .whereType<List<dynamic>>()
+          .expand((v) => v)
+          .firstOrNull;
+      if (mounted) setState(() => _error = first?.toString() ?? e.message);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Return goods to supplier'),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final i in _items)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${i.name}\n${i.returnable} can be returned',
+                        ),
+                      ),
+                      SizedBox(
+                        width: 72,
+                        child: TextField(
+                          key: Key('return-goods-qty-${i.variantId}'),
+                          controller: _qty[i.variantId],
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
+                          textAlign: TextAlign.end,
+                          decoration: const InputDecoration(labelText: 'Qty'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              TextField(
+                key: const Key('return-goods-reason'),
+                controller: _reason,
+                maxLength: 500,
+                decoration: const InputDecoration(labelText: 'Reason'),
+              ),
+              if (_error != null)
+                Text(
+                  _error!,
+                  key: const Key('return-goods-error'),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          key: const Key('return-goods-confirm'),
+          onPressed: _saving ? null : _submit,
+          child: const Text('Return'),
         ),
       ],
     );
