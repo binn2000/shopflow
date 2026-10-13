@@ -7,6 +7,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../../customers/domain/customer.dart';
 import '../../orders/domain/order.dart';
 import '../../orders/presentation/orders_controller.dart';
+import '../../inventory/presentation/inventory_controller.dart';
 import '../../products/presentation/products_controller.dart';
 import '../domain/cart.dart';
 import '../domain/pricing.dart';
@@ -357,6 +358,9 @@ class _Summary extends ConsumerWidget {
     if (order == null || !context.mounted) return;
     ref.read(cartControllerProvider.notifier).clear(); // new sale, new key
     ref.invalidate(orderListProvider);
+    // Stock went down by the sale: this device's stock screens reload too.
+    ref.invalidate(stockControllerProvider);
+    ref.invalidate(stockLedgerProvider);
     await showDialog<void>(
       context: context,
       builder: (_) => ReceiptDialog(order: order),

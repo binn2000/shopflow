@@ -15,6 +15,8 @@ class PurchaseOrdersTable
     public static function configure(Table $table): Table
     {
         return $table
+            // Stock and orders change from other screens (sales, receipts): the list reloads itself (ADR-028).
+            ->poll('15s')
             ->columns([
                 TextColumn::make('code')->searchable(),
                 TextColumn::make('created_at')->date()->sortable(),

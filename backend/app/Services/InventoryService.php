@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\InventoryTransactionType;
 use App\Events\LowStockReached;
+use App\Events\StockChanged;
 use App\Exceptions\InsufficientStockException;
 use App\Models\Inventory;
 use App\Models\InventoryTransaction;
@@ -91,6 +92,9 @@ class InventoryService
                 ])->save();
                 $transactions[] = $transaction;
             }
+
+            // Held until the outermost transaction commits (ShouldDispatchAfterCommit): live screens reload.
+            StockChanged::forStore($store, $type->value, $ids);
 
             // Held until the outermost transaction commits (ShouldDispatchAfterCommit).
             foreach ($lowStock as [$id, $quantity, $threshold]) {

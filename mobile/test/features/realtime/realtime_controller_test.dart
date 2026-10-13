@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/realtime/realtime_client.dart';
 import 'package:mobile/features/auth/domain/user.dart';
 import 'package:mobile/features/auth/presentation/auth_controller.dart';
+import 'package:mobile/features/inventory/presentation/inventory_controller.dart';
 import 'package:mobile/features/notifications/presentation/notifications_controller.dart';
 import 'package:mobile/features/realtime/domain/realtime_config.dart';
 import 'package:mobile/features/realtime/presentation/realtime_controller.dart';
@@ -11,6 +12,7 @@ import 'package:mobile/features/reports/presentation/reports_controller.dart';
 import '../../support/fake_socket.dart';
 import '../../support/fakes.dart';
 import '../auth/fakes.dart';
+import '../inventory/fake_inventory_repository.dart';
 import '../reports/report_fixtures.dart';
 
 const _manager = User(
@@ -22,6 +24,14 @@ const _manager = User(
     UserStore(id: 1, name: 'Main', code: 'MAIN'),
     UserStore(id: 2, name: 'Branch', code: 'BR'),
   ],
+);
+
+const _warehouse = User(
+  id: 7,
+  name: 'W',
+  email: 'w@x',
+  permissions: {'inventory.view'},
+  stores: [UserStore(id: 1, name: 'Main', code: 'MAIN')],
 );
 
 const _cashier = User(
@@ -44,7 +54,8 @@ class _Setup {
             ),
         fail: failConfig,
       ),
-      auth = FakeAuthRepository(restored: user) {
+      auth = FakeAuthRepository(restored: user),
+      inventory = FakeInventoryRepository() {
     notifications = FakeNotificationRepository([notification('1')]);
     reports = FakeReports();
     container = ProviderContainer(
@@ -53,6 +64,7 @@ class _Setup {
         realtimeRepositoryProvider.overrideWithValue(realtime),
         notificationRepositoryProvider.overrideWithValue(notifications),
         reportRepositoryProvider.overrideWithValue(reports),
+        inventoryRepositoryProvider.overrideWithValue(inventory),
         socketFactoryProvider.overrideWithValue((url) {
           urls.add(url);
           final socket = FakeSocket();
@@ -65,6 +77,7 @@ class _Setup {
 
   final FakeRealtimeRepository realtime;
   final FakeAuthRepository auth;
+  final FakeInventoryRepository inventory;
   late final FakeNotificationRepository notifications;
   late final FakeReports reports;
   late final ProviderContainer container;
@@ -268,4 +281,30 @@ void main() {
     expect(url.port, 443);
     expect(url.path, '/app/k');
   });
+
+  test(
+    'stock movements elsewhere reload the stock screens of users who may see stock',
+    () async {
+      final s = _Setup(_warehouse);
+      await s.start();
+      final sub = s.container.listen(stockControllerProvider, (_, _) {});
+      s.sockets.single.established();
+      await pumpEventQueue();
+      expect(s.realtime.authorized.map((a) => a.$2), [
+        'private-user.7',
+        'private-stock.1',
+      ]); // no store channel: no reports.view
+      final before = s.inventory.stockCalls;
+
+      await s.deliver('stock.changed', 'private-stock.1', {
+        'store_id': 1,
+        'type': 'purchase',
+        'variant_ids': [1],
+      });
+
+      expect(s.inventory.stockCalls, greaterThan(before));
+      sub.close();
+      await s.dispose();
+    },
+  );
 }

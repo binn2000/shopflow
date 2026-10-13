@@ -7,6 +7,7 @@ use App\Actions\Orders\Checkout;
 use App\Enums\InventoryTransactionType as T;
 use App\Events\OrderCancelled;
 use App\Events\OrderCompleted;
+use App\Events\StockChanged;
 use App\Models\Company;
 use App\Models\Order;
 use App\Models\Product;
@@ -195,6 +196,31 @@ class RealtimeTest extends TestCase
             return $e->broadcastAs() === 'notification.created'
                 && array_map(fn (PrivateChannel $c) => $c->name, $e->broadcastOn()) === ["private-user.{$this->manager->id}"]
                 && $e->broadcastWith()['kind'] === 'low_stock';
+        });
+    }
+
+    public function test_stock_channel_needs_inventory_view_and_access_to_the_store(): void
+    {
+        $this->useReverb();
+        $warehouse = $this->userWithRole(P::WAREHOUSE, $this->company, [$this->main]);
+        $other = $this->userWithRole(P::WAREHOUSE, $this->company, [$this->branch]);
+
+        $this->auth("private-stock.{$this->main->id}", $warehouse)->assertOk();
+        $this->auth("private-stock.{$this->main->id}", $other)->assertForbidden(); // not assigned to Main
+        $this->auth("private-stock.{$this->main->id}", $this->userWithRole(P::MANAGER, $this->company, [$this->branch]))->assertForbidden();
+    }
+
+    public function test_every_stock_movement_broadcasts_after_commit(): void
+    {
+        Queue::fake();
+
+        $this->sell(); // a sale takes stock
+
+        Queue::assertPushed(BroadcastEvent::class, function (BroadcastEvent $job) {
+            return $job->event instanceof StockChanged
+                && $job->event->storeId === $this->main->id
+                && $job->event->type === 'sale'
+                && $job->event->variantIds === [$this->variantId];
         });
     }
 }

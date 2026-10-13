@@ -11,7 +11,9 @@ import '../../auth/presentation/auth_controller.dart';
 import '../../exports/presentation/exports_controller.dart';
 import '../../notifications/domain/app_notification.dart';
 import '../../notifications/presentation/notifications_controller.dart';
+import '../../inventory/presentation/inventory_controller.dart';
 import '../../orders/presentation/orders_controller.dart';
+import '../../purchases/presentation/purchasing_controller.dart';
 import '../../reports/presentation/reports_controller.dart';
 import '../data/realtime_repository.dart';
 
@@ -62,6 +64,8 @@ class RealtimeController extends Notifier<RealtimeStatus> {
         'private-user.${user.id}',
         if (user.can('reports.view'))
           for (final s in user.stores) 'private-store.${s.id}',
+        if (user.can('inventory.view'))
+          for (final s in user.stores) 'private-stock.${s.id}',
       ];
       final client = RealtimeClient(
         url: config.socketUrl(Uri.parse(AppConfig.apiBaseUrl)),
@@ -99,10 +103,26 @@ class RealtimeController extends Notifier<RealtimeStatus> {
         ref.invalidate(unreadCountProvider);
         ref.invalidate(notificationsControllerProvider);
         if (n.kind == 'export_ready') ref.invalidate(exportsProvider);
+        if (n.kind == 'goods_received') _refreshPurchasing();
       case 'order.completed' || 'order.cancelled':
         ref.invalidate(dashboardProvider);
         ref.invalidate(salesReportProvider);
         ref.invalidate(orderListProvider);
+        _refreshStock();
+      case 'stock.changed':
+        _refreshStock();
+        _refreshPurchasing();
     }
+  }
+
+  /// Quantities and the ledger; every screen that shows them reloads from the API.
+  void _refreshStock() {
+    ref.invalidate(stockControllerProvider);
+    ref.invalidate(stockLedgerProvider);
+  }
+
+  void _refreshPurchasing() {
+    ref.invalidate(purchaseOrderListProvider);
+    ref.invalidate(purchaseOrderDetailProvider);
   }
 }

@@ -13,6 +13,8 @@ class InventoriesTable
     public static function configure(Table $table): Table
     {
         return $table
+            // Stock and orders change from other screens (sales, receipts): the list reloads itself (ADR-028).
+            ->poll('15s')
             ->columns([
                 TextColumn::make('store.name')->label('Store')->sortable(),
                 TextColumn::make('variant.product.name')->label('Product')->searchable(),

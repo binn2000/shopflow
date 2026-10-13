@@ -11,6 +11,7 @@ class FakeInventoryRepository implements InventoryRepository {
   List<StockMovement> movements = [];
   StockFilter? lastFilter;
   ApiException? error;
+  int stockCalls = 0;
 
   @override
   Future<Paginated<StockLevel>> stock(
@@ -18,6 +19,7 @@ class FakeInventoryRepository implements InventoryRepository {
     int page = 1,
   }) async {
     lastFilter = filter;
+    stockCalls++;
     if (error != null) throw error!;
     final q = filter.query?.toLowerCase() ?? '';
     final items = (levels[filter.storeId] ?? [])
