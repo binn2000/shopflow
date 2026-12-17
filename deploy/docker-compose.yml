@@ -1,0 +1,66 @@
+# ShopFlow production stack (TASK-034). MariaDB is NOT part of it (project rule: no Docker MySQL):
+# point DB_HOST at a managed MariaDB 10.11+ or a host-installed server. Usage: docs/deployment.md
+name: shopflow
+
+x-app: &app
+  image: shopflow-app:${SHOPFLOW_TAG:-latest}
+  build: {context: .., dockerfile: deploy/Dockerfile, target: app}
+  env_file: [.env.production]
+  restart: unless-stopped
+  depends_on:
+    redis: {condition: service_healthy}
+  volumes:
+    - storage:/var/www/html/storage
+  extra_hosts: ["host.docker.internal:host-gateway"]
+
+services:
+  app:
+    <<: *app
+    command: php-fpm
+
+  web:
+    image: shopflow-web:${SHOPFLOW_TAG:-latest}
+    build: {context: .., dockerfile: deploy/Dockerfile, target: web}
+    restart: unless-stopped
+    environment:
+      API_HOST: ${API_HOST:?set API_HOST}
+      WEB_HOST: ${WEB_HOST:?set WEB_HOST}
+    ports: ["127.0.0.1:${HTTP_PORT:-8080}:80"]
+    volumes:
+      - ./web:/srv/web:ro
+    depends_on: [app, reverb]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "--header=Host: ${API_HOST}", "http://127.0.0.1/api/v1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  worker:
+    <<: *app
+    command: php artisan queue:work redis --queue=default,exports --tries=3 --max-time=3600 --sleep=2
+    stop_grace_period: 130s   # longest job timeout is 120 s
+
+  scheduler:
+    <<: *app
+    command: php artisan schedule:work
+
+  reverb:
+    <<: *app
+    command: php artisan reverb:start --host=0.0.0.0 --port=8080
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?set REDIS_PASSWORD}"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    volumes: ["redis:/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  storage:
+  redis:

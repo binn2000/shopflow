@@ -32,6 +32,7 @@ use Illuminate\Support\Facades\Route;
 // All routes here are served under /api (framework prefix); versioned as /api/v1.
 Route::prefix('v1')->group(function () {
     Route::get('health', HealthController::class);
+    Route::get('health/ready', [HealthController::class, 'ready']);
 
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
 

@@ -151,3 +151,9 @@ Status: Active (ADR-031)
 Decision: a shift is opened with a counted float and closed with the counted cash. One open shift per store (unique `open_store_id`). Expected cash is computed from the store's documents in the shift's window: cash sales, minus cash given back for cancelled sales, minus cash refunded for returns, plus pay ins, minus pay outs. Closing stores the expected amount and the difference; a difference needs a note. Optionally (`POS_REQUIRE_OPEN_SHIFT`) cash sales need an open shift. Managers see every shift and difference (app and admin).
 Reason: user request 2026-10-14; cash must reconcile per person and per day.
 Evidence: `App\Cash\ShiftSummary`, `Actions/Cash/*`, `CashShiftController`, Filament `CashShifts`, tests `Api/V1/Cash/CashShiftTest`, `Admin/CashShiftAdminTest`, Flutter `cash_test`.
+
+## Decision 026 — Production deployment: Docker Compose app stack, MariaDB outside Docker
+Status: Active (ADR-033)
+Decision: one PHP image runs php-fpm, queue worker, scheduler and Reverb; nginx image serves public files, proxies `/app` to Reverb and hosts the Flutter web build; Redis in the stack; MariaDB external. TLS terminated by a proxy in front. Demo seeder disabled in production; first owner via `shopflow:create-owner`; every deploy backs up before migrating.
+Reason: reproducible, small, honours the "no Docker MySQL" rule.
+Evidence: `deploy/*`, `docs/deployment.md`, `CreateOwner`, `HealthController::ready`. Not yet exercised on a real host.

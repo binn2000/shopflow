@@ -7,3 +7,6 @@
 google-services.json
 GoogleService-Info.plist
 firebase-adminsdk*.json
+deploy/.env.production
+deploy/backups/
+deploy/web/

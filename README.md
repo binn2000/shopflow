@@ -43,7 +43,7 @@ cd mobile  && dart format lib test && flutter analyze && flutter test
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the same checks on every push and pull request, against a MariaDB service. Test strategy: [docs/testing.md](docs/testing.md); security review: [docs/security-audit.md](docs/security-audit.md).
 
 ## Documentation
-[Architecture](docs/architecture.md) · [ERD](docs/erd.md) · [Database](docs/database.md) · [API contract](docs/api.md) · [Decisions (ADRs)](docs/decisions.md) · [Environment](docs/environment.md) · [Demo](docs/demo.md) · [Known issues](docs/known-issues.md) · [CLAUDE.md](CLAUDE.md) (backlog and project log)
+[Architecture](docs/architecture.md) · [ERD](docs/erd.md) · [Database](docs/database.md) · [API contract](docs/api.md) · [Decisions (ADRs)](docs/decisions.md) · [Environment](docs/environment.md) · [Demo](docs/demo.md) · [Deployment](docs/deployment.md) · [Known issues](docs/known-issues.md) · [CLAUDE.md](CLAUDE.md) (backlog and project log)
 
 ## Status
-Online POS, inventory, purchasing, reporting, realtime, audit, CI and security review are done. Not built: offline POS/sync, FCM push (needs a Firebase project), production deployment, public storefront.
+Online POS, inventory, purchasing, reporting, realtime, audit, CI and security review are done. Not built: offline POS/sync, FCM push (needs a Firebase project), a verified first production run (deployment files and runbook exist, untested on a real host), public storefront.

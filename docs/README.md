@@ -12,6 +12,7 @@ Reference (read only when the task needs it):
 - [database.md](database.md) — schema per task
 - [erd.md](erd.md) — entity-relationship diagrams (Mermaid, from the live schema)
 - [demo.md](demo.md) — demo accounts and a guided walk-through
+- [deployment.md](deployment.md) — production deployment runbook (Docker Compose, backup/restore, checklist)
 - [testing.md](testing.md) — test strategy and end-to-end flows
 - [security-audit.md](security-audit.md) — TASK-032 findings and production checklist
 - [environment.md](environment.md) — toolchain and local setup

@@ -35,6 +35,12 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(RolesAndPermissionsSeeder::class);
 
+        // Demo accounts all share a well-known password: refuse to create them on a production system (TASK-034).
+        // Create the first real owner with `php artisan shopflow:create-owner` instead.
+        if (app()->isProduction()) {
+            return;
+        }
+
         // Local development data only (never seed this in production). Idempotent.
         $company = Company::firstOrCreate(['name' => 'ShopFlow Demo']);
         $main = Store::firstOrCreate(['company_id' => $company->id, 'code' => 'MAIN'], ['name' => 'Main Store']);

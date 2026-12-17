@@ -31,6 +31,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // The API has no login page to redirect to: guests get the 401 envelope even without `Accept: application/json`.
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : '/admin/login');
+        // Behind nginx / a load balancer (TASK-034): TRUSTED_PROXIES = comma-separated IPs/CIDRs, or `*` only when the
+        // app is reachable exclusively through the proxy. Needed so https URLs and signed export links validate.
+        if (filled($proxies = env('TRUSTED_PROXIES'))) {
+            $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
         $middleware->append(ApiSecurityHeaders::class);
         $middleware->alias([
             'store.access' => EnsureStoreAccess::class,
