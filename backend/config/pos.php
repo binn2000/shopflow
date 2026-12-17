@@ -11,6 +11,9 @@ return [
     // (line gross for a line discount, subtotal after line discounts for an order discount).
     'cashier_max_discount_percent' => (int) env('POS_CASHIER_MAX_DISCOUNT_PERCENT', 10),
 
+    // When true, a sale with a cash payment needs an open cash shift at the store (ADR-031).
+    'require_open_shift' => (bool) env('POS_REQUIRE_OPEN_SHIFT', false),
+
     // Manager approval for a larger discount is valid this many minutes.
     'discount_approval_ttl_minutes' => 30,
 ];

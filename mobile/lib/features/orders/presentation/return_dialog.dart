@@ -23,7 +23,16 @@ class _ReturnDialogState extends ConsumerState<ReturnDialog> {
   final _key = uuidV4();
   final _reason = TextEditingController();
   final Map<int, int> _qty = {};
-  PaymentMethod _method = PaymentMethod.cash;
+
+  /// The money goes back the way it came: only methods this order was paid with (ADR-029).
+  late final List<PaymentMethod> _methods = () {
+    final used = {
+      for (final p in widget.order.payments)
+        if (!p.refunded) p.method,
+    }.toList();
+    return used.isEmpty ? PaymentMethod.values : used;
+  }();
+  late PaymentMethod _method = _methods.first;
   bool _restock = true;
   bool _busy = false;
   String? _error;
@@ -132,7 +141,7 @@ class _ReturnDialogState extends ConsumerState<ReturnDialog> {
                 initialValue: _method,
                 decoration: const InputDecoration(labelText: 'Refund paid by'),
                 items: [
-                  for (final m in PaymentMethod.values)
+                  for (final m in _methods)
                     DropdownMenuItem(value: m, child: Text(m.label)),
                 ],
                 onChanged: (m) => setState(() => _method = m ?? _method),

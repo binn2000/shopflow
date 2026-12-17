@@ -103,6 +103,7 @@ class Checkout
         );
 
         $payments = $this->payments($data['payments'] ?? [], $pricing->total);
+        $this->assertDrawerOpen($store, $payments);
 
         try {
             $order = DB::transaction(function () use ($store, $cashier, $customer, $idempotencyKey, $requestHash, $data, $lines, $variants, $pricing, $orderDiscount, $approvedBy, $nonce, $payments) {
@@ -310,6 +311,24 @@ class Checkout
         }
 
         return [$approval->approver->id, $approval->nonce];
+    }
+
+    /**
+     * Cash sales need an open cash shift when the store requires one (ADR-031), so no cash goes unrecorded.
+     *
+     * @param  list<array<string, mixed>>  $payments
+     *
+     * @throws ConflictHttpException
+     */
+    private function assertDrawerOpen(Store $store, array $payments): void
+    {
+        if (! config('pos.require_open_shift')) {
+            return;
+        }
+        $takesCash = collect($payments)->contains(fn (array $p) => $p['method'] === PaymentMethod::Cash);
+        if ($takesCash && ! DB::table('cash_shifts')->where('store_id', $store->id)->whereNull('closed_at')->exists()) {
+            throw new ConflictHttpException('Open the cash drawer before taking cash.');
+        }
     }
 
     /**

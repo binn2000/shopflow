@@ -112,7 +112,7 @@ void main() {
       List<String> labels(Set<String> p) =>
           destinationsFor(_user(p)).map((d) => d.label).toList();
 
-      expect(labels(const {}), ['Home', 'Notifications']);
+      expect(labels(const {}), ['Home', 'Notifications', 'My account']);
       expect(labels(_cashier), [
         'Home',
         'Point of sale',
@@ -122,12 +122,18 @@ void main() {
         'Stock',
         'Transfers',
         'Notifications',
+        'My account',
       ]);
       expect(
         labels(_manager),
         containsAll(['Reports', 'Exports', 'Purchase orders', 'Suppliers']),
       );
       expect(labels(_manager), isNot(contains('Audit log')));
+      expect(
+        labels(_manager),
+        isNot(contains('Staff')),
+      ); // users.view is not in the test manager's set
+      expect(labels({..._manager, 'users.view'}), contains('Staff'));
       expect(labels({..._manager, 'audit.view'}), contains('Audit log'));
     });
 
@@ -328,17 +334,18 @@ void main() {
             .widget<Text>(
               find.descendant(
                 of: find.byKey(const Key('kpi-revenue')),
-                matching: find.text('59.800 ₫'),
+                matching: find.text('47.800 ₫'),
               ),
             )
             .data,
-        '59.800 ₫',
+        '47.800 ₫',
       );
       expect(
         find.text('29.900 ₫', findRichText: true),
         findsNothing,
       ); // average sits in a note, not a headline
       expect(find.textContaining('avg 29.900'), findsOneWidget);
+      expect(find.text('sold 59.800 ₫ · returned 12.000 ₫'), findsOneWidget);
       expect(find.byKey(const Key('kpi-stock')), findsOneWidget);
       expect(
         find.byKey(const Key('bar-2026-10-08')),

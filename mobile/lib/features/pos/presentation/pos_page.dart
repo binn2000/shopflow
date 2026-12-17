@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/money.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../cash/presentation/cash_controller.dart';
 import '../../customers/domain/customer.dart';
 import '../../orders/domain/order.dart';
 import '../../orders/presentation/orders_controller.dart';
@@ -113,6 +115,7 @@ class _PosPageState extends ConsumerState<PosPage> {
                         flex: 3,
                         child: Column(
                           children: [
+                            _DrawerBanner(storeId: cart.storeId!),
                             scanner,
                             const Expanded(child: _CartList()),
                           ],
@@ -125,6 +128,7 @@ class _PosPageState extends ConsumerState<PosPage> {
                 }
                 return Column(
                   children: [
+                    _DrawerBanner(storeId: cart.storeId!),
                     scanner,
                     const Expanded(child: _CartList()),
                     const Divider(height: 1),
@@ -133,6 +137,40 @@ class _PosPageState extends ConsumerState<PosPage> {
                 );
               },
             ),
+    );
+  }
+}
+
+/// Reminder for the person at the till: cash is tracked per shift, so the drawer should be open (ADR-031).
+/// Shown only to users who may open it, only when it is closed.
+class _DrawerBanner extends ConsumerWidget {
+  const _DrawerBanner({required this.storeId});
+  final int storeId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(authControllerProvider).valueOrNull;
+    if (!(user?.can('cash.manage') ?? false)) return const SizedBox.shrink();
+    final shift = ref.watch(currentShiftProvider(storeId)).valueOrNull;
+    final loaded = ref.watch(currentShiftProvider(storeId)).hasValue;
+    if (!loaded || shift != null) return const SizedBox.shrink();
+    return Container(
+      key: const Key('pos-drawer-banner'),
+      width: double.infinity,
+      color: Colors.orange.shade100,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Row(
+        children: [
+          const Icon(Icons.lock_outline, size: 18),
+          const SizedBox(width: 8),
+          const Expanded(child: Text('The cash drawer is closed')),
+          TextButton(
+            key: const Key('pos-drawer-open'),
+            onPressed: () => context.push('/cash'),
+            child: const Text('Open it'),
+          ),
+        ],
+      ),
     );
   }
 }

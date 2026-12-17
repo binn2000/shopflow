@@ -209,4 +209,41 @@ class PurchasingRepositoryImpl implements PurchasingRepository {
       ),
     );
   }
+
+  @override
+  Future<void> updateSupplierPayment(
+    int supplierId,
+    int paymentId,
+    SupplierPaymentInput input,
+  ) async {
+    await _map(
+      () => _dio.patch<dynamic>(
+        '/suppliers/$supplierId/payments/$paymentId',
+        data: {
+          'amount': input.amount,
+          'method': input.method,
+          'reference': input.reference?.trim().isEmpty ?? true
+              ? null
+              : input.reference!.trim(),
+          'note': input.note?.trim().isEmpty ?? true
+              ? null
+              : input.note!.trim(),
+        },
+      ),
+    );
+  }
+
+  @override
+  Future<void> voidSupplierPayment(
+    int supplierId,
+    int paymentId,
+    String reason,
+  ) async {
+    await _map(
+      () => _dio.post<dynamic>(
+        '/suppliers/$supplierId/payments/$paymentId/void',
+        data: {'reason': reason},
+      ),
+    );
+  }
 }

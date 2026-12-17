@@ -4,7 +4,9 @@ namespace Tests\Feature\Api\V1\Reports;
 
 use App\Actions\Orders\CancelOrder;
 use App\Actions\Orders\Checkout;
+use App\Actions\Orders\CreateOrderReturn;
 use App\Enums\InventoryTransactionType as T;
+use App\Enums\PaymentMethod;
 use App\Jobs\WarmDashboardCache;
 use App\Models\Company;
 use App\Models\Order;
@@ -127,6 +129,28 @@ class DashboardCacheTest extends TestCase
         $fresh = $this->dashboard();
         $this->assertSame(0, $fresh['today']['orders_count']);
         $this->assertSame(1, $fresh['today']['cancelled_count']);
+    }
+
+    public function test_a_return_invalidates_the_dashboard_and_shows_up_in_today(): void
+    {
+        $order = $this->sell(2);
+        $this->dashboard(); // fills the cache with the sale only
+        Queue::fake();
+        $line = $order->items()->firstOrFail();
+
+        app(CreateOrderReturn::class)->execute($order, $this->manager, [['order_item_id' => $line->id, 'quantity' => 1]], 'Wrong flavour', PaymentMethod::Cash);
+
+        $this->assertFalse(Cache::has(DashboardCache::key($this->main)));
+        Queue::assertPushed(WarmDashboardCache::class, fn (WarmDashboardCache $job) => $job->storeId === $this->main->id);
+
+        Queue::fake([]); // let the next read recompute
+        $today = $this->dashboard()['today'];
+        $this->assertSame(24000, $today['revenue']);
+        $this->assertSame(12000, $today['returns_amount']);
+        $this->assertSame(12000, $today['revenue_after_returns']);
+        $day = collect($this->dashboard()['last_7_days'])->last();
+        $this->assertSame(12000, $day['returns_amount']);
+        $this->assertSame(12000, $day['revenue_after_returns']);
     }
 
     public function test_the_warm_up_job_rebuilds_the_cache_and_is_idempotent(): void

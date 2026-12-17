@@ -57,6 +57,10 @@ class LedgerEntry {
     required this.amount,
     this.purchaseOrderCode,
     this.note,
+    this.method,
+    this.reference,
+    this.voided = false,
+    this.voidReason,
   });
 
   final LedgerEntryType type;
@@ -69,6 +73,14 @@ class LedgerEntry {
   final String? purchaseOrderCode;
   final String? note;
 
+  /// Payments only: how it was paid, the bank/receipt reference, and whether it was voided (ADR-029).
+  final String? method;
+  final String? reference;
+  final bool voided;
+  final String? voidReason;
+
+  bool get isPayment => type == LedgerEntryType.supplierPayment;
+
   factory LedgerEntry.fromJson(Map<String, dynamic> j) => LedgerEntry(
     type: LedgerEntryType.parse(j['type'] as String),
     id: j['id'] as int,
@@ -78,6 +90,10 @@ class LedgerEntry {
     purchaseOrderCode:
         (j['purchase_order'] as Map<String, dynamic>?)?['code'] as String?,
     note: j['note'] as String?,
+    method: j['method'] as String?,
+    reference: j['reference'] as String?,
+    voided: j['voided'] as bool? ?? false,
+    voidReason: j['void_reason'] as String?,
   );
 }
 

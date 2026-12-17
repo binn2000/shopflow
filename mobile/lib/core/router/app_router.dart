@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/audit/presentation/audit_page.dart';
 import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/auth/presentation/login_page.dart';
+import '../../features/cash/presentation/cash_page.dart';
 import '../../features/customers/presentation/customer_history_page.dart';
 import '../../features/customers/presentation/customers_page.dart';
 import '../../features/dashboard/presentation/home_page.dart';
@@ -13,7 +14,9 @@ import '../../features/orders/presentation/orders_page.dart';
 import '../../features/pos/presentation/pos_page.dart';
 import '../../features/reports/presentation/reports_page.dart';
 import '../../features/purchases/presentation/new_purchase_order_page.dart';
+import '../../features/profile/presentation/profile_page.dart';
 import '../../features/purchases/presentation/payables_pages.dart';
+import '../../features/staff/presentation/staff_page.dart';
 import '../../features/purchases/presentation/purchase_order_detail_page.dart';
 import '../../features/purchases/presentation/purchase_orders_page.dart';
 import '../../features/purchases/presentation/suppliers_page.dart';
@@ -75,6 +78,21 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
           GoRoute(path: '/pos', builder: (_, _) => const PosPage()),
+          GoRoute(
+            path: '/cash',
+            builder: (_, _) => const CashPage(),
+            routes: [
+              GoRoute(
+                path: ':storeId/:id',
+                builder: (_, s) => ShiftDetailPage(
+                  storeId: int.parse(s.pathParameters['storeId']!),
+                  shiftId: int.parse(s.pathParameters['id']!),
+                ),
+              ),
+            ],
+          ),
+          GoRoute(path: '/staff', builder: (_, _) => const StaffPage()),
+          GoRoute(path: '/profile', builder: (_, _) => const ProfilePage()),
           GoRoute(path: '/reports', builder: (_, _) => const ReportsPage()),
           GoRoute(
             path: '/notifications',

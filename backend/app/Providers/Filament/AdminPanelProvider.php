@@ -28,6 +28,8 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
+            // Live updates through Laravel Echo + Reverb when configured (config/filament.php, ADR-032).
+            ->broadcasting()
             ->brandName('ShopFlow Admin')
             // Tenant = company (URL /admin/{company}/...). Ownership relationship: <model>->company().
             ->tenant(Company::class, ownershipRelationship: 'company')

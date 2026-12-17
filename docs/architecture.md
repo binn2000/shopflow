@@ -88,7 +88,7 @@ None. PHP and Dart pricing implementations are kept in sync by shared vectors (`
 
 | Cache key | TTL | Invalidation | Task |
 |---|---|---|---|
-| `dashboard:v1:store:{storeId}:{Y-m-d}` (local day in `REPORT_TIMEZONE`; stored in Redis as `shopflow-database-shopflow-cache-` + key) | 60 s | `RefreshDashboardCache` listener on `OrderCompleted` / `OrderCancelled` forgets it and queues a warm-up; stock changes from adjustments, transfers and goods receipts do not invalidate (the TTL bounds the staleness); a new local day uses a new key | 023 |
+| `dashboard:v1:store:{storeId}:{Y-m-d}` (local day in `REPORT_TIMEZONE`; stored in Redis as `shopflow-database-shopflow-cache-` + key) | 60 s | `RefreshDashboardCache` listener on `OrderCompleted` / `OrderCancelled` / `OrderReturned` forgets it and queues a warm-up; stock changes from adjustments, transfers and goods receipts do not invalidate (the TTL bounds the staleness); a new local day uses a new key | 023 |
 | Laravel rate limiter keys (`login` limiter, 5/min per email + IP) | 60 s, set by the framework | expire on their own | 023 |
 
 | Job | Queue | tries/backoff | Idempotency | Task |
@@ -106,10 +106,12 @@ Failed jobs are stored in the `failed_jobs` table (`queue.failed` = `database-uu
 |---|---|---|---|
 | `order.completed` (`OrderCompleted`) | `private-store.{storeId}` — joinable with `reports.view` + access to the store | `{store_id, order_id, code, total}` (no customer, items or payments) | 026 |
 | `order.cancelled` (`OrderCancelled`) | `private-store.{storeId}` | same | 026 |
+| `order.returned` (`OrderReturned`) | `private-store.{storeId}` | `{store_id, order_id, return_id, refund_amount}` | 029 |
+| `stock.changed` (`StockChanged`, from `InventoryService::move`, after commit) | `private-stock.{storeId}` — joinable with `inventory.view` + access to the store | `{store_id, type, variant_ids}` (ids only) | 028 |
 | `notification.created` (`BroadcastNotificationCreated`) | `private-user.{userId}` — only that user | `{kind, title, body, data:{ids}, id, type}` | 026 |
 | `stock.changed` (`StockChanged`) | `private-stock.{storeId}` — `inventory.view` + store access | `{store_id, type, variant_ids}`; clients reload stock/ledger via API | 2026-10-13 |
 
-Channel authorisation lives in `routes/channels.php`, answered by `POST /api/v1/broadcasting/auth` (Sanctum bearer). Apps reload data through the API after an event; nothing is trusted from the socket. `InventoryService` emits one `StockChanged` per actor-driven movement after the outer transaction commits, covering sales, purchases, returns, adjustments and transfers. Server: `bin/reverb.sh` (Reverb, 127.0.0.1:8080) — broadcasts and notifications are queued, so `bin/worker.sh` must run too.
+Channel authorisation lives in `routes/channels.php`, answered by `POST /api/v1/broadcasting/auth` (Sanctum bearer) for the apps and by `POST /broadcasting/auth` (web session) for the admin panel, which connects with Laravel Echo + Reverb (`config/filament.php`, `RefreshesLive` trait: list and report pages reload on `stock.changed` / `order.*` of the user's stores; polling stays as a 60 s fallback). Apps reload data through the API after an event; nothing is trusted from the socket. `InventoryService` emits one `StockChanged` per actor-driven movement after the outer transaction commits, covering sales, purchases, returns, adjustments and transfers. Server: `bin/reverb.sh` (Reverb, 127.0.0.1:8080) — broadcasts and notifications are queued, so `bin/worker.sh` must run too.
 
 Domain events (dispatched after commit, `ShouldDispatchAfterCommit`, payload = ids/models): `OrderCompleted` / `OrderCancelled` (listener `RefreshDashboardCache`; `SendOrderCancelledNotifications` for cancellations; both also broadcast), `LowStockReached` (fired by `InventoryService` only when a decrease crosses the variant's threshold, once per crossing → `SendLowStockNotifications`), `GoodsReceived` (partial receipt → PO creator; full receipt also emits management activity), `ManagementActivity` (queued management notification), and `StockChanged` (inventory refresh broadcast).
 

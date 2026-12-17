@@ -5,6 +5,8 @@ import 'package:mobile/core/network/api_exception.dart';
 import 'package:mobile/core/network/paginated.dart';
 import 'package:mobile/features/auth/domain/user.dart';
 import 'package:mobile/features/auth/presentation/auth_controller.dart';
+import 'package:mobile/features/cash/domain/cash_shift.dart';
+import 'package:mobile/features/cash/presentation/cash_controller.dart';
 import 'package:mobile/features/customers/domain/customer.dart';
 import 'package:mobile/features/customers/domain/customer_repository.dart';
 import 'package:mobile/features/customers/presentation/customers_controller.dart';
@@ -192,6 +194,8 @@ Future<_Pos> _pump(
   bool canOverride = false,
   Size size = const Size(800, 1000),
   List<UserStore> stores = const [UserStore(id: 1, name: 'Main', code: 'MAIN')],
+  Set<String> extraPermissions = const {},
+  CashRepository? cash,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -203,16 +207,18 @@ Future<_Pos> _pump(
         posRepositoryProvider.overrideWithValue(pos),
         productRepositoryProvider.overrideWithValue(pos.products),
         customerRepositoryProvider.overrideWithValue(_Customers()),
+        if (cash != null) cashRepositoryProvider.overrideWithValue(cash),
         authRepositoryProvider.overrideWithValue(
           FakeAuthRepository(
             restored: User(
               id: 1,
               name: 'C',
               email: 'c@x',
-              permissions: const {
+              permissions: {
                 'orders.create',
                 'customers.view',
                 'customers.create',
+                ...extraPermissions,
               },
               stores: stores,
             ),
@@ -730,4 +736,58 @@ void main() {
     await _pump(tester, stores: const []);
     expect(find.text('You are not assigned to any store'), findsOneWidget);
   });
+
+  testWidgets(
+    'a closed cash drawer is flagged at the till for those who can open it',
+    (tester) async {
+      await _pump(
+        tester,
+        extraPermissions: const {'cash.manage'},
+        cash: _ClosedDrawer(),
+      );
+      expect(find.byKey(const Key('pos-drawer-banner')), findsOneWidget);
+      expect(find.text('The cash drawer is closed'), findsOneWidget);
+    },
+  );
+
+  testWidgets('no banner when the drawer is open or the user cannot open it', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      extraPermissions: const {'cash.manage'},
+      cash: _OpenDrawer(),
+    );
+    expect(find.byKey(const Key('pos-drawer-banner')), findsNothing);
+  });
+
+  testWidgets('a cashier without cash.manage never sees the banner', (
+    tester,
+  ) async {
+    await _pump(tester, cash: _ClosedDrawer());
+    expect(find.byKey(const Key('pos-drawer-banner')), findsNothing);
+  });
+}
+
+class _ClosedDrawer implements CashRepository {
+  @override
+  Future<CashShift?> current(int storeId) async => null;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _OpenDrawer implements CashRepository {
+  @override
+  Future<CashShift?> current(int storeId) async => CashShift(
+    id: 1,
+    code: 'SHF-000001',
+    storeId: storeId,
+    isOpen: true,
+    openedAt: DateTime(2026, 10, 14, 8),
+    openingFloat: 0,
+  );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Brand;
+use App\Models\CashShift;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Export;
@@ -53,6 +54,7 @@ class AppServiceProvider extends ServiceProvider
             'order' => Order::class,
             'goods_receipt' => GoodsReceipt::class,
             'order_return' => OrderReturn::class,
+            'cash_shift' => CashShift::class,
             'supplier_return' => SupplierReturn::class,
             'supplier_payment' => SupplierPayment::class,
             'product' => Product::class,

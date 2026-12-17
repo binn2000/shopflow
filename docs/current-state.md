@@ -1,6 +1,6 @@
 # Current State
 
-_Audited 2026-10-07 from code + git; updated 2026-10-09 after the sales/purchasing follow-ups (ADR-027)._ _ Source of truth for "where are we". Read this first, then only the docs/source files your task touches._
+_Audited 2026-10-07 from code + git; updated 2026-10-14 after the profile, staff, cash drawer, returns-vs-payments, supplier-payment and live-update work (ADR-028 – ADR-032)._ _ Source of truth for "where are we". Read this first, then only the docs/source files your task touches._
 
 ## Project Summary
 
@@ -24,6 +24,7 @@ Git: `main` has one commit per task up to `3854c37` (401 fix) after `25ed1fb` (T
 - 036 Filament admin (`/admin`, company tenancy) for all of the above.
 - 014 POS cart + pricing engine.
 - Follow-ups (ADR-027): partial customer returns with proportional refunds, receipt printing (PDF in the apps, printable page in the admin), customer purchase history, goods returned to suppliers and supplier payables with payments, report pages in the Filament admin (**uncommitted**).
+- Profile, staff, cash and live updates (ADR-028 – 032, 2026-10-14): own profile and password in the app; staff management (create, edit, roles, stores, deactivate, delete) in the app with `users.view/manage`; cash drawer shifts with counted close, pay in/out and difference (app + admin); refund method must match how the order was paid; dashboard net of returns; supplier payments can be corrected or voided; stock changes broadcast and the admin pages reload through Echo (**uncommitted**).
 - 027 Audit log: append-only `audit_logs` (explicit events in the action transaction + automatic master-data trail), Owner-only API + Filament + Flutter page (`25ed1fb`).
 - 037 Flutter web layout: responsive shell with navigation rail, wide dashboard with store switcher, env-driven CORS; plus paged lists, draft PO editing and POS "Update prices" (`25ed1fb`).
 - 025/026/028 Notifications, WebSocket (Reverb) and CSV exports: queued notifications stored in-app and pushed live; management activity covers PO placement/full receipt, adjustments, transfers, supplier returns/payments, and customer returns for `reports.view` users scoped to the store; ordinary sales do not create notification rows. Private channels `user.{id}`, `store.{id}`, and `stock.{id}` have server-side authorization; `StockChanged` refreshes stock/ledger through the API for users with `inventory.view`. Flutter shows the existing live toast/badge and refreshes affected screens. Exports run on the `exports` queue. FCM push not wired.
@@ -38,7 +39,7 @@ Git: `main` has one commit per task up to `3854c37` (401 fix) after `25ed1fb` (T
 
 ## Remaining
 
-- Follow-ups still open: bank/ESC-POS receipt printers, cash drawer and shifts, voiding or adjusting supplier payments, netting returns in the dashboard, CSV/PDF export of reports beyond TASK-028.
+- Follow-ups still open: ESC/POS receipt printers, chuyển ngữ (i18n), notifications for managers (purchase, adjustment, transfer, cash difference), FCM push, editing supplier returns, per-till drawers, CSV/PDF export of reports beyond TASK-028.
 - FCM push notifications (needs a Firebase project and credentials from the user).
 - 029–030 Offline POS + sync.
 - 031–035 Testing hardening, security audit, CI/CD (no `.github/`), deployment, portfolio docs (no root README).

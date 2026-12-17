@@ -27,6 +27,9 @@ class EditUser extends EditRecord
         /** @var User $user */
         $user = $this->getRecord();
         UserAccess::auditChange($user, $this->accessBefore);
+        if (! $user->is_active) {
+            $user->tokens()->delete(); // a deactivated user is signed out everywhere (ADR-030)
+        }
     }
 
     protected function getHeaderActions(): array

@@ -405,4 +405,30 @@ void main() {
     expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
     expect(bytes.length, greaterThan(2000)); // fonts are embedded
   });
+
+  testWidgets('a refund can only go back the way the customer paid', (
+    tester,
+  ) async {
+    final repo = await _pump(
+      tester,
+      permissions: const {'orders.view', 'orders.refund'},
+    );
+    final json = _orderJson();
+    (json['payments'] as List<dynamic>).first['method'] = 'card';
+    repo.order = Order.fromJson(json);
+    await tester.tap(find.text('ORD-000005'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('order-return')));
+    await tester.pumpAndSettle();
+
+    // Paid by card only: the dropdown offers nothing else, and the request says card.
+    expect(find.text('Card'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('return-plus-11')));
+    await tester.enterText(find.byKey(const Key('return-reason')), 'Damaged');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('return-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(repo.returned.single.method, PaymentMethod.card);
+  });
 }

@@ -14,7 +14,7 @@ class InventoriesTable
     {
         return $table
             // Stock and orders change from other screens (sales, receipts): the list reloads itself (ADR-028).
-            ->poll('15s')
+            ->poll(config('filament.broadcasting.echo') === null ? '15s' : '60s')
             ->columns([
                 TextColumn::make('store.name')->label('Store')->sortable(),
                 TextColumn::make('variant.product.name')->label('Product')->searchable(),

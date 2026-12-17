@@ -11,6 +11,7 @@ use App\Models\Role;
 use App\Models\Store;
 use App\Models\User;
 use App\Support\Authorization\PermissionCatalog as P;
+use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 
@@ -100,6 +101,23 @@ class UserAdminTest extends AdminTestCase
         $cashier->refresh();
         $this->assertSame('Renamed', $cashier->name);
         $this->assertSame($hash, $cashier->password);
+    }
+
+    public function test_deactivating_a_user_in_the_panel_signs_them_out_everywhere(): void
+    {
+        $manager = $this->userWithRole(P::MANAGER, $this->company);
+        $manager->createToken('phone');
+        $this->loginToPanel($this->userWithRole(P::OWNER, $this->company));
+
+        Livewire::test(EditUser::class, ['record' => $manager->getRouteKey()])
+            ->fillForm(['is_active' => false])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $manager->refresh();
+        $this->assertFalse($manager->is_active);
+        $this->assertSame(0, $manager->tokens()->count());
+        $this->assertFalse($manager->canAccessPanel(Filament::getCurrentPanel())); // and no admin access either
     }
 
     public function test_owner_cannot_delete_themselves(): void

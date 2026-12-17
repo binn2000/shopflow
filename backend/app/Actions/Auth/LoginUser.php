@@ -35,6 +35,13 @@ class LoginUser
             throw new AuthenticationException('Invalid credentials.');
         }
 
+        // Same answer as a wrong password: the response does not say the account exists but is switched off.
+        if (! $user->is_active) {
+            $this->failed($email, $user);
+
+            throw new AuthenticationException('Invalid credentials.');
+        }
+
         Audit::record(AuditEvent::AuthLogin, "{$user->name} signed in", $user, $user, context: ['device' => $deviceName]);
 
         return [

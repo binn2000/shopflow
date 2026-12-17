@@ -198,4 +198,31 @@ class OrderReturnTest extends TestCase
         $this->assertSame(17, $this->stock()); // 20 − 3 − 1 + one unit that came back (not two)
         $this->refund($otherOrder, $otherItem, 1, [], ['Idempotency-Key' => $key])->assertStatus(409);
     }
+
+    public function test_the_money_goes_back_the_way_it_came(): void
+    {
+        Sanctum::actingAs($this->cashier);
+        // 5 × 10,000 = 50,000, paid 30,000 by card and 20,000 in cash.
+        $orderId = $this->postJson("/api/v1/stores/{$this->main->id}/orders", [
+            'lines' => [['product_variant_id' => $this->coke->id, 'quantity' => 5]],
+            'expected_total' => 50000,
+            'payments' => [['method' => 'card', 'amount' => 30000], ['method' => 'cash', 'amount' => 20000]],
+        ], ['Idempotency-Key' => (string) Str::uuid()])->assertCreated()->json('data.id');
+        $itemId = Order::find($orderId)->items()->first()->id;
+        Sanctum::actingAs($this->manager);
+
+        // Never paid by bank transfer.
+        $this->refund($orderId, $itemId, 1, ['refund_method' => 'bank_transfer'])
+            ->assertStatus(422)->assertJsonValidationErrors(['refund_method']);
+        // 4 units = 40,000 cannot go back to a card that only took 30,000.
+        $this->refund($orderId, $itemId, 4, ['refund_method' => 'card'])
+            ->assertStatus(422)->assertJsonValidationErrors(['refund_method']);
+        $this->assertSame(0, \DB::table('order_returns')->count());
+        $this->assertSame(15, $this->stock()); // nothing was taken back
+
+        // 3 units = 30,000 by card is exactly what the card paid; one more by card is refused, by cash it is fine.
+        $this->refund($orderId, $itemId, 3, ['refund_method' => 'card'])->assertCreated();
+        $this->refund($orderId, $itemId, 1, ['refund_method' => 'card'])->assertStatus(422);
+        $this->refund($orderId, $itemId, 1, ['refund_method' => 'cash'])->assertCreated();
+    }
 }

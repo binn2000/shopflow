@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
  *
  *   owed = Σ goods received (goods_receipts.total) − Σ goods sent back (supplier_returns.total) − Σ payments
  *
- * A payment may name one purchase order; the same formula then applies to that order alone. Money is
+ * Voided payments do not count (ADR-029). A payment may name one purchase order; the same formula then applies to that order alone. Money is
  * integer VND (ADR-013). Values can be negative when a supplier was paid in advance; the payment action
  * never allows that (it refuses to pay more than is owed).
  */
@@ -25,7 +25,7 @@ final class Payables
             ->where('purchase_orders.supplier_id', $supplierId)
             ->sum('goods_receipts.total');
         $returned = (int) DB::table('supplier_returns')->where('supplier_id', $supplierId)->sum('total');
-        $paid = (int) DB::table('supplier_payments')->where('supplier_id', $supplierId)->sum('amount');
+        $paid = (int) DB::table('supplier_payments')->where('supplier_id', $supplierId)->whereNull('voided_at')->sum('amount');
 
         return self::result($received, $returned, $paid);
     }
@@ -35,7 +35,7 @@ final class Payables
     {
         $received = (int) DB::table('goods_receipts')->where('purchase_order_id', $purchaseOrderId)->sum('total');
         $returned = (int) DB::table('supplier_returns')->where('purchase_order_id', $purchaseOrderId)->sum('total');
-        $paid = (int) DB::table('supplier_payments')->where('purchase_order_id', $purchaseOrderId)->sum('amount');
+        $paid = (int) DB::table('supplier_payments')->where('purchase_order_id', $purchaseOrderId)->whereNull('voided_at')->sum('amount');
 
         return self::result($received, $returned, $paid);
     }
@@ -56,7 +56,7 @@ final class Payables
             ->pluck('amount', 'supplier_id');
         $returned = DB::table('supplier_returns')->where('company_id', $companyId)->groupBy('supplier_id')
             ->selectRaw('supplier_id, SUM(total) AS amount')->pluck('amount', 'supplier_id');
-        $paid = DB::table('supplier_payments')->where('company_id', $companyId)->groupBy('supplier_id')
+        $paid = DB::table('supplier_payments')->where('company_id', $companyId)->whereNull('voided_at')->groupBy('supplier_id')
             ->selectRaw('supplier_id, SUM(amount) AS amount')->pluck('amount', 'supplier_id');
 
         $rows = [];
@@ -76,7 +76,7 @@ final class Payables
     /**
      * The supplier's account, newest first: deliveries (+), returns (−), payments (−).
      *
-     * @return list<array{type: string, id: int, code: string|null, date: string, amount: int, purchase_order: array{id: int, code: string|null}|null, note: string|null}>
+     * @return list<array<string, mixed>>
      */
     public static function ledger(int $supplierId, int $limit = 100): array
     {
@@ -101,8 +101,13 @@ final class Payables
             ->leftJoin('purchase_orders', 'purchase_orders.id', '=', 'supplier_payments.purchase_order_id')
             ->where('supplier_payments.supplier_id', $supplierId)
             ->orderByDesc('supplier_payments.id')->limit($limit)
-            ->get(['supplier_payments.id', 'supplier_payments.code', 'supplier_payments.amount', 'supplier_payments.note', 'supplier_payments.created_at', 'purchase_orders.id AS po_id', 'purchase_orders.code AS po_code']) as $r) {
-            $entries[] = ['type' => 'supplier_payment', 'id' => (int) $r->id, 'code' => $r->code, 'date' => self::iso($r->created_at), 'amount' => -(int) $r->amount, 'purchase_order' => $po($r->po_id === null ? null : (int) $r->po_id, $r->po_code), 'note' => $r->note];
+            ->get(['supplier_payments.id', 'supplier_payments.code', 'supplier_payments.amount', 'supplier_payments.method', 'supplier_payments.reference', 'supplier_payments.paid_at', 'supplier_payments.voided_at', 'supplier_payments.void_reason', 'supplier_payments.note', 'supplier_payments.created_at', 'purchase_orders.id AS po_id', 'purchase_orders.code AS po_code']) as $r) {
+            $entries[] = [
+                'type' => 'supplier_payment', 'id' => (int) $r->id, 'code' => $r->code, 'date' => self::iso($r->created_at),
+                'amount' => -(int) $r->amount, 'purchase_order' => $po($r->po_id === null ? null : (int) $r->po_id, $r->po_code), 'note' => $r->note,
+                'method' => $r->method, 'reference' => $r->reference, 'paid_at' => (string) $r->paid_at,
+                'voided' => $r->voided_at !== null, 'void_reason' => $r->void_reason,
+            ];
         }
 
         usort($entries, fn (array $a, array $b) => [$b['date'], $b['id']] <=> [$a['date'], $a['id']]);

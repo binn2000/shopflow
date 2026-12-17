@@ -35,6 +35,7 @@ class PosController extends Controller
             'cashier_max_discount_percent' => DiscountPolicy::maxPercent(),
             'can_override_discount' => DiscountPolicy::canOverride($user),
             'discount_approval_ttl_minutes' => (int) config('pos.discount_approval_ttl_minutes'),
+            'shift_required' => (bool) config('pos.require_open_shift'),
         ]);
     }
 

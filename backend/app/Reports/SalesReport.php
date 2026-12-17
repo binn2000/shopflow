@@ -104,14 +104,14 @@ final class SalesReport
     /**
      * Revenue per local day; days without sales are included with zeros (chart-ready).
      *
-     * @return list<array{date: string, orders_count: int, revenue: int, net_revenue: int}>
+     * @return list<array{date: string, orders_count: int, revenue: int, net_revenue: int, returns_amount: int, revenue_after_returns: int}>
      */
     public static function byDay(Store $store, ReportPeriod $period): array
     {
         $tz = ReportPeriod::timezone();
         $buckets = [];
         foreach ($period->days() as $day) {
-            $buckets[$day] = ['date' => $day, 'orders_count' => 0, 'revenue' => 0, 'net_revenue' => 0];
+            $buckets[$day] = ['date' => $day, 'orders_count' => 0, 'revenue' => 0, 'net_revenue' => 0, 'returns_amount' => 0, 'revenue_after_returns' => 0];
         }
 
         self::completedOrders($store, $period)
@@ -122,6 +122,22 @@ final class SalesReport
                 $buckets[$day]['revenue'] += (int) $order->total;
                 $buckets[$day]['net_revenue'] += (int) $order->total - (int) $order->vat_total;
             });
+
+        // Returns are dated the day they were made (ADR-027), not the day of the sale.
+        DB::table('order_returns')
+            ->where('store_id', $store->id)
+            ->where('created_at', '>=', $period->startUtc())
+            ->where('created_at', '<', $period->endExclusiveUtc())
+            ->get(['created_at', 'refund_amount'])
+            ->each(function (object $return) use (&$buckets, $tz) {
+                $day = CarbonImmutable::parse($return->created_at, 'UTC')->setTimezone($tz)->toDateString();
+                $buckets[$day]['returns_amount'] += (int) $return->refund_amount;
+            });
+
+        foreach ($buckets as &$bucket) {
+            $bucket['revenue_after_returns'] = $bucket['revenue'] - $bucket['returns_amount'];
+        }
+        unset($bucket);
 
         return array_values($buckets);
     }

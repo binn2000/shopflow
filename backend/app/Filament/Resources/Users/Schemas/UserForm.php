@@ -10,6 +10,7 @@ use Filament\Facades\Filament;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
@@ -37,6 +38,8 @@ class UserForm
                     ->required(fn (string $operation) => $operation === 'create')
                     ->dehydrated(fn (?string $state) => filled($state)) // blank on edit = keep
                     ->helperText(fn (string $operation) => $operation === 'edit' ? 'Leave blank to keep the current password.' : null),
+                Toggle::make('is_active')->label('Active')->default(true)
+                    ->helperText('Inactive users cannot sign in and are signed out everywhere.'),
             ]),
             Section::make('Access')->schema([
                 Select::make('roles')

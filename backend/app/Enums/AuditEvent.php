@@ -29,7 +29,14 @@ enum AuditEvent: string
     case ExportLinkIssued = 'export.link_issued';
     case SupplierReturned = 'supplier_return.created';
     case SupplierPaid = 'supplier_payment.recorded';
+    case SupplierPaymentUpdated = 'supplier_payment.updated';
+    case SupplierPaymentVoided = 'supplier_payment.voided';
+    case CashShiftOpened = 'cash_shift.opened';
+    case CashShiftClosed = 'cash_shift.closed';
+    case CashMovementRecorded = 'cash_shift.movement';
     case UserAccessChanged = 'user.access_changed';
+    case UserPasswordChanged = 'user.password_changed';
+    case UserSessionsRevoked = 'user.sessions_revoked';
 
     public function label(): string
     {
@@ -55,6 +62,13 @@ enum AuditEvent: string
             self::ExportLinkIssued => 'Export download link issued',
             self::SupplierReturned => 'Goods returned to a supplier',
             self::SupplierPaid => 'Supplier payment recorded',
+            self::SupplierPaymentUpdated => 'Supplier payment edited',
+            self::SupplierPaymentVoided => 'Supplier payment voided',
+            self::UserPasswordChanged => 'Password changed',
+            self::UserSessionsRevoked => 'User signed out everywhere',
+            self::CashShiftOpened => 'Cash drawer opened',
+            self::CashShiftClosed => 'Cash drawer closed',
+            self::CashMovementRecorded => 'Cash paid in or out',
             self::UserAccessChanged => 'User roles / stores changed',
         };
     }

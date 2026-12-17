@@ -16,7 +16,7 @@ class PurchaseOrdersTable
     {
         return $table
             // Stock and orders change from other screens (sales, receipts): the list reloads itself (ADR-028).
-            ->poll('15s')
+            ->poll(config('filament.broadcasting.echo') === null ? '15s' : '60s')
             ->columns([
                 TextColumn::make('code')->searchable(),
                 TextColumn::make('created_at')->date()->sortable(),

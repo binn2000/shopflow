@@ -6,6 +6,7 @@ use App\Actions\Purchasing\ChangePurchaseOrderStatus;
 use App\Actions\Purchasing\CreatePurchaseOrder;
 use App\Actions\Purchasing\ReceivePurchaseOrder;
 use App\Enums\InventoryTransactionType as T;
+use App\Models\AuditLog;
 use App\Models\Company;
 use App\Models\Product;
 use App\Models\ProductVariant;
@@ -181,5 +182,82 @@ class PayablesTest extends TestCase
         $this->postJson("/api/v1/suppliers/{$this->supplier->id}/payments", ['amount' => 1000, 'method' => 'cash'])->assertNotFound();
         $this->assertSame(8, $this->stock());
         $this->assertDatabaseCount('supplier_payments', 0);
+    }
+
+    private function pay(int $amount, array $extra = []): int
+    {
+        return $this->postJson("/api/v1/suppliers/{$this->supplier->id}/payments", ['amount' => $amount, 'method' => 'cash', ...$extra])
+            ->assertCreated()->json('data.id');
+    }
+
+    private function balance(): int
+    {
+        return $this->getJson("/api/v1/suppliers/{$this->supplier->id}/payables")->assertOk()->json('data.balance');
+    }
+
+    public function test_a_payment_can_be_corrected_within_what_is_owed(): void
+    {
+        Sanctum::actingAs($this->owner);
+        $id = $this->pay(20000); // owed 56,000 → 36,000
+        $url = "/api/v1/suppliers/{$this->supplier->id}/payments/{$id}";
+
+        $this->patchJson($url, ['amount' => 26000, 'method' => 'bank_transfer', 'reference' => 'FT9', 'note' => 'fixed typo'])
+            ->assertOk()->assertJsonPath('data.amount', 26000)->assertJsonPath('data.method', 'bank_transfer');
+        $this->assertSame(30000, $this->balance());
+
+        // Everything that is owed (56,000) may be paid in this one payment, not a đồng more.
+        $this->patchJson($url, ['amount' => 56001])->assertStatus(422)->assertJsonValidationErrors(['amount']);
+        $this->patchJson($url, ['amount' => 56000])->assertOk();
+        $this->assertSame(0, $this->balance());
+
+        $this->assertDatabaseHas('audit_logs', ['event' => 'supplier_payment.updated']);
+        $log = AuditLog::where('event', 'supplier_payment.updated')->latest('id')->firstOrFail();
+        $this->assertSame(26000, $log->old_values['amount']);
+        $this->assertSame(56000, $log->new_values['amount']);
+    }
+
+    public function test_a_payment_can_be_voided_once_and_the_debt_comes_back(): void
+    {
+        Sanctum::actingAs($this->owner);
+        $id = $this->pay(30000);
+        $this->assertSame(26000, $this->balance());
+        $url = "/api/v1/suppliers/{$this->supplier->id}/payments/{$id}/void";
+
+        $this->postJson($url, [])->assertStatus(422)->assertJsonValidationErrors(['reason']);
+        $this->postJson($url, ['reason' => 'Paid the wrong supplier'])
+            ->assertOk()->assertJsonPath('data.voided', true)->assertJsonPath('data.void_reason', 'Paid the wrong supplier');
+
+        $this->assertSame(56000, $this->balance()); // owed again
+        $this->postJson($url, ['reason' => 'again'])->assertStatus(409);
+        $this->patchJson("/api/v1/suppliers/{$this->supplier->id}/payments/{$id}", ['amount' => 1000])->assertStatus(409);
+
+        // It stays in the ledger, struck out, and is on the audit trail.
+        $entry = collect($this->getJson("/api/v1/suppliers/{$this->supplier->id}/payables")->json('data.ledger'))
+            ->firstWhere('id', $id);
+        $this->assertTrue($entry['voided']);
+        $this->assertSame('Paid the wrong supplier', $entry['void_reason']);
+        $this->assertDatabaseHas('audit_logs', ['event' => 'supplier_payment.voided']);
+        // A voided payment frees the order again: the whole amount may be paid.
+        $this->pay(56000);
+        $this->assertSame(0, $this->balance());
+    }
+
+    public function test_voiding_and_editing_need_the_pay_permission_and_the_right_supplier(): void
+    {
+        Sanctum::actingAs($this->owner);
+        $id = $this->pay(10000);
+        $other = Supplier::factory()->for($this->company)->create();
+
+        // The payment does not belong to this supplier.
+        $this->patchJson("/api/v1/suppliers/{$other->id}/payments/{$id}", ['amount' => 5000])->assertNotFound();
+        $this->postJson("/api/v1/suppliers/{$other->id}/payments/{$id}/void", ['reason' => 'x'])->assertNotFound();
+
+        Sanctum::actingAs($this->userWithRole(P::WAREHOUSE, $this->company, [$this->main]));
+        $this->patchJson("/api/v1/suppliers/{$this->supplier->id}/payments/{$id}", ['amount' => 5000])->assertForbidden();
+        $this->postJson("/api/v1/suppliers/{$this->supplier->id}/payments/{$id}/void", ['reason' => 'x'])->assertForbidden();
+
+        Sanctum::actingAs($this->userWithRole(P::OWNER, Company::factory()->create(), []));
+        $this->postJson("/api/v1/suppliers/{$this->supplier->id}/payments/{$id}/void", ['reason' => 'x'])->assertNotFound();
+        $this->assertSame(0, \DB::table('supplier_payments')->whereNotNull('voided_at')->count());
     }
 }

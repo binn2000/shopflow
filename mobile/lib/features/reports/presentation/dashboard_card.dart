@@ -50,7 +50,7 @@ class _Body extends StatelessWidget {
         Text('Today · ${d.date}', style: theme.titleSmall),
         const SizedBox(height: 8),
         Text(
-          formatVnd(t.revenue),
+          formatVnd(t.revenueAfterReturns),
           key: const Key('dash-revenue'),
           style: theme.headlineMedium,
         ),
@@ -58,12 +58,18 @@ class _Body extends StatelessWidget {
           '${t.ordersCount} orders · average ${formatVnd(t.averageOrderValue)}',
           key: const Key('dash-orders'),
         ),
+        if (t.returnsCount > 0)
+          Text(
+            'Sold ${formatVnd(t.revenue)} · returned ${formatVnd(t.returnsAmount)}',
+            key: const Key('dash-returns'),
+            style: theme.bodySmall,
+          ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 16,
           runSpacing: 4,
           children: [
-            Text('Gross profit ${formatVnd(t.grossProfit)}'),
+            Text('Gross profit ${formatVnd(t.grossProfitAfterReturns)}'),
             Text('Stock value ${formatVnd(d.stock.valueAtCost)}'),
             if (d.stock.lowStockCount > 0)
               Text(

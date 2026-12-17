@@ -64,7 +64,10 @@ class _Content extends StatelessWidget {
           children: [
             _Kpi(
               'Revenue',
-              formatVnd(t.revenue),
+              formatVnd(t.revenueAfterReturns),
+              note: t.returnsCount > 0
+                  ? 'sold ${formatVnd(t.revenue)} · returned ${formatVnd(t.returnsAmount)}'
+                  : null,
               key: const Key('kpi-revenue'),
             ),
             _Kpi(
@@ -75,7 +78,7 @@ class _Content extends StatelessWidget {
             ),
             _Kpi(
               'Gross profit',
-              formatVnd(t.grossProfit),
+              formatVnd(t.grossProfitAfterReturns),
               key: const Key('kpi-profit'),
             ),
             _Kpi(
@@ -173,7 +176,10 @@ class _Bars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final max = days.fold(0, (m, d) => d.revenue > m ? d.revenue : m);
+    final max = days.fold(
+      0,
+      (m, d) => d.revenueAfterReturns > m ? d.revenueAfterReturns : m,
+    );
     final color = Theme.of(context).colorScheme.primary;
     return SizedBox(
       height: 160,
@@ -184,7 +190,7 @@ class _Bars extends StatelessWidget {
             Expanded(
               child: Tooltip(
                 message:
-                    '${d.date}: ${formatVnd(d.revenue)} · ${d.ordersCount} orders',
+                    '${d.date}: ${formatVnd(d.revenueAfterReturns)} · ${d.ordersCount} orders',
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
@@ -192,7 +198,7 @@ class _Bars extends StatelessWidget {
                       child: FractionallySizedBox(
                         heightFactor: max == 0
                             ? 0.02
-                            : (d.revenue / max).clamp(0.02, 1),
+                            : (d.revenueAfterReturns / max).clamp(0.02, 1),
                         child: Container(
                           key: Key('bar-${d.date}'),
                           margin: const EdgeInsets.symmetric(horizontal: 6),

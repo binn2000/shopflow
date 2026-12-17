@@ -42,6 +42,12 @@ const staffDestinations = <NavDestination>[
     permission: 'orders.view',
   ),
   NavDestination(
+    label: 'Cash drawer',
+    icon: Icons.payments_outlined,
+    path: '/cash',
+    permission: 'cash.manage',
+  ),
+  NavDestination(
     label: 'Customers',
     icon: Icons.people_outline,
     path: '/customers',
@@ -90,6 +96,12 @@ const staffDestinations = <NavDestination>[
     permission: 'reports.view',
   ),
   NavDestination(
+    label: 'Staff',
+    icon: Icons.badge_outlined,
+    path: '/staff',
+    permission: 'users.view',
+  ),
+  NavDestination(
     label: 'Audit log',
     icon: Icons.shield_outlined,
     path: '/audit-log',
@@ -99,6 +111,11 @@ const staffDestinations = <NavDestination>[
     label: 'Notifications',
     icon: Icons.notifications_none,
     path: notificationsPath,
+  ),
+  NavDestination(
+    label: 'My account',
+    icon: Icons.account_circle_outlined,
+    path: '/profile',
   ),
 ];
 

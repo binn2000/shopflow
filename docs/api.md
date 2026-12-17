@@ -180,3 +180,26 @@ Order resources now also carry `returned_total`, `returns[]` (detail only) and, 
 Owed = Σ goods receipts − Σ supplier returns − Σ payments (computed from the documents, never stored). The sales report summary gains `returns_count`, `returns_amount`, `returns_vat`, `returned_cost`, `revenue_after_returns` and `gross_profit_after_returns`; `revenue` and `gross_profit` stay what the till took (returns are reported on the day of the return).
 
 Printable receipt for the admin: `GET /receipts/{order}` (web session of the admin panel, same rule as viewing the order; guests are redirected to `/admin/login`). The apps build the receipt themselves as a PDF from the order resource.
+
+## Profile, staff, cash drawer, payment corrections (ADR-029 – ADR-031)
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| PATCH | /profile | signed in | body `name?`, `email?`, `current_password` (required with `email`, must be the user's own password). Roles and stores are not editable here. 200 → `{user}` |
+| POST | /profile/password | signed in, throttled like login | body `current_password`, `password` (≥ 8, different from current), `password_confirmation`. Every other token is revoked; audit `user.password_changed` |
+| GET | /staff, /staff/{id} | `users.view` | the company's users with `roles[{name,label}]`, `stores[]`, `is_active`, `access_all`; `q` (name/email), `role`, `is_active`, `per_page` |
+| GET | /staff/roles | `users.view` | assignable roles (never Super Admin) |
+| POST | /staff | `users.manage` | body `name`, `email` (unique, lower-cased), `password` (≥ 8), `roles` (names, 1–5, never `super_admin`), `store_ids?` (only the company's stores), `is_active?`. Access is audited (`user.access_changed`) |
+| PATCH | /staff/{id} | `users.manage` | any of the above; nobody can deactivate or change the roles of their own account (422). A new password or deactivation revokes all the user's tokens (`user.sessions_revoked`) |
+| DELETE | /staff/{id} | `users.manage` | refused for yourself (403) and for a user with history (sales, receipts…) → 409 "deactivate instead" |
+| GET | /stores/{store}/cash-shifts/current | `cash.manage` or `cash.view` | the open shift with its live `summary`, or `data: {}` when the drawer is closed |
+| POST | /stores/{store}/cash-shifts | `cash.manage` | open: `opening_float` (int ≥ 0), `note?`. One open shift per store → 409 |
+| POST | /stores/{store}/cash-shifts/{id}/movements | `cash.manage` | `type` (`pay_in\|pay_out`), `amount`, `reason`; a pay out above the expected cash → 422; closed shift → 409 |
+| POST | /stores/{store}/cash-shifts/{id}/close | `cash.manage` | `counted_cash`, `note` (**required when counted ≠ expected**, 422). Stores `expected_cash` and `difference` (counted − expected). Closed twice → 409 |
+| GET | /stores/{store}/cash-shifts, /{id} | `cash.view` (Manager, Owner) | history (`status=open\|closed`) and detail with `summary` + `movements` |
+| PATCH | /suppliers/{id}/payments/{payment} | `payables.pay` | correct `amount`, `method`, `paid_at`, `reference`, `note` of a payment of this supplier; the amount is checked as if the payment did not exist (never beyond what is owed, in total or on its order); a voided payment → 409; audit keeps old and new values |
+| POST | /suppliers/{id}/payments/{payment}/void | `payables.pay` | body `reason`; the payment stays in the ledger (`voided`, `void_reason`) and no longer counts as paid; twice → 409 |
+
+Cash drawer: `summary` = `{opening_float, cash_sales, cash_cancellations, cash_returns, pay_in, pay_out, expected_cash, orders_count, card_sales, bank_transfer_sales}` for the shift's window `[opened_at, closed_at or now]`; expected = float + cash sales − cash given back for cancelled sales − cash refunded for returns + pay in − pay out. With `POS_REQUIRE_OPEN_SHIFT=true` a sale with a cash payment is refused (409 "Open the cash drawer before taking cash.") while no shift is open; `GET /pos/config` returns `shift_required`.
+
+Returns (ADR-029): `refund_method` must be a method the order was paid with, and per method no more than was paid by it minus earlier refunds by it (422 `errors.refund_method`). The dashboard `today` and `last_7_days` carry `returns_*` and `revenue_after_returns` (by the day of the return); users have `is_active` and an inactive user cannot sign in (the same 401 as a wrong password).

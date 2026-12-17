@@ -45,6 +45,9 @@ class AuthController extends AsyncNotifier<User?> {
     state = AsyncData(user);
   }
 
+  /// The signed-in user changed their own details (profile screen): keep the session in sync.
+  void updateUser(User user) => state = AsyncData(user);
+
   Future<void> logout() async {
     await LogoutUseCase(_repo)();
     state = const AsyncData(null);

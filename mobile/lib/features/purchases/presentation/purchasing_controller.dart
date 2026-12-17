@@ -223,3 +223,29 @@ Future<void> paySupplier(
   ref.invalidate(payablesOverviewProvider);
   ref.invalidate(supplierAccountProvider);
 }
+
+Future<void> updateSupplierPayment(
+  WidgetRef ref,
+  int supplierId,
+  int paymentId,
+  SupplierPaymentInput input,
+) async {
+  await ref
+      .read(purchasingRepositoryProvider)
+      .updateSupplierPayment(supplierId, paymentId, input);
+  ref.invalidate(payablesOverviewProvider);
+  ref.invalidate(supplierAccountProvider);
+}
+
+Future<void> voidSupplierPayment(
+  WidgetRef ref,
+  int supplierId,
+  int paymentId,
+  String reason,
+) async {
+  await ref
+      .read(purchasingRepositoryProvider)
+      .voidSupplierPayment(supplierId, paymentId, reason);
+  ref.invalidate(payablesOverviewProvider);
+  ref.invalidate(supplierAccountProvider);
+}

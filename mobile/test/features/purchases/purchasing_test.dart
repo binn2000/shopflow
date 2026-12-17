@@ -73,6 +73,8 @@ class _Repo implements PurchasingRepository {
   List<SupplierReturnLine>? returnedLines;
   String? returnReason;
   int owed = 100000;
+  final List<({int payment, SupplierPaymentInput input})> updates = [];
+  final List<({int payment, String reason})> voids = [];
   final List<({int supplier, SupplierPaymentInput input})> payments = [];
 
   @override
@@ -137,6 +139,8 @@ class _Repo implements PurchasingRepository {
             date: DateTime(2026, 10, 9, 9),
             amount: -58400,
             note: 'FT123',
+            method: 'bank_transfer',
+            reference: 'FT123',
           ),
           LedgerEntry(
             type: LedgerEntryType.goodsReceipt,
@@ -148,6 +152,24 @@ class _Repo implements PurchasingRepository {
           ),
         ],
       );
+
+  @override
+  Future<void> updateSupplierPayment(
+    int supplierId,
+    int paymentId,
+    SupplierPaymentInput input,
+  ) async {
+    updates.add((payment: paymentId, input: input));
+  }
+
+  @override
+  Future<void> voidSupplierPayment(
+    int supplierId,
+    int paymentId,
+    String reason,
+  ) async {
+    voids.add((payment: paymentId, reason: reason));
+  }
 
   @override
   Future<void> paySupplier(int supplierId, SupplierPaymentInput input) async {
@@ -703,5 +725,78 @@ void main() {
   ) async {
     await _pump(tester, permissions: _manager, initial: '/suppliers');
     expect(find.byKey(const ValueKey('supplier-account-9')), findsNothing);
+  });
+
+  testWidgets('a payment can be corrected from the ledger', (tester) async {
+    final repo = await _pump(
+      tester,
+      permissions: {..._manager, 'payables.view', 'payables.pay'},
+      initial: '/payables/9',
+    );
+    await tester.tap(find.byKey(const ValueKey('payment-menu-2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+
+    // Pre-filled with the payment; the limit is what is owed plus its own amount.
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('pay-amount')))
+          .controller!
+          .text,
+      '58400',
+    );
+    await tester.enterText(find.byKey(const Key('pay-amount')), '158401');
+    await tester.tap(find.byKey(const Key('pay-confirm')));
+    await tester.pump();
+    expect(find.text('Enter an amount up to 158.400 ₫'), findsOneWidget);
+    expect(repo.updates, isEmpty);
+
+    await tester.enterText(find.byKey(const Key('pay-amount')), '50000');
+    await tester.tap(find.byKey(const Key('pay-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(repo.updates.single.payment, 2);
+    expect(repo.updates.single.input.amount, 50000);
+    expect(repo.updates.single.input.method, 'bank_transfer');
+    expect(repo.updates.single.input.reference, 'FT123');
+  });
+
+  testWidgets('a payment is voided with a reason', (tester) async {
+    final repo = await _pump(
+      tester,
+      permissions: {..._manager, 'payables.view', 'payables.pay'},
+      initial: '/payables/9',
+    );
+    await tester.tap(find.byKey(const ValueKey('payment-menu-2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Void'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('void-confirm')))
+          .onPressed,
+      isNull,
+    ); // a reason is required
+    await tester.enterText(
+      find.byKey(const Key('void-reason')),
+      'Wrong supplier',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('void-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(repo.voids.single.payment, 2);
+    expect(repo.voids.single.reason, 'Wrong supplier');
+    expect(find.text('PAY-000002 voided'), findsOneWidget);
+  });
+
+  testWidgets('no edit or void menu without payables.pay', (tester) async {
+    await _pump(
+      tester,
+      permissions: {..._manager, 'payables.view'},
+      initial: '/payables/9',
+    );
+    expect(find.byKey(const ValueKey('payment-menu-2')), findsNothing);
   });
 }

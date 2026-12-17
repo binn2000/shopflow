@@ -61,15 +61,23 @@ class DayTotal {
     required this.date,
     required this.ordersCount,
     required this.revenue,
-  });
+    this.returnsAmount = 0,
+    int? revenueAfterReturns,
+  }) : revenueAfterReturns = revenueAfterReturns ?? revenue;
   final String date; // Y-m-d
   final int ordersCount;
   final int revenue;
+
+  /// Refunds made that day for returned items (ADR-027) and what is left of the day's takings.
+  final int returnsAmount;
+  final int revenueAfterReturns;
 
   factory DayTotal.fromJson(Map<String, dynamic> j) => DayTotal(
     date: j['date'] as String,
     ordersCount: j['orders_count'] as int,
     revenue: j['revenue'] as int,
+    returnsAmount: j['returns_amount'] as int? ?? 0,
+    revenueAfterReturns: j['revenue_after_returns'] as int?,
   );
 }
 

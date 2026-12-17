@@ -35,10 +35,10 @@ _Recorded during the 2026-10-07 audit. Not fixed — address in the relevant tas
 - POS cart is in memory only (lost on app restart); acceptable until TASK-029.
 - `PricingResult::vatByRate` is an int-keyed PHP array; a cart with only VAT 0% would JSON-encode as a list. Cast to object when exposing it (noted in code).
 - `freezed` / `json_serializable` / `build_runner` are declared in `pubspec.yaml` but unused.
-- Returns (ADR-027): the refund method is not checked against how the customer paid (a card sale may be refunded in cash); there is no cash drawer, so cash refunds are not reconciled with a shift.
-- Returns: the dashboard and the day-by-day chart do not net returns (only the sales report summary has `*_after_returns`); a return is dated the day it is made.
+- Cash drawer (ADR-031): shifts are derived by time window, so a sale in the very second a shift closes counts in that shift, and two shifts opened in the same second could count a sale twice; there is one drawer per store (no separate tills), no denominations count and no safe/bank deposit reconciliation beyond pay outs.
+- Returns: a return is dated the day it is made, so the day of the sale keeps its takings; the dashboard shows revenue after returns per day.
 - Supplier returns are credited at the latest delivery price of the item on the order; if an order was delivered at different prices the credit can differ from the cost of the units actually sent back.
-- Supplier payments and returns cannot be edited or voided (immutable); correcting a wrong payment needs a new adjusting document that does not exist yet. Payables are company-wide and ignore store scope (they need `payables.view`, Manager and Owner only).
+- Supplier payments can be corrected or voided, but supplier returns still cannot be edited. Payables are company-wide and ignore store scope (they need `payables.view`, Manager and Owner only).
 - Receipts: the PDF is built in the app (Roboto from `mobile/assets/fonts`) and sent to the system print dialog; it was not tried on a real thermal printer, and Bluetooth/ESC-POS printing is not supported.
 - Audit log: entries are never pruned (no retention policy yet) and the Flutter page has no date or user filter (the API supports them).
 - Flutter web: no PWA/offline caching; `API_BASE_URL` is fixed at build time (`--dart-define`).

@@ -57,4 +57,18 @@ abstract class PurchasingRepository {
   Future<PayablesOverview> payables({bool owingOnly});
   Future<SupplierAccount> supplierAccount(int supplierId);
   Future<void> paySupplier(int supplierId, SupplierPaymentInput input);
+
+  /// Corrects a payment (amount, method, reference, note); never beyond what is owed.
+  Future<void> updateSupplierPayment(
+    int supplierId,
+    int paymentId,
+    SupplierPaymentInput input,
+  );
+
+  /// Voids a payment: it stays in the ledger, struck out, and counts as owed again.
+  Future<void> voidSupplierPayment(
+    int supplierId,
+    int paymentId,
+    String reason,
+  );
 }

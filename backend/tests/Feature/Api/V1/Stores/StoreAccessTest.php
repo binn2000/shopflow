@@ -133,6 +133,6 @@ class StoreAccessTest extends TestCase
             ->assertJsonPath('data.user.roles', ['cashier'])
             ->assertJsonPath('data.user.company_id', $this->company->id)
             ->assertJsonCount(1, 'data.user.stores')
-            ->assertJsonFragment(['permissions' => ['stores.view', 'products.view', 'orders.view', 'orders.create', 'inventory.view', 'customers.view', 'customers.create']]);
+            ->assertJsonFragment(['permissions' => ['stores.view', 'products.view', 'orders.view', 'orders.create', 'inventory.view', 'customers.view', 'customers.create', 'cash.manage']]);
     }
 }

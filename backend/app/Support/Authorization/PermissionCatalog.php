@@ -61,6 +61,8 @@ final class PermissionCatalog
         'payables.view' => 'View what is owed to suppliers',
         'payables.pay' => 'Record payments to suppliers',
         'audit.view' => 'View the audit log',
+        'cash.manage' => 'Open and close the cash drawer, pay cash in and out',
+        'cash.view' => 'View the cash shifts of the store, including other people\'s',
     ];
 
     /**
@@ -86,6 +88,7 @@ final class PermissionCatalog
                 'suppliers.view', 'suppliers.manage',
                 'purchases.view', 'purchases.create', 'purchases.receive', 'purchases.cancel', 'purchases.return',
                 'payables.view', 'payables.pay',
+                'cash.manage', 'cash.view',
             ],
             self::CASHIER => [
                 'stores.view',
@@ -93,6 +96,7 @@ final class PermissionCatalog
                 'orders.view', 'orders.create',
                 'inventory.view',
                 'customers.view', 'customers.create',
+                'cash.manage',
             ],
             self::WAREHOUSE => [
                 'stores.view',

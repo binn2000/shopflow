@@ -3,12 +3,16 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Purchasing\RecordSupplierPayment;
+use App\Actions\Purchasing\UpdateSupplierPayment;
+use App\Actions\Purchasing\VoidSupplierPayment;
 use App\Enums\PaymentMethod;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Purchasing\StoreSupplierPaymentRequest;
+use App\Http\Requests\Purchasing\UpdateSupplierPaymentRequest;
 use App\Http\Resources\SupplierPaymentResource;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
+use App\Models\SupplierPayment;
 use App\Models\User;
 use App\Purchasing\Payables;
 use App\Reports\ReportPeriod;
@@ -79,5 +83,41 @@ class PayableController extends Controller
         $payment->load(['purchaseOrder:id,code', 'creator:id,name']);
 
         return ApiResponse::created(new SupplierPaymentResource($payment), 'Payment recorded');
+    }
+
+    /** Corrects amount, method, date, reference or note of a payment of this supplier (ADR-029). */
+    public function updatePayment(UpdateSupplierPaymentRequest $request, Supplier $supplier, SupplierPayment $payment, UpdateSupplierPayment $update): JsonResponse
+    {
+        Gate::authorize('payables.pay');
+        Gate::authorize('view', $supplier);
+        $this->assertOwnedBy($supplier, $payment);
+        /** @var User $user */
+        $user = $request->user();
+
+        $payment = $update->execute($payment, $user, $request->validated());
+        $payment->load(['purchaseOrder:id,code', 'creator:id,name']);
+
+        return ApiResponse::success(new SupplierPaymentResource($payment), 'Payment updated');
+    }
+
+    /** Voids a payment: it stays in the ledger but no longer counts as paid. */
+    public function voidPayment(Request $request, Supplier $supplier, SupplierPayment $payment, VoidSupplierPayment $void): JsonResponse
+    {
+        Gate::authorize('payables.pay');
+        Gate::authorize('view', $supplier);
+        $this->assertOwnedBy($supplier, $payment);
+        $data = $request->validate(['reason' => ['required', 'string', 'max:500']]);
+        /** @var User $user */
+        $user = $request->user();
+
+        $payment = $void->execute($payment, $user, $data['reason']);
+        $payment->load(['purchaseOrder:id,code', 'creator:id,name']);
+
+        return ApiResponse::success(new SupplierPaymentResource($payment), 'Payment voided');
+    }
+
+    private function assertOwnedBy(Supplier $supplier, SupplierPayment $payment): void
+    {
+        abort_if($payment->supplier_id !== $supplier->id, 404);
     }
 }

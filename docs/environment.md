@@ -32,6 +32,12 @@ cd build/web && python3 -m http.server 8090      # open http://127.0.0.1:8090
 ```
 The API must allow that origin: `CORS_ALLOWED_ORIGINS=http://127.0.0.1:8090` and `REVERB_ALLOWED_ORIGINS=http://127.0.0.1:8090` in `backend/.env` (restart the API and `bin/reverb.sh`). Windows ≥ 900 px wide get the navigation rail (extended ≥ 1200 px); narrower windows keep the phone layout.
 
+## Live updates in the admin panel
+With `BROADCAST_CONNECTION=reverb` and the Reverb keys in `backend/.env`, the admin pages (stock, ledger, purchase orders, orders, sales and stock reports) reload themselves when something changes, through Laravel Echo + Reverb. The browser reaches Reverb at `REVERB_HOST:REVERB_PORT` (override with `REVERB_BROWSER_HOST` / `REVERB_BROWSER_PORT` when the browser must use another address), and authorises its channels with the admin session at `/broadcasting/auth`. Keep `bin/reverb.sh` and `bin/worker.sh` running (broadcasts are queued). Without Reverb the pages poll every 15 s.
+
+## Cash drawer
+`POS_REQUIRE_OPEN_SHIFT=true` (default false) makes the till refuse cash sales while no cash shift is open at the store. Cashiers open and close the drawer in the app (Cash drawer); managers read every shift in the admin (Sales → Cash shifts).
+
 ## Receipts
 The Flutter app builds the receipt as a PDF (`pdf` + `printing` packages, Roboto from `mobile/assets/fonts`, copied from the Flutter SDK because the built-in PDF fonts cannot draw Vietnamese or ₫) and opens the system print dialog (on the web, the browser's). The admin panel opens `GET /receipts/{order}` in a new tab (needs the admin session) with a print stylesheet for an 80 mm roll.
 

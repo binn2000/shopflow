@@ -100,7 +100,9 @@ void main() {
     await _pumpHome(tester, {'reports.view'});
 
     expect(find.byKey(const Key('dashboard-card')), findsOneWidget);
-    expect(find.text('59.800 ₫'), findsOneWidget);
+    // What the shop kept: 59.800 sold − 12.000 returned.
+    expect(find.text('47.800 ₫'), findsOneWidget);
+    expect(find.text('Sold 59.800 ₫ · returned 12.000 ₫'), findsOneWidget);
     expect(find.text('2 orders · average 29.900 ₫'), findsOneWidget);
     expect(find.text('1 low stock'), findsOneWidget);
     expect(find.text('1 deliveries waiting'), findsOneWidget);

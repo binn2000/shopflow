@@ -122,7 +122,7 @@ class RealtimeController extends Notifier<RealtimeStatus> {
           ref.invalidate(orderListProvider);
           ref.invalidate(salesReportProvider);
         }
-      case 'order.completed' || 'order.cancelled':
+      case 'order.completed' || 'order.cancelled' || 'order.returned':
         ref.invalidate(dashboardProvider);
         ref.invalidate(salesReportProvider);
         ref.invalidate(orderListProvider);

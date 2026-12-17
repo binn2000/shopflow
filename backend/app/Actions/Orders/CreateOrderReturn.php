@@ -7,7 +7,9 @@ use App\Enums\AuditEvent;
 use App\Enums\InventoryTransactionType;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
+use App\Enums\PaymentStatus;
 use App\Events\ManagementActivity;
+use App\Events\OrderReturned;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderReturn;
@@ -120,6 +122,8 @@ class CreateOrderReturn
                 throw ValidationException::withMessages($errors);
             }
 
+            $this->assertRefundableBy($locked, $method, (int) array_sum(array_column($computed, 2)));
+
             $return = new OrderReturn;
             $return->forceFill([
                 'company_id' => $locked->company_id,
@@ -182,7 +186,50 @@ class CreateOrderReturn
                 ['store_id' => $locked->store_id, 'order_id' => $locked->id, 'order_return_id' => $return->id],
             );
 
+            OrderReturned::dispatch($return); // after commit: dashboards reload
+
             return new ReturnResult($return, false);
         });
+    }
+
+    /**
+     * The money goes back the way it came (ADR-029): the method must be one the customer paid this order with,
+     * and per method no more than was paid by it (minus what earlier returns already gave back that way).
+     * An order that took no payment (total 0) has nothing to refund.
+     *
+     * @throws ValidationException
+     */
+    private function assertRefundableBy(Order $order, PaymentMethod $method, int $refund): void
+    {
+        if ($refund === 0) {
+            return;
+        }
+
+        /** @var array<string, int> $paid method => amount applied to the order */
+        $paid = $order->payments()->where('status', PaymentStatus::Paid)->get()
+            ->groupBy(fn ($p) => $p->method->value)
+            ->map(fn ($rows) => (int) $rows->sum('amount'))
+            ->all();
+        if ($paid === []) {
+            return;
+        }
+
+        if (! isset($paid[$method->value])) {
+            $allowed = implode(', ', array_keys($paid));
+            throw ValidationException::withMessages([
+                'refund_method' => "This order was not paid by {$method->value}; refund by: {$allowed}.",
+            ]);
+        }
+
+        $refunded = (int) DB::table('order_returns')
+            ->where('order_id', $order->id)
+            ->where('refund_method', $method->value)
+            ->sum('refund_amount');
+        $left = $paid[$method->value] - $refunded;
+        if ($refund > $left) {
+            throw ValidationException::withMessages([
+                'refund_method' => 'Only '.Money::format(max(0, $left))." can still be refunded by {$method->value} (paid ".Money::format($paid[$method->value]).'); choose another method or split the return.',
+            ]);
+        }
     }
 }

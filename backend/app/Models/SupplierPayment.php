@@ -9,11 +9,12 @@ use Illuminate\Support\Carbon;
 use LogicException;
 
 /**
- * Money paid to a supplier (ADR-027), optionally against one purchase order. Immutable: a mistake is
- * not edited away (there is no delete); it stays visible in the supplier's ledger.
+ * Money paid to a supplier (ADR-027), optionally against one purchase order. There is no delete: a mistake is
+ * edited (the audit trail keeps old and new values) or voided (the row stays in the ledger, struck out; ADR-029).
  *
  * @property PaymentMethod $method
  * @property Carbon $paid_at
+ * @property Carbon|null $voided_at
  * @property Carbon $created_at
  */
 class SupplierPayment extends Model
@@ -35,7 +36,13 @@ class SupplierPayment extends Model
             'method' => PaymentMethod::class,
             'amount' => 'integer',
             'paid_at' => 'date',
+            'voided_at' => 'datetime',
         ];
+    }
+
+    public function isVoided(): bool
+    {
+        return $this->voided_at !== null;
     }
 
     /** @return BelongsTo<Supplier, $this> */

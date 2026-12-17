@@ -142,24 +142,86 @@ class SupplierAccountPage extends ConsumerWidget {
                 key: ValueKey('ledger-${e.type.value}-${e.id}'),
                 contentPadding: EdgeInsets.zero,
                 dense: true,
-                title: Text('${e.type.label} · ${e.code}'),
+                title: Text(
+                  '${e.type.label} · ${e.code}',
+                  style: e.voided
+                      ? const TextStyle(decoration: TextDecoration.lineThrough)
+                      : null,
+                ),
                 subtitle: Text(
                   [
                     formatDateTime(e.date),
                     ?e.purchaseOrderCode,
-                    if (e.note != null && e.note!.isNotEmpty) e.note!,
+                    if (e.voided)
+                      'voided: ${e.voidReason ?? ''}'
+                    else if (e.note != null && e.note!.isNotEmpty)
+                      e.note!,
                   ].join(' · '),
                 ),
-                trailing: Text(
-                  e.amount < 0
-                      ? '− ${formatVnd(-e.amount)}'
-                      : formatVnd(e.amount),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      e.amount < 0
+                          ? '− ${formatVnd(-e.amount)}'
+                          : formatVnd(e.amount),
+                      style: e.voided
+                          ? const TextStyle(
+                              decoration: TextDecoration.lineThrough,
+                            )
+                          : null,
+                    ),
+                    if (canPay && e.isPayment && !e.voided)
+                      PopupMenuButton<String>(
+                        key: ValueKey('payment-menu-${e.id}'),
+                        onSelected: (v) => v == 'edit'
+                            ? _edit(context, a, e)
+                            : _void(context, ref, a, e),
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(value: 'edit', child: Text('Edit')),
+                          PopupMenuItem(value: 'void', child: Text('Void')),
+                        ],
+                      ),
+                  ],
                 ),
               ),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _edit(BuildContext context, SupplierAccount a, LedgerEntry e) =>
+      showDialog<bool>(
+        context: context,
+        builder: (_) => PayDialog(
+          supplierId: supplierId,
+          supplierName: a.name,
+          owed:
+              a.balance -
+              e.amount, // e.amount is negative: its own amount is free again
+          editing: e,
+        ),
+      );
+
+  Future<void> _void(
+    BuildContext context,
+    WidgetRef ref,
+    SupplierAccount a,
+    LedgerEntry e,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (_) => _VoidReasonDialog(code: e.code),
+    );
+    if (reason == null) return;
+    try {
+      await voidSupplierPayment(ref, supplierId, e.id, reason);
+      messenger.showSnackBar(SnackBar(content: Text('${e.code} voided')));
+    } on ApiException catch (err) {
+      messenger.showSnackBar(SnackBar(content: Text(err.message)));
+    }
   }
 
   Widget _row(
@@ -193,21 +255,31 @@ class PayDialog extends ConsumerStatefulWidget {
     required this.supplierId,
     required this.supplierName,
     required this.owed,
+    this.editing,
   });
 
   final int supplierId;
   final String supplierName;
+
+  /// The most that may be entered: what is owed, plus this payment's own amount when it is being corrected.
   final int owed;
+
+  /// The payment being corrected (null = a new payment).
+  final LedgerEntry? editing;
 
   @override
   ConsumerState<PayDialog> createState() => _PayDialogState();
 }
 
 class _PayDialogState extends ConsumerState<PayDialog> {
-  late final _amount = TextEditingController(text: '${widget.owed}');
-  final _reference = TextEditingController();
-  final _note = TextEditingController();
-  String _method = 'bank_transfer';
+  late final _amount = TextEditingController(
+    text: '${widget.editing == null ? widget.owed : -widget.editing!.amount}',
+  );
+  late final _reference = TextEditingController(
+    text: widget.editing?.reference ?? '',
+  );
+  late final _note = TextEditingController(text: widget.editing?.note ?? '');
+  late String _method = widget.editing?.method ?? 'bank_transfer';
   bool _busy = false;
   String? _error;
 
@@ -233,16 +305,18 @@ class _PayDialogState extends ConsumerState<PayDialog> {
       _error = null;
     });
     try {
-      await paySupplier(
-        ref,
-        widget.supplierId,
-        SupplierPaymentInput(
-          amount: _value,
-          method: _method,
-          reference: _reference.text,
-          note: _note.text,
-        ),
+      final input = SupplierPaymentInput(
+        amount: _value,
+        method: _method,
+        reference: _reference.text,
+        note: _note.text,
       );
+      final editing = widget.editing;
+      if (editing == null) {
+        await paySupplier(ref, widget.supplierId, input);
+      } else {
+        await updateSupplierPayment(ref, widget.supplierId, editing.id, input);
+      }
       if (mounted) Navigator.of(context).pop(true);
     } on ApiException catch (e) {
       if (mounted) {
@@ -264,7 +338,11 @@ class _PayDialogState extends ConsumerState<PayDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text('Pay ${widget.supplierName}'),
+      title: Text(
+        widget.editing == null
+            ? 'Pay ${widget.supplierName}'
+            : 'Edit payment ${widget.editing!.code}',
+      ),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -322,9 +400,60 @@ class _PayDialogState extends ConsumerState<PayDialog> {
         FilledButton(
           key: const Key('pay-confirm'),
           onPressed: _busy ? null : _submit,
-          child: const Text('Pay'),
+          child: Text(widget.editing == null ? 'Pay' : 'Save'),
         ),
       ],
     );
   }
+}
+
+class _VoidReasonDialog extends StatefulWidget {
+  const _VoidReasonDialog({required this.code});
+  final String code;
+
+  @override
+  State<_VoidReasonDialog> createState() => _VoidReasonDialogState();
+}
+
+class _VoidReasonDialogState extends State<_VoidReasonDialog> {
+  final _reason = TextEditingController();
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text('Void ${widget.code}?'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text(
+          'The payment stays in the ledger, struck out, and the amount counts as owed again.',
+        ),
+        TextField(
+          key: const Key('void-reason'),
+          controller: _reason,
+          maxLength: 500,
+          decoration: const InputDecoration(labelText: 'Reason'),
+          onChanged: (_) => setState(() {}),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Back'),
+      ),
+      FilledButton(
+        key: const Key('void-confirm'),
+        onPressed: _reason.text.trim().isEmpty
+            ? null
+            : () => Navigator.pop(context, _reason.text.trim()),
+        child: const Text('Void'),
+      ),
+    ],
+  );
 }

@@ -4,12 +4,13 @@ namespace App\Listeners;
 
 use App\Events\OrderCancelled;
 use App\Events\OrderCompleted;
+use App\Events\OrderReturned;
 use App\Jobs\WarmDashboardCache;
 use App\Reports\DashboardCache;
 use Throwable;
 
 /**
- * A sale or a cancellation changes today's numbers: drop the cached dashboard right away (so the next
+ * A sale, a cancellation or a return changes today's numbers: drop the cached dashboard right away (so the next
  * read is never stale) and rebuild it in the background (TASK-023/024, ADR-023).
  *
  * The cache is an optimisation and must never break a sale: this runs after the order is committed,
@@ -18,7 +19,7 @@ use Throwable;
  */
 class RefreshDashboardCache
 {
-    public function handle(OrderCompleted|OrderCancelled $event): void
+    public function handle(OrderCompleted|OrderCancelled|OrderReturned $event): void
     {
         $store = $event->order->store;
 
