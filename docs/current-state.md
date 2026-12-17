@@ -26,7 +26,7 @@ Git: `main` has one commit per task up to `3854c37` (401 fix) after `25ed1fb` (T
 - Follow-ups (ADR-027): partial customer returns with proportional refunds, receipt printing (PDF in the apps, printable page in the admin), customer purchase history, goods returned to suppliers and supplier payables with payments, report pages in the Filament admin (**uncommitted**).
 - 027 Audit log: append-only `audit_logs` (explicit events in the action transaction + automatic master-data trail), Owner-only API + Filament + Flutter page (`25ed1fb`).
 - 037 Flutter web layout: responsive shell with navigation rail, wide dashboard with store switcher, env-driven CORS; plus paged lists, draft PO editing and POS "Update prices" (`25ed1fb`).
-- 025/026/028 Notifications, WebSocket (Reverb) and CSV exports: queued notifications (low stock, order cancelled, goods received, export ready) stored in-app, pushed live and emailed where useful; private channels `user.{id}` / `store.{id}` with server-side authorisation; Flutter Pusher-protocol client, notifications page with bell badge and live dashboard refresh; exports (orders, purchase orders, stock) built on the `exports` queue, downloaded through signed links, pruned after 7 days (**uncommitted**). FCM push not wired.
+- 025/026/028 Notifications, WebSocket (Reverb) and CSV exports: queued notifications stored in-app and pushed live; management activity covers PO placement/full receipt, adjustments, transfers, supplier returns/payments, and customer returns for `reports.view` users scoped to the store; ordinary sales do not create notification rows. Private channels `user.{id}`, `store.{id}`, and `stock.{id}` have server-side authorization; `StockChanged` refreshes stock/ledger through the API for users with `inventory.view`. Flutter shows the existing live toast/badge and refreshes affected screens. Exports run on the `exports` queue. FCM push not wired.
 - 023/024 Redis cache + Queue: Redis wired for cache, queue, locks and rate limiting; dashboard cached 60 s with event-driven invalidation; `WarmDashboardCache` job (unique, retried, `failed()` logged); `bin/worker.sh`; cache failures never break sales (**uncommitted**).
 - 021/022 Dashboard + Reports: store dashboard (today, 7 days, best sellers, stock value, low stock, open POs); sales / purchases reports over a date range; stock report; Flutter home card + Reports page (**uncommitted**). Filament report pages not built.
 - 018/019/020 Purchasing: suppliers, purchase orders (draft → ordered → partial/received, cancel/close), goods receipts adding stock + latest cost; Filament + Flutter (**uncommitted**).
@@ -46,7 +46,7 @@ Git: `main` has one commit per task up to `3854c37` (401 fix) after `25ed1fb` (T
 
 ## Current Focus
 
-Nothing in progress. The ADR-027 follow-ups are done (see CLAUDE.md §5/§7); waiting for the user to review/commit and pick the next task.
+Management notifications and realtime stock refresh were implemented on 2026-10-13; see the root CLAUDE.md handoff. The ADR-027 follow-ups remain uncommitted as before.
 
 ## Applications
 

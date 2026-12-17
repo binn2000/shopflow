@@ -7,6 +7,7 @@ use App\Enums\AuditEvent;
 use App\Enums\InventoryTransactionType;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
+use App\Events\ManagementActivity;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderReturn;
@@ -170,6 +171,15 @@ class CreateOrderReturn
                     'restock' => $restock,
                     'reason' => $reason,
                 ],
+            );
+
+            ManagementActivity::dispatch(
+                $locked->company_id,
+                $locked->store_id,
+                'order_returned',
+                "Items returned for order {$locked->code}",
+                "{$return->code}: {$return->refund_amount} VND refunded at {$locked->store->name}.",
+                ['store_id' => $locked->store_id, 'order_id' => $locked->id, 'order_return_id' => $return->id],
             );
 
             return new ReturnResult($return, false);

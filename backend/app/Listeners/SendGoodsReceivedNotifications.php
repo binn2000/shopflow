@@ -2,6 +2,7 @@
 
 namespace App\Listeners;
 
+use App\Enums\PurchaseOrderStatus;
 use App\Events\GoodsReceived;
 use App\Models\User;
 use App\Notifications\GoodsReceivedNotification;
@@ -24,7 +25,9 @@ class SendGoodsReceivedNotifications implements ShouldQueue
     {
         $receipt = $event->receipt->loadMissing(['purchaseOrder', 'store', 'receiver']);
         $order = $receipt->purchaseOrder;
-        if ($order->created_by === null || $order->created_by === $receipt->received_by) {
+        if ($order->status === PurchaseOrderStatus::Received
+            || $order->created_by === null
+            || $order->created_by === $receipt->received_by) {
             return;
         }
 

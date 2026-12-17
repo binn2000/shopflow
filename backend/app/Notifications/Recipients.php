@@ -22,4 +22,14 @@ final class Recipients
             ->filter(fn (User $user) => $user->hasPermission($permission) && $user->canAccessStore($store))
             ->values();
     }
+
+    /** @return Collection<int, User> */
+    public static function forCompany(int $companyId, string $permission): Collection
+    {
+        return User::query()
+            ->where('company_id', $companyId)
+            ->get()
+            ->filter(fn (User $user) => $user->hasPermission($permission))
+            ->values();
+    }
 }

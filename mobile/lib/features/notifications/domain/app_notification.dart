@@ -13,7 +13,7 @@ class AppNotification {
 
   final String id;
 
-  /// `low_stock`, `order_cancelled`, `goods_received`, `export_ready`.
+  /// Stable event kind, e.g. `low_stock`, `purchase_order_received`, `stock_adjusted`.
   final String kind;
   final String title;
   final String body;
@@ -59,6 +59,22 @@ class AppNotification {
         '/orders/$store/${id('order_id')}',
       'goods_received' when store != null && id('purchase_order_id') != null =>
         '/purchase-orders/$store/${id('purchase_order_id')}',
+      'purchase_order_placed' || 'purchase_order_received'
+          when store != null && id('purchase_order_id') != null =>
+        '/purchase-orders/$store/${id('purchase_order_id')}',
+      'stock_adjusted' => '/inventory',
+      'stock_transfer_sent' ||
+      'stock_transfer_received' ||
+      'stock_transfer_shortage'
+          when store != null && id('transfer_id') != null =>
+        '/transfers/$store/${id('transfer_id')}',
+      'supplier_returned'
+          when store != null && id('purchase_order_id') != null =>
+        '/purchase-orders/$store/${id('purchase_order_id')}',
+      'supplier_paid' when id('supplier_id') != null =>
+        '/payables/${id('supplier_id')}',
+      'order_returned' when store != null && id('order_id') != null =>
+        '/orders/$store/${id('order_id')}',
       'export_ready' => '/exports',
       _ => null,
     };

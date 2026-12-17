@@ -7,6 +7,7 @@ use App\Audit\Audit;
 use App\Enums\AuditEvent;
 use App\Enums\InventoryTransactionType;
 use App\Enums\StockTransferStatus;
+use App\Events\ManagementActivity;
 use App\Exceptions\InsufficientStockException;
 use App\Models\StockTransfer;
 use App\Models\Store;
@@ -71,6 +72,16 @@ class SendStockTransfer
                     'quantity_sent' => $line->quantity,
                 ]);
             }
+
+            $units = array_sum(array_map(fn (StockLine $line) => $line->quantity, $lines));
+            ManagementActivity::dispatch(
+                $from->company_id,
+                $from->id,
+                'stock_transfer_sent',
+                "Transfer {$transfer->code} sent",
+                "{$units} units sent from {$from->name} to {$to->name}.",
+                ['store_id' => $from->id, 'transfer_id' => $transfer->id, 'to_store_id' => $to->id],
+            );
 
             return $transfer;
         });

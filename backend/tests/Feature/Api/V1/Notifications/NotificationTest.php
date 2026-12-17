@@ -8,6 +8,7 @@ use App\Actions\Purchasing\ChangePurchaseOrderStatus;
 use App\Actions\Purchasing\CreatePurchaseOrder;
 use App\Actions\Purchasing\ReceivePurchaseOrder;
 use App\Enums\InventoryTransactionType as T;
+use App\Events\ManagementActivity;
 use App\Models\Company;
 use App\Models\Order;
 use App\Models\Product;
@@ -17,6 +18,7 @@ use App\Models\Supplier;
 use App\Models\User;
 use App\Notifications\GoodsReceivedNotification;
 use App\Notifications\LowStockNotification;
+use App\Notifications\ManagementActivityNotification;
 use App\Notifications\OrderCancelledNotification;
 use App\Services\InventoryService;
 use App\Services\StockLine;
@@ -156,11 +158,15 @@ class NotificationTest extends TestCase
             && $n->purchaseOrderCode === $po->code && $n->receivedBy === $this->warehouse->name);
 
         app(ReceivePurchaseOrder::class)->execute($po, $this->warehouse, [['product_variant_id' => $this->coke->id, 'quantity' => 6]]);
-        Notification::assertSentTimes(GoodsReceivedNotification::class, 2);
+        Notification::assertSentTimes(GoodsReceivedNotification::class, 1);
+        Notification::assertSentTo($this->manager, ManagementActivityNotification::class, fn (ManagementActivityNotification $n) => $n->kind() === 'purchase_order_received'
+            && $n->payload()['purchase_order_id'] === $po->id);
+        Notification::assertSentTo($this->otherManager, ManagementActivityNotification::class);
+        Notification::assertSentTo($this->owner, ManagementActivityNotification::class);
         Notification::assertNotSentTo($this->warehouse, GoodsReceivedNotification::class);
     }
 
-    public function test_receiving_your_own_order_does_not_notify_you(): void
+    public function test_receiving_your_own_order_uses_the_management_notification(): void
     {
         $supplier = Supplier::factory()->for($this->company)->create();
         $po = app(CreatePurchaseOrder::class)->execute($this->main, $supplier, $this->manager, [
@@ -171,7 +177,34 @@ class NotificationTest extends TestCase
 
         app(ReceivePurchaseOrder::class)->execute($po, $this->manager, [['product_variant_id' => $this->coke->id, 'quantity' => 3]]);
 
-        Notification::assertNothingSent();
+        Notification::assertNotSentTo($this->manager, GoodsReceivedNotification::class);
+        Notification::assertSentTo($this->manager, ManagementActivityNotification::class);
+    }
+
+    public function test_management_activity_only_reaches_report_users_with_store_access(): void
+    {
+        Notification::fake();
+        $branchManager = $this->userWithRole(P::MANAGER, $this->company, [$this->branch]);
+        $otherCompany = Company::factory()->create();
+        $otherOwner = $this->userWithRole(P::OWNER, $otherCompany);
+
+        ManagementActivity::dispatch(
+            $this->company->id,
+            $this->main->id,
+            'stock_adjusted',
+            'Stock adjusted at Main',
+            'ADJ-000001: 2 units removed, 0 added.',
+            ['store_id' => $this->main->id, 'adjustment_id' => 1],
+        );
+
+        foreach ([$this->manager, $this->otherManager, $this->owner] as $recipient) {
+            Notification::assertSentTo($recipient, ManagementActivityNotification::class, fn (ManagementActivityNotification $n) => $n->kind() === 'stock_adjusted'
+                && $n->payload()['store_id'] === $this->main->id);
+        }
+        foreach ([$this->cashier, $this->warehouse, $branchManager, $otherOwner] as $excluded) {
+            Notification::assertNotSentTo($excluded, ManagementActivityNotification::class);
+        }
+        Notification::assertSentTimes(ManagementActivityNotification::class, 3);
     }
 
     public function test_the_notification_payload_and_private_channel(): void

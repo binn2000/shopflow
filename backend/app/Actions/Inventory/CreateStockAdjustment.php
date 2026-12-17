@@ -7,6 +7,7 @@ use App\Audit\Audit;
 use App\Enums\AuditEvent;
 use App\Enums\InventoryTransactionType;
 use App\Enums\StockAdjustmentReason;
+use App\Events\ManagementActivity;
 use App\Exceptions\InsufficientStockException;
 use App\Models\InventoryTransaction;
 use App\Models\StockAdjustment;
@@ -101,6 +102,17 @@ class CreateStockAdjustment
                 $user,
                 $store->id,
                 context: ['reason' => $reason->value, 'note' => $note, 'quantity_change' => array_sum($deltas), 'lines' => count($deltas)],
+            );
+
+            $decreased = array_sum(array_map(fn (InventoryTransaction $tx) => max(0, -$tx->quantity_change), $transactions));
+            $increased = array_sum(array_map(fn (InventoryTransaction $tx) => max(0, $tx->quantity_change), $transactions));
+            ManagementActivity::dispatch(
+                $store->company_id,
+                $store->id,
+                'stock_adjusted',
+                "Stock adjusted at {$store->name}",
+                "{$adjustment->code}: {$decreased} units removed, {$increased} added.",
+                ['store_id' => $store->id, 'adjustment_id' => $adjustment->id],
             );
 
             return $adjustment;

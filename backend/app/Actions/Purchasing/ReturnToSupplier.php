@@ -5,6 +5,7 @@ namespace App\Actions\Purchasing;
 use App\Audit\Audit;
 use App\Enums\AuditEvent;
 use App\Enums\InventoryTransactionType;
+use App\Events\ManagementActivity;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
 use App\Models\SupplierReturn;
@@ -107,6 +108,15 @@ class ReturnToSupplier
                 $user,
                 $locked->store_id,
                 context: ['purchase_order_id' => $locked->id, 'supplier_id' => $locked->supplier_id, 'total' => $total, 'reason' => $reason],
+            );
+
+            ManagementActivity::dispatch(
+                $locked->company_id,
+                $locked->store_id,
+                'supplier_returned',
+                "Goods returned to {$locked->supplier->name}",
+                "{$return->code}: {$total} VND credited at {$locked->store->name}.",
+                ['store_id' => $locked->store_id, 'supplier_return_id' => $return->id, 'purchase_order_id' => $locked->id],
             );
 
             return $return;

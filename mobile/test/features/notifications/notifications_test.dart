@@ -84,6 +84,15 @@ void main() {
         route('goods_received', {'store_id': 2, 'purchase_order_id': 5}),
         '/purchase-orders/2/5',
       );
+      expect(
+        route('purchase_order_placed', {'store_id': 2, 'purchase_order_id': 6}),
+        '/purchase-orders/2/6',
+      );
+      expect(
+        route('stock_transfer_shortage', {'store_id': 2, 'transfer_id': 8}),
+        '/transfers/2/8',
+      );
+      expect(route('supplier_paid', {'supplier_id': 4}), '/payables/4');
       expect(route('export_ready', {'export_id': 1}), '/exports');
       expect(route('order_cancelled', {'store_id': 1}), isNull);
       expect(route('goods_received', {}), isNull);

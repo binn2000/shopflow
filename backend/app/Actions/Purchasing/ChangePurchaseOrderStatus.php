@@ -5,6 +5,7 @@ namespace App\Actions\Purchasing;
 use App\Audit\Audit;
 use App\Enums\AuditEvent;
 use App\Enums\PurchaseOrderStatus;
+use App\Events\ManagementActivity;
 use App\Models\PurchaseOrder;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -75,6 +76,17 @@ class ChangePurchaseOrderStatus
                 new: ['status' => $locked->status->value],
                 context: ['reason' => $reason, 'total' => $locked->total],
             );
+
+            if ($event === AuditEvent::PurchaseOrderPlaced) {
+                ManagementActivity::dispatch(
+                    $locked->company_id,
+                    $locked->store_id,
+                    'purchase_order_placed',
+                    "Purchase order {$locked->code} placed",
+                    "{$locked->supplier->name}: {$locked->total} VND at {$locked->store->name}.",
+                    ['store_id' => $locked->store_id, 'purchase_order_id' => $locked->id],
+                );
+            }
 
             return $locked;
         });

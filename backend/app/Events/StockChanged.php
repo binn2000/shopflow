@@ -9,11 +9,7 @@ use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-/**
- * Stock of some variants of a store moved (sale, return, receipt, transfer, adjustment, …). Dispatched by
- * InventoryService after the movement commits, so screens refresh with the stored numbers (ADR-028).
- * Carries ids only: clients reload the quantities through the API.
- */
+/** A committed inventory movement; clients reload stock and ledger data through the API. */
 class StockChanged implements ShouldBroadcast, ShouldDispatchAfterCommit
 {
     use Dispatchable, SerializesModels;

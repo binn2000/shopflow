@@ -5,6 +5,7 @@ namespace App\Actions\Purchasing;
 use App\Audit\Audit;
 use App\Enums\AuditEvent;
 use App\Enums\PaymentMethod;
+use App\Events\ManagementActivity;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
@@ -74,6 +75,15 @@ class RecordSupplierPayment
                 null,
                 $supplier->company_id,
                 context: ['supplier_id' => $supplier->id, 'purchase_order_id' => $order?->id, 'amount' => $amount, 'method' => $method->value, 'balance_before' => $owed],
+            );
+
+            ManagementActivity::dispatch(
+                $supplier->company_id,
+                $order?->store_id,
+                'supplier_paid',
+                "Payment recorded to {$supplier->name}",
+                "{$payment->code}: {$amount} VND by {$method->value}.",
+                ['store_id' => $order?->store_id, 'supplier_id' => $supplier->id, 'supplier_payment_id' => $payment->id, 'purchase_order_id' => $order?->id],
             );
 
             return $payment;

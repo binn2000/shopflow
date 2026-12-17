@@ -7,6 +7,7 @@ use App\Enums\AuditEvent;
 use App\Enums\InventoryTransactionType;
 use App\Enums\PurchaseOrderStatus;
 use App\Events\GoodsReceived;
+use App\Events\ManagementActivity;
 use App\Models\GoodsReceipt;
 use App\Models\ProductVariant;
 use App\Models\PurchaseOrder;
@@ -116,6 +117,17 @@ class ReceivePurchaseOrder
             );
 
             GoodsReceived::dispatch($receipt);
+
+            if ($complete) {
+                ManagementActivity::dispatch(
+                    $locked->company_id,
+                    $locked->store_id,
+                    'purchase_order_received',
+                    "Purchase order {$locked->code} fully received",
+                    "{$receipt->code} completed receipt at {$locked->store->name}.",
+                    ['store_id' => $locked->store_id, 'purchase_order_id' => $locked->id, 'receipt_id' => $receipt->id],
+                );
+            }
 
             return $receipt;
         });

@@ -15,6 +15,7 @@ import '../../inventory/presentation/inventory_controller.dart';
 import '../../orders/presentation/orders_controller.dart';
 import '../../purchases/presentation/purchasing_controller.dart';
 import '../../reports/presentation/reports_controller.dart';
+import '../../inventory/presentation/transfers_controller.dart';
 import '../data/realtime_repository.dart';
 
 final realtimeRepositoryProvider = Provider<RealtimeRepository>(
@@ -103,15 +104,36 @@ class RealtimeController extends Notifier<RealtimeStatus> {
         ref.invalidate(unreadCountProvider);
         ref.invalidate(notificationsControllerProvider);
         if (n.kind == 'export_ready') ref.invalidate(exportsProvider);
-        if (n.kind == 'goods_received') _refreshPurchasing();
+        if (n.kind == 'goods_received' ||
+            n.kind == 'purchase_order_placed' ||
+            n.kind == 'purchase_order_received' ||
+            n.kind == 'supplier_returned') {
+          _refreshPurchasing();
+        }
+        if (n.kind == 'stock_adjusted' || n.kind == 'supplier_returned') {
+          _refreshStock();
+        }
+        if (n.kind.startsWith('stock_transfer_')) _refreshTransfers();
+        if (n.kind == 'supplier_returned' || n.kind == 'supplier_paid') {
+          ref.invalidate(payablesOverviewProvider);
+          ref.invalidate(supplierAccountProvider);
+        }
+        if (n.kind == 'order_returned') {
+          ref.invalidate(orderListProvider);
+          ref.invalidate(salesReportProvider);
+        }
       case 'order.completed' || 'order.cancelled':
         ref.invalidate(dashboardProvider);
         ref.invalidate(salesReportProvider);
         ref.invalidate(orderListProvider);
-        _refreshStock();
       case 'stock.changed':
         _refreshStock();
-        _refreshPurchasing();
+        switch (e.data['type']) {
+          case 'purchase' || 'purchase_return':
+            _refreshPurchasing();
+          case 'transfer_in' || 'transfer_out':
+            _refreshTransfers();
+        }
     }
   }
 
@@ -124,5 +146,10 @@ class RealtimeController extends Notifier<RealtimeStatus> {
   void _refreshPurchasing() {
     ref.invalidate(purchaseOrderListProvider);
     ref.invalidate(purchaseOrderDetailProvider);
+  }
+
+  void _refreshTransfers() {
+    ref.invalidate(transferListProvider);
+    ref.invalidate(transferDetailProvider);
   }
 }

@@ -127,12 +127,12 @@ All read-only, `reports.view` (Manager, Owner), behind store.access. Money in in
 ## Notifications, realtime and exports (ADR-024)
 | Method | Path | Auth | Notes |
 |---|---|---|---|
-| GET | /notifications | auth (own only) | `unread=1`, `per_page` (≤100). Item `{id, kind, title, body, data:{store_id, order_id, purchase_order_id, product_variant_id, export_id…}, read_at, created_at}`; kinds `low_stock`, `order_cancelled`, `goods_received`, `export_ready` |
+| GET | /notifications | auth (own only) | `unread=1`, `per_page` (≤100). Item `{id, kind, title, body, data:{store_id, order_id, purchase_order_id, product_variant_id, export_id…}, read_at, created_at}`; kinds include `low_stock`, `order_cancelled`, `goods_received`, `purchase_order_placed`, `purchase_order_received`, `stock_adjusted`, `stock_transfer_sent`, `stock_transfer_received`, `stock_transfer_shortage`, `supplier_returned`, `supplier_paid`, `order_returned`, `export_ready`. Management activity goes to `reports.view` users with access to the affected store; ordinary completed sales do not create notification rows. |
 | GET | /notifications/unread-count | auth | `{count}` |
 | POST | /notifications/{id}/read | auth | another user's id → 404 |
 | POST | /notifications/read-all | auth | `{updated}` |
 | GET | /realtime/config | auth | `{enabled, key, scheme, port}`; the app connects to its API host on that port. `enabled=false` when `BROADCAST_CONNECTION` is not `reverb`. The key is the public app key, never the secret |
-| POST | /broadcasting/auth | Sanctum bearer | Pusher channel auth: body `socket_id`, `channel_name` → `{auth}`; 403 unless allowed: `private-user.{own id}`, `private-store.{id}` only with `reports.view` + access to that store. WebSocket: `ws://host:8080/app/{key}?protocol=7` (Pusher protocol) |
+| POST | /broadcasting/auth | Sanctum bearer | Pusher channel auth: body `socket_id`, `channel_name` → `{auth}`; 403 unless allowed: `private-user.{own id}`, `private-store.{id}` only with `reports.view` + access to that store, or `private-stock.{id}` only with `inventory.view` + access to that store. `stock.changed` carries ids/type only; clients reload quantities via the API. WebSocket: `ws://host:8080/app/{key}?protocol=7` (Pusher protocol) |
 | POST | /stores/{store}/exports | `reports.view` + store scope | body `type` (`orders`, `purchase_orders`, `stock`), `from`/`to` (Y-m-d, same rules as reports; ignored for `stock`). **202**, status `pending`; at most 3 in progress per user (422) |
 | GET | /exports | auth (own only) | newest first; item `{id, type, type_label, status (pending, processing, ready, failed), store, from, to, file_name, rows, size, error, downloadable, created_at, completed_at, expires_at}` |
 | GET | /exports/{id} | auth (own only) | another user's export → 404 |

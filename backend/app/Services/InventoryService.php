@@ -93,8 +93,10 @@ class InventoryService
                 $transactions[] = $transaction;
             }
 
-            // Held until the outermost transaction commits (ShouldDispatchAfterCommit): live screens reload.
-            StockChanged::forStore($store, $type->value, $ids);
+            // Seed data has no actor and does not need a live screen refresh.
+            if ($user !== null) {
+                StockChanged::forStore($store, $type->value, $ids);
+            }
 
             // Held until the outermost transaction commits (ShouldDispatchAfterCommit).
             foreach ($lowStock as [$id, $quantity, $threshold]) {

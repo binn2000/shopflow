@@ -6,6 +6,7 @@ use App\Audit\Audit;
 use App\Enums\AuditEvent;
 use App\Enums\InventoryTransactionType;
 use App\Enums\StockTransferStatus;
+use App\Events\ManagementActivity;
 use App\Models\StockTransfer;
 use App\Models\StockTransferItem;
 use App\Models\User;
@@ -65,6 +66,15 @@ class ReceiveStockTransfer
                 $user,
                 $locked->to_store_id,
                 context: ['from_store_id' => $locked->from_store_id, 'shortage_units' => $short],
+            );
+
+            ManagementActivity::dispatch(
+                $locked->company_id,
+                $locked->to_store_id,
+                $short > 0 ? 'stock_transfer_shortage' : 'stock_transfer_received',
+                $short > 0 ? "Transfer {$locked->code} received with a shortage" : "Transfer {$locked->code} received",
+                "{$locked->toStore->name} received {$items->sum('quantity_received')} units; {$short} units short in transit.",
+                ['store_id' => $locked->to_store_id, 'transfer_id' => $locked->id, 'from_store_id' => $locked->from_store_id, 'shortage_units' => $short],
             );
 
             return $locked;
