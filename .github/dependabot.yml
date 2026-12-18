@@ -23,6 +23,11 @@ updates:
         versions: [">=6.15.0"]
       - dependency-name: cupertino_icons
         versions: [">=2.0.0"]
+      # Major releases that also need Dart >= 3.12; Riverpod 3 changes the Notifier API the app is written against.
+      - dependency-name: freezed
+        versions: [">=4.0.0"]
+      - dependency-name: flutter_riverpod
+        versions: [">=3.0.0"]
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: monthly}
