@@ -13,6 +13,8 @@ updates:
     ignore:
       - dependency-name: pdf
         versions: [">=3.13.0"]
+      - dependency-name: json_serializable
+        versions: [">=6.15.0"]
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: monthly}
