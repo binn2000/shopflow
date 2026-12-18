@@ -11,6 +11,21 @@ Multi-store **POS + Sales + Inventory** system: a Laravel REST API, a Filament a
 - **Management** — dashboard, sales/purchase/stock reports, CSV exports (queued), notifications, audit log, staff management.
 - **Security** — Sanctum tokens, 5 roles × permissions × store scope enforced by the backend, throttled login, audited sensitive actions.
 
+## Screenshots
+Flutter app (web build) and Filament admin, from the seeded demo data.
+
+| POS | Dashboard |
+|---|---|
+| ![POS](docs/screenshots/app-pos.png) | ![Dashboard](docs/screenshots/app-dashboard.png) |
+| Cash drawer | Reports |
+| ![Cash drawer](docs/screenshots/app-cash-drawer.png) | ![Reports](docs/screenshots/app-reports.png) |
+| Orders (app) | Stock (app) |
+| ![Orders](docs/screenshots/app-orders.png) | ![Stock](docs/screenshots/app-stock.png) |
+| Admin: orders | Admin: stock |
+| ![Admin orders](docs/screenshots/admin-orders.png) | ![Admin stock](docs/screenshots/admin-stock.png) |
+| Admin: purchase orders | Admin: audit log |
+| ![Admin POs](docs/screenshots/admin-purchase-orders.png) | ![Admin audit](docs/screenshots/admin-audit-log.png) |
+
 ## Stack
 | Layer | Technology |
 |---|---|
