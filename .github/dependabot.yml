@@ -10,13 +10,19 @@ updates:
   - package-ecosystem: pub
     directory: /mobile
     schedule: {interval: weekly}
+    # CI pins Flutter 3.41.4 (Dart 3.11.1). These releases need Dart >= 3.12 (Flutter 3.50+), so `flutter pub get`
+    # cannot resolve them. Remove an entry when the Flutter pin in ci.yml, CLAUDE.md and docs is raised.
     ignore:
       - dependency-name: pdf
         versions: [">=3.13.0"]
-      - dependency-name: json_serializable
-        versions: [">=6.15.0"]
+      - dependency-name: printing
+        versions: [">=5.15.0"]
       - dependency-name: go_router
         versions: [">=18.0.0"]
+      - dependency-name: json_serializable
+        versions: [">=6.15.0"]
+      - dependency-name: cupertino_icons
+        versions: [">=2.0.0"]
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: monthly}
