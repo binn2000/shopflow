@@ -17,6 +17,10 @@ updates:
         versions: [">=6.15.0"]
       - dependency-name: go_router
         versions: [">=18.0.0"]
+      - dependency-name: cupertino_icons
+        versions: [">=2.0.0"]
+      - dependency-name: printing
+        versions: [">=5.15.0"]
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: monthly}
