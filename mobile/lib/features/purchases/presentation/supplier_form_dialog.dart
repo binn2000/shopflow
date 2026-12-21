@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../domain/supplier.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// Create (supplier == null) or edit; pops the saved supplier.
 class SupplierFormDialog extends StatefulWidget {
@@ -96,40 +97,67 @@ class _SupplierFormDialogState extends State<SupplierFormDialog> {
     keyboardType: type,
     decoration: InputDecoration(labelText: label, errorText: _apiError(key)),
     validator: required
-        ? (v) => (v == null || v.trim().isEmpty) ? '$label is required' : null
+        ? (v) => (v == null || v.trim().isEmpty)
+              ? context.l10n.supplierRequired(label)
+              : null
         : null,
   );
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(_s == null ? 'New supplier' : 'Edit supplier'),
+      title: Text(
+        _s == null
+            ? context.l10n.supplierNewTitle
+            : context.l10n.supplierEditTitle,
+      ),
       content: Form(
         key: _formKey,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _field('name', _name, 'Name', maxLength: 160, required: true),
+              _field(
+                'name',
+                _name,
+                context.l10n.commonName,
+                maxLength: 160,
+                required: true,
+              ),
               _field(
                 'contact_name',
                 _contact,
-                'Contact person',
+                context.l10n.supplierContact,
                 maxLength: 120,
               ),
-              _field('phone', _phone, 'Phone', type: TextInputType.phone),
+              _field(
+                'phone',
+                _phone,
+                context.l10n.supplierPhone,
+                type: TextInputType.phone,
+              ),
               _field(
                 'email',
                 _email,
-                'Email',
+                context.l10n.commonEmail,
                 type: TextInputType.emailAddress,
               ),
-              _field('tax_code', _taxCode, 'Tax code', maxLength: 32),
-              _field('address', _address, 'Address', maxLength: 255),
-              _field('note', _note, 'Note', maxLength: 500),
+              _field(
+                'tax_code',
+                _taxCode,
+                context.l10n.supplierTaxCode,
+                maxLength: 32,
+              ),
+              _field(
+                'address',
+                _address,
+                context.l10n.supplierAddress,
+                maxLength: 255,
+              ),
+              _field('note', _note, context.l10n.commonNote, maxLength: 500),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Active'),
+                title: Text(context.l10n.supplierActive),
                 value: _active,
                 onChanged: (v) => setState(() => _active = v),
               ),
@@ -145,11 +173,11 @@ class _SupplierFormDialogState extends State<SupplierFormDialog> {
       actions: [
         TextButton(
           onPressed: _saving ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.commonCancel),
         ),
         FilledButton(
           onPressed: _saving ? null : _submit,
-          child: const Text('Save'),
+          child: Text(context.l10n.commonSave),
         ),
       ],
     );

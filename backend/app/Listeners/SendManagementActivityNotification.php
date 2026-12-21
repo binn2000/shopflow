@@ -39,6 +39,7 @@ class SendManagementActivityNotification implements ShouldQueue
             $event->title,
             $event->body,
             $event->data,
+            $event->params,
         ));
     }
 

@@ -16,10 +16,10 @@ class StockAdjustmentInfolist
             Section::make()->columns(3)->schema([
                 TextEntry::make('code'),
                 TextEntry::make('store.name')->label('Store'),
-                TextEntry::make('reason')->formatStateUsing(fn (StockAdjustmentReason $state) => $state->label())->badge(),
-                TextEntry::make('user.name')->label('By')->placeholder('—'),
+                TextEntry::make('reason')->formatStateUsing(fn (StockAdjustmentReason $state) => __($state->label()))->badge(),
+                TextEntry::make('user.name')->label('By')->placeholder(__('—')),
                 TextEntry::make('created_at')->dateTime(),
-                TextEntry::make('note')->placeholder('—'),
+                TextEntry::make('note')->placeholder(__('—')),
             ]),
             RepeatableEntry::make('items')
                 ->columns(6)
@@ -27,7 +27,7 @@ class StockAdjustmentInfolist
                 ->schema([
                     TextEntry::make('variant.product.name')->label('Product'),
                     TextEntry::make('variant.sku')->label('SKU'),
-                    TextEntry::make('counted_quantity')->label('Counted')->placeholder('—'),
+                    TextEntry::make('counted_quantity')->label('Counted')->placeholder(__('—')),
                     TextEntry::make('quantity_change')->label('Change')
                         ->formatStateUsing(fn (int $state) => $state > 0 ? "+{$state}" : (string) $state)
                         ->color(fn (int $state) => $state > 0 ? 'success' : 'danger'),

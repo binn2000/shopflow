@@ -9,6 +9,7 @@ import '../../../shared/widgets/state_message.dart';
 import '../../orders/presentation/orders_page.dart' show formatDateTime;
 import '../domain/audit_log.dart';
 import 'audit_controller.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// Who did what, when (Owner only). Read-only: entries cannot be edited or deleted.
 class AuditPage extends ConsumerStatefulWidget {
@@ -36,7 +37,7 @@ class _AuditPageState extends ConsumerState<AuditPage> {
     final events = ref.watch(auditEventsProvider).valueOrNull ?? const [];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Audit log')),
+      appBar: AppBar(title: Text(context.l10n.navAuditLog)),
       body: Column(
         children: [
           Padding(
@@ -44,9 +45,9 @@ class _AuditPageState extends ConsumerState<AuditPage> {
             child: TextField(
               key: const Key('audit-search'),
               controller: _search,
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Search the description',
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: context.l10n.auditSearchHint,
               ),
               textInputAction: TextInputAction.search,
               onSubmitted: (v) => setState(() => _query = v.trim()),
@@ -59,11 +60,11 @@ class _AuditPageState extends ConsumerState<AuditPage> {
                 key: const Key('audit-event'),
                 initialValue: _event,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Event'),
+                decoration: InputDecoration(labelText: context.l10n.auditEvent),
                 items: [
-                  const DropdownMenuItem(
+                  DropdownMenuItem(
                     value: null,
-                    child: Text('All events'),
+                    child: Text(context.l10n.auditAllEvents),
                   ),
                   for (final e in events)
                     DropdownMenuItem(value: e.value, child: Text(e.label)),
@@ -78,14 +79,16 @@ class _AuditPageState extends ConsumerState<AuditPage> {
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (e, _) => StateMessage(
                   icon: Icons.error_outline,
-                  text: e is ApiException ? e.message : 'Something went wrong',
-                  actionLabel: 'Retry',
+                  text: e is ApiException
+                      ? e.message
+                      : context.l10n.commonSomethingWentWrong,
+                  actionLabel: context.l10n.commonRetry,
                   onAction: () => ref.invalidate(auditListProvider(filter)),
                 ),
                 data: (entries) => entries.items.isEmpty
-                    ? const StateMessage(
+                    ? StateMessage(
                         icon: Icons.history,
-                        text: 'No activity recorded',
+                        text: context.l10n.auditEmpty,
                       )
                     : PagedListView<AuditEntry>(
                         list: entries,
@@ -101,7 +104,7 @@ class _AuditPageState extends ConsumerState<AuditPage> {
                           subtitle: Text(
                             [
                               formatDateTime(e.createdAt),
-                              e.actor ?? 'System',
+                              e.actor ?? context.l10n.auditSystem,
                               if (e.storeName != null) e.storeName!,
                             ].join(' · '),
                           ),
@@ -156,18 +159,19 @@ class _AuditDetail extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${entry.event} · ${entry.actor ?? 'System'}'),
-            if (entry.ipAddress != null) Text('IP ${entry.ipAddress}'),
-            block('Before', entry.oldValues),
-            block('After', entry.newValues),
-            block('Context', entry.context),
+            Text('${entry.event} · ${entry.actor ?? context.l10n.auditSystem}'),
+            if (entry.ipAddress != null)
+              Text(context.l10n.auditIp(entry.ipAddress!)),
+            block(context.l10n.auditBefore, entry.oldValues),
+            block(context.l10n.auditAfter, entry.newValues),
+            block(context.l10n.auditContext, entry.context),
           ],
         ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Close'),
+          child: Text(context.l10n.commonClose),
         ),
       ],
     );

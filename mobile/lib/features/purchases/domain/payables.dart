@@ -1,3 +1,5 @@
+import '../../../l10n/app_localizations.dart';
+
 /// What the company owes its suppliers (ADR-027): goods received − goods sent back − payments.
 /// All figures come from the server; money is integer VND.
 class SupplierReturn {
@@ -41,6 +43,12 @@ enum LedgerEntryType {
   const LedgerEntryType(this.value, this.label);
   final String value;
   final String label;
+
+  String localized(AppLocalizations l) => switch (this) {
+    goodsReceipt => l.ledgerGoodsReceived,
+    supplierReturn => l.ledgerGoodsReturned,
+    supplierPayment => l.ledgerPayment,
+  };
 
   static LedgerEntryType parse(String v) => values.firstWhere(
     (t) => t.value == v,

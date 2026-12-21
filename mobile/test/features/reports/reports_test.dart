@@ -12,6 +12,7 @@ import 'package:mobile/features/reports/presentation/reports_page.dart';
 import '../../support/fakes.dart';
 import '../auth/fakes.dart';
 import 'report_fixtures.dart';
+import 'package:mobile/l10n/app_localizations.dart';
 
 const _store = UserStore(id: 1, name: 'Main', code: 'MAIN');
 
@@ -45,14 +46,18 @@ Future<FakeReports> _pumpHome(
           ),
         ),
       ],
-      child: const MaterialApp(home: HomePage()),
+      child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: HomePage(),
+      ),
     ),
   );
   await tester.pumpAndSettle();
   return repo;
 }
 
-Future<FakeReports> _pumpReports(WidgetTester tester) async {
+Future<FakeReports> _pumpReports(WidgetTester tester, {Locale? locale}) async {
   tester.view.physicalSize = const Size(900, 1600);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -73,7 +78,12 @@ Future<FakeReports> _pumpReports(WidgetTester tester) async {
           ),
         ),
       ],
-      child: const MaterialApp(home: ReportsPage()),
+      child: MaterialApp(
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: ReportsPage(),
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -145,6 +155,19 @@ void main() {
       );
     },
   );
+
+  testWidgets('reports speak Vietnamese on every tab', (tester) async {
+    await _pumpReports(tester, locale: const Locale('vi'));
+    expect(find.text('Báo cáo'), findsOneWidget);
+    expect(find.text('Doanh thu'), findsOneWidget);
+    expect(find.text('Lợi nhuận gộp'), findsOneWidget);
+    expect(find.text('Theo ngày'), findsOneWidget);
+
+    await tester.tap(find.text('Tồn kho'));
+    await tester.pumpAndSettle();
+    expect(find.text('Giá trị tồn kho (giá vốn)'), findsOneWidget);
+    expect(find.text('Sắp hết hàng'), findsWidgets);
+  });
 
   testWidgets('purchases and stock tabs show their own figures', (
     tester,

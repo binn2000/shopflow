@@ -11,6 +11,7 @@ import '../../orders/presentation/orders_page.dart'
     show OrderStatusLabel, formatDateTime;
 import '../domain/customer_history.dart';
 import 'customers_controller.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// What a customer bought: totals, then their orders, newest first. Tapping an order opens its receipt.
 class CustomerHistoryPage extends ConsumerWidget {
@@ -29,7 +30,7 @@ class CustomerHistoryPage extends ConsumerWidget {
     final summary = ref.watch(customerSummaryProvider(customerId));
 
     return Scaffold(
-      appBar: AppBar(title: Text(customerName ?? 'Purchase history')),
+      appBar: AppBar(title: Text(customerName ?? context.l10n.custHistoryTip)),
       body: Column(
         children: [
           summary.when(
@@ -47,15 +48,17 @@ class CustomerHistoryPage extends ConsumerWidget {
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (e, _) => StateMessage(
                   icon: Icons.error_outline,
-                  text: e is ApiException ? e.message : 'Something went wrong',
-                  actionLabel: 'Retry',
+                  text: e is ApiException
+                      ? e.message
+                      : context.l10n.commonSomethingWentWrong,
+                  actionLabel: context.l10n.commonRetry,
                   onAction: () =>
                       ref.invalidate(customerOrdersProvider(customerId)),
                 ),
                 data: (orders) => orders.items.isEmpty
-                    ? const StateMessage(
+                    ? StateMessage(
                         icon: Icons.receipt_long_outlined,
-                        text: 'No purchases yet',
+                        text: context.l10n.custNoPurchases,
                       )
                     : PagedListView<Order>(
                         list: orders,
@@ -72,9 +75,12 @@ class CustomerHistoryPage extends ConsumerWidget {
                             [
                               formatDateTime(o.createdAt),
                               o.storeName,
-                              if (o.itemsCount != null) '${o.itemsCount} lines',
+                              if (o.itemsCount != null)
+                                context.l10n.ordersLines(o.itemsCount!),
                               if (o.returnedTotal > 0)
-                                'returned ${formatVnd(o.returnedTotal)}',
+                                context.l10n.custReturnedAmt(
+                                  formatVnd(o.returnedTotal),
+                                ),
                             ].join(' · '),
                           ),
                           trailing: Column(
@@ -120,10 +126,18 @@ class _SummaryCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                stat('Spent', formatVnd(s.totalSpent), const Key('hist-spent')),
-                stat('Orders', '${s.ordersCount}', const Key('hist-orders')),
                 stat(
-                  'Average',
+                  context.l10n.custSpent,
+                  formatVnd(s.totalSpent),
+                  const Key('hist-spent'),
+                ),
+                stat(
+                  context.l10n.repOrders,
+                  '${s.ordersCount}',
+                  const Key('hist-orders'),
+                ),
+                stat(
+                  context.l10n.custAverage,
                   formatVnd(s.averageOrderValue),
                   const Key('hist-average'),
                 ),
@@ -135,10 +149,13 @@ class _SummaryCard extends StatelessWidget {
                 child: Text(
                   [
                     if (s.lastOrderAt != null)
-                      'Last purchase ${formatDateTime(s.lastOrderAt!)}',
+                      context.l10n.custLastPurchase(
+                        formatDateTime(s.lastOrderAt!),
+                      ),
                     if (s.returnedTotal > 0)
-                      'Returned ${formatVnd(s.returnedTotal)}',
-                    if (s.cancelledCount > 0) '${s.cancelledCount} cancelled',
+                      context.l10n.custReturnedCap(formatVnd(s.returnedTotal)),
+                    if (s.cancelledCount > 0)
+                      context.l10n.custCancelledCount(s.cancelledCount),
                   ].join(' · '),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),

@@ -31,7 +31,7 @@ class CreateStockAdjustment extends CreateRecord
         // Server-side store check: the option list is scoped, but the posted id must be re-checked.
         $store = Store::query()->where('company_id', Filament::getTenant()?->getKey())->find($data['store_id']);
         if ($store === null || ! $user->canAccessStore($store)) {
-            $this->fail('You cannot adjust stock in this store.');
+            $this->fail(__('You cannot adjust stock in this store.'));
         }
 
         $items = array_values(array_map(fn (array $row) => [
@@ -46,10 +46,10 @@ class CreateStockAdjustment extends CreateRecord
                 $store, $user, StockAdjustmentReason::from($data['reason']), $data['note'] ?? null, $items,
             );
         } catch (InsufficientStockException $e) {
-            $lines = collect($e->shortages)->map(fn (array $s) => "{$s['sku']}: available {$s['available']}, requested {$s['requested']}");
-            $this->fail('Insufficient stock.', $lines->implode("\n"));
+            $lines = collect($e->shortages)->map(fn (array $s) => __(':sku: available :available, requested :requested', ['sku' => $s['sku'], 'available' => $s['available'], 'requested' => $s['requested']]));
+            $this->fail(__('Insufficient stock.'), $lines->implode("\n"));
         } catch (ValidationException $e) {
-            $this->fail((string) collect($e->errors())->flatten()->first());
+            $this->fail(__((string) collect($e->errors())->flatten()->first()));
         }
     }
 

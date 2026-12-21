@@ -32,7 +32,7 @@ class CreateStockTransfer extends CreateRecord
         $to = (clone $stores)->find($data['to_store_id']);
         // Server-side: the user must work in the source store (destination may be any company store).
         if ($from === null || $to === null || ! $user->canAccessStore($from)) {
-            $this->fail('You cannot send stock from this store.');
+            $this->fail(__('You cannot send stock from this store.'));
         }
 
         $items = array_values(array_map(fn (array $row) => [
@@ -43,10 +43,10 @@ class CreateStockTransfer extends CreateRecord
         try {
             return app(SendStockTransfer::class)->execute($from, $to, $user, $data['note'] ?? null, $items);
         } catch (InsufficientStockException $e) {
-            $this->fail('Insufficient stock.', collect($e->shortages)
-                ->map(fn (array $s) => "{$s['sku']}: available {$s['available']}, requested {$s['requested']}")->implode("\n"));
+            $this->fail(__('Insufficient stock.'), collect($e->shortages)
+                ->map(fn (array $s) => __(':sku: available :available, requested :requested', ['sku' => $s['sku'], 'available' => $s['available'], 'requested' => $s['requested']]))->implode("\n"));
         } catch (ValidationException $e) {
-            $this->fail((string) collect($e->errors())->flatten()->first());
+            $this->fail(__((string) collect($e->errors())->flatten()->first()));
         }
     }
 

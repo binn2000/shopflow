@@ -1,0 +1,6 @@
+# gen_l10n: English is the template, Vietnamese the second language (ADR-034).
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-localization-file: app_localizations.dart
+output-dir: lib/l10n
+nullable-getter: false

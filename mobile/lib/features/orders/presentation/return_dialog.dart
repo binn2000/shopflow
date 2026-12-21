@@ -6,6 +6,7 @@ import '../../../core/utils/money.dart';
 import '../../../core/utils/uuid.dart';
 import '../domain/order.dart';
 import 'orders_controller.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// Partial return (ADR-027): how many units of each line come back, why, how the refund is paid and
 /// whether the goods go back on the shelf. The server works out the refund; the dialog closes with the
@@ -77,7 +78,7 @@ class _ReturnDialogState extends ConsumerState<ReturnDialog> {
       if (mounted) {
         setState(() {
           _error = e.statusCode == null
-              ? '${e.message} Confirm again to retry — nothing is refunded twice.'
+              ? context.l10n.returnRetrySafe(e.message)
               : (e.errors.values
                         .whereType<List<dynamic>>()
                         .expand((v) => v)
@@ -95,7 +96,7 @@ class _ReturnDialogState extends ConsumerState<ReturnDialog> {
   Widget build(BuildContext context) {
     final items = widget.order.items.where((i) => i.returnable > 0).toList();
     return AlertDialog(
-      title: const Text('Return items'),
+      title: Text(context.l10n.returnTitle),
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(
@@ -110,7 +111,7 @@ class _ReturnDialogState extends ConsumerState<ReturnDialog> {
                   title: Text(i.displayName),
                   subtitle: Text(
                     '${formatVnd(i.unitPrice)} × ${i.quantity}'
-                    '${i.returnedQuantity > 0 ? ' · already returned ${i.returnedQuantity}' : ''}',
+                    '${i.returnedQuantity > 0 ? ' · ${context.l10n.returnAlreadyReturned(i.returnedQuantity)}' : ''}',
                   ),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -139,18 +140,23 @@ class _ReturnDialogState extends ConsumerState<ReturnDialog> {
               DropdownButtonFormField<PaymentMethod>(
                 key: const Key('return-method'),
                 initialValue: _method,
-                decoration: const InputDecoration(labelText: 'Refund paid by'),
+                decoration: InputDecoration(
+                  labelText: context.l10n.returnRefundPaidBy,
+                ),
                 items: [
                   for (final m in _methods)
-                    DropdownMenuItem(value: m, child: Text(m.label)),
+                    DropdownMenuItem(
+                      value: m,
+                      child: Text(m.localized(context.l10n)),
+                    ),
                 ],
                 onChanged: (m) => setState(() => _method = m ?? _method),
               ),
               SwitchListTile(
                 key: const Key('return-restock'),
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Put the goods back on the shelf'),
-                subtitle: const Text('Turn off for damaged goods'),
+                title: Text(context.l10n.returnRestock),
+                subtitle: Text(context.l10n.returnRestockHint),
                 value: _restock,
                 onChanged: (v) => setState(() => _restock = v),
               ),
@@ -158,7 +164,9 @@ class _ReturnDialogState extends ConsumerState<ReturnDialog> {
                 key: const Key('return-reason'),
                 controller: _reason,
                 maxLength: 500,
-                decoration: const InputDecoration(labelText: 'Reason'),
+                decoration: InputDecoration(
+                  labelText: context.l10n.commonReason,
+                ),
                 onChanged: (_) => setState(() {}),
               ),
               if (_error != null)
@@ -174,12 +182,12 @@ class _ReturnDialogState extends ConsumerState<ReturnDialog> {
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.commonCancel),
         ),
         FilledButton(
           key: const Key('return-confirm'),
           onPressed: _canSubmit ? _submit : null,
-          child: const Text('Return'),
+          child: Text(context.l10n.returnSubmit),
         ),
       ],
     );

@@ -78,9 +78,10 @@ class SendStockTransfer
                 $from->company_id,
                 $from->id,
                 'stock_transfer_sent',
-                "Transfer {$transfer->code} sent",
-                "{$units} units sent from {$from->name} to {$to->name}.",
+                'Transfer :code sent',
+                ':units units sent from :from to :to.',
                 ['store_id' => $from->id, 'transfer_id' => $transfer->id, 'to_store_id' => $to->id],
+                ['code' => $transfer->code, 'units' => $units, 'from' => $from->name, 'to' => $to->name],
             );
 
             return $transfer;

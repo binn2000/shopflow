@@ -27,7 +27,7 @@ class UserForm
         $notSuperAdmin = fn (Builder $query) => $query->where('name', '!=', PermissionCatalog::SUPER_ADMIN)->orderBy('id');
 
         return $schema->components([
-            Section::make('Account')->columns(2)->schema([
+            Section::make(__('Account'))->columns(2)->schema([
                 TextInput::make('name')->required()->maxLength(255),
                 TextInput::make('email')->email()->required()->maxLength(255)
                     ->unique(ignoreRecord: true), // emails are global (login), not per company
@@ -38,10 +38,14 @@ class UserForm
                     ->required(fn (string $operation) => $operation === 'create')
                     ->dehydrated(fn (?string $state) => filled($state)) // blank on edit = keep
                     ->helperText(fn (string $operation) => $operation === 'edit' ? 'Leave blank to keep the current password.' : null),
+                Select::make('locale')->label('Language')
+                    ->options(['en' => __('English'), 'vi' => __('Tiếng Việt')])
+                    ->placeholder(__('Default'))
+                    ->helperText(__('Used for this user\'s admin panel, notifications and emails.')),
                 Toggle::make('is_active')->label('Active')->default(true)
-                    ->helperText('Inactive users cannot sign in and are signed out everywhere.'),
+                    ->helperText(__('Inactive users cannot sign in and are signed out everywhere.')),
             ]),
-            Section::make('Access')->schema([
+            Section::make(__('Access'))->schema([
                 Select::make('roles')
                     ->relationship('roles', 'label', modifyQueryUsing: $notSuperAdmin)
                     ->multiple()
@@ -50,7 +54,7 @@ class UserForm
                     ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail) {
                         $ids = array_map('intval', (array) $value);
                         if (Role::whereIn('id', $ids)->where('name', PermissionCatalog::SUPER_ADMIN)->exists()) {
-                            $fail('The Super Admin role cannot be assigned here.');
+                            $fail(__('The Super Admin role cannot be assigned here.'));
                         }
                     }),
                 CheckboxList::make('stores')
@@ -61,11 +65,11 @@ class UserForm
                         $tenantId = Filament::getTenant()?->getKey();
                         $valid = Store::query()->whereIn('id', $ids)->where('company_id', $tenantId)->count();
                         if ($valid !== count($ids)) {
-                            $fail('Only stores of this company can be assigned.');
+                            $fail(__('Only stores of this company can be assigned.'));
                         }
                     })
                     ->columns(2)
-                    ->helperText('Owners automatically have access to every store of the company.'),
+                    ->helperText(__('Owners automatically have access to every store of the company.')),
             ]),
         ]);
     }

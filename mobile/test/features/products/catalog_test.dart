@@ -13,6 +13,7 @@ import 'package:mobile/features/products/presentation/catalog_pages.dart';
 import 'package:mobile/features/products/presentation/categories_controller.dart';
 
 import '../auth/fakes.dart';
+import 'package:mobile/l10n/app_localizations.dart';
 
 /// In-memory catalog repository; [make] builds an item from (id, name, active).
 class FakeCatalogRepository<T extends CatalogItem>
@@ -99,7 +100,11 @@ Widget _wrap(Widget page, List<Override> overrides, Set<String> permissions) =>
           ),
         ),
       ],
-      child: MaterialApp(home: page),
+      child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: page,
+      ),
     );
 
 Future<FakeCatalogRepository<Category>> _pumpCategories(

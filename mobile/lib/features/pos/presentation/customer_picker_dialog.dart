@@ -6,6 +6,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../../customers/domain/customer.dart';
 import '../../customers/presentation/customer_form_dialog.dart';
 import '../../customers/presentation/customers_controller.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// Find a customer by name / phone, or create one at the till (customers.create).
 class CustomerPickerDialog extends ConsumerStatefulWidget {
@@ -64,7 +65,7 @@ class _CustomerPickerDialogState extends ConsumerState<CustomerPickerDialog> {
             ?.can('customers.create') ??
         false;
     return AlertDialog(
-      title: const Text('Customer'),
+      title: Text(context.l10n.customerTitle),
       content: SizedBox(
         width: 400,
         child: Column(
@@ -75,7 +76,7 @@ class _CustomerPickerDialogState extends ConsumerState<CustomerPickerDialog> {
               controller: _query,
               autofocus: true,
               decoration: InputDecoration(
-                hintText: 'Name or phone',
+                hintText: context.l10n.customerSearchHint,
                 suffixIcon: IconButton(
                   icon: const Icon(Icons.search),
                   onPressed: _search,
@@ -99,12 +100,12 @@ class _CustomerPickerDialogState extends ConsumerState<CustomerPickerDialog> {
         if (canCreate)
           TextButton.icon(
             icon: const Icon(Icons.person_add_alt),
-            label: const Text('New customer'),
+            label: Text(context.l10n.customerNew),
             onPressed: _create,
           ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Close'),
+          child: Text(context.l10n.commonClose),
         ),
       ],
     );

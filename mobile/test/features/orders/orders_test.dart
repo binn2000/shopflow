@@ -15,6 +15,7 @@ import 'package:mobile/features/orders/presentation/orders_page.dart';
 import 'package:mobile/features/orders/presentation/receipt_printer_provider.dart';
 
 import '../auth/fakes.dart';
+import 'package:mobile/l10n/app_localizations.dart';
 
 Map<String, dynamic> _orderJson({String status = 'completed'}) => {
   'id': 5,
@@ -187,6 +188,7 @@ Future<_Orders> _pump(
   WidgetTester tester, {
   Set<String> permissions = const {'orders.view'},
   _Printer? printer,
+  Locale? locale,
 }) async {
   final repo = _Orders();
   final router = GoRouter(
@@ -223,7 +225,12 @@ Future<_Orders> _pump(
           ),
         ),
       ],
-      child: MaterialApp.router(routerConfig: router),
+      child: MaterialApp.router(
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: router,
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -396,6 +403,37 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(printer.printed.single.code, 'ORD-000005');
+  });
+
+  testWidgets('the orders pages speak Vietnamese when asked to', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      permissions: const {'orders.view', 'orders.cancel', 'orders.refund'},
+      locale: const Locale('vi'),
+    );
+    expect(find.text('Đơn hàng'), findsWidgets);
+    expect(find.text('Hoàn tất'), findsWidgets); // status chip + order status
+
+    await tester.tap(find.text('ORD-000005'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tạm tính'), findsOneWidget);
+    expect(find.text('Hủy đơn'), findsOneWidget);
+    expect(find.textContaining('Tiền mặt'), findsWidgets);
+
+    await tester.tap(find.byKey(const Key('order-return')));
+    await tester.pumpAndSettle();
+    expect(find.text('Hoàn tiền bằng'), findsOneWidget);
+  });
+
+  test('the PDF receipt can be printed in Vietnamese', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final bytes = await buildReceiptPdf(
+      Order.fromJson(_orderJson()),
+      l10n: await AppLocalizations.delegate.load(const Locale('vi')),
+    );
+    expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
   });
 
   test('the PDF receipt is built with the store, items and totals', () async {

@@ -8,6 +8,7 @@ import '../../orders/domain/order.dart';
 import '../../orders/presentation/receipt_printer_provider.dart';
 import '../domain/payment_plan.dart';
 import 'cart_controller.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// Takes the payment(s) for the current cart and submits the checkout.
 /// Pops the completed [Order]. On failure the cart and its sale key stay, so
@@ -94,7 +95,7 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
       if (mounted) {
         setState(() {
           _pricesStale = false;
-          _error = 'Prices updated. Check the total and confirm again.';
+          _error = context.l10n.paymentPricesUpdated;
         });
       }
     } on ApiException catch (e) {
@@ -105,22 +106,20 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
   }
 
   String _describe(ApiException e) {
+    final l10n = context.l10n;
     final stock = e.errors['stock'];
     if (stock is List && stock.isNotEmpty) {
       final lines = stock.whereType<Map<String, dynamic>>().map(
-        (s) => '${s['sku']}: only ${s['available']} left',
+        (s) => l10n.paymentStockLine('${s['sku']}', '${s['available']}'),
       );
-      return 'Not enough stock. ${lines.join(', ')}.';
+      return l10n.paymentNotEnoughStock(lines.join(', '));
     }
     final pricing = e.errors['pricing'];
     if (pricing is Map<String, dynamic>) {
-      return 'Prices changed: the total is now '
-          '${formatVnd(pricing['total'] as int)}. '
-          'Update the prices to continue.';
+      return l10n.paymentPricesChanged(formatVnd(pricing['total'] as int));
     }
     if (e.statusCode == null) {
-      return '${e.message} Confirm again to retry — '
-          'the sale will not be charged twice.';
+      return l10n.paymentRetrySafe(e.message);
     }
     final first = e.errors.values
         .whereType<List<dynamic>>()
@@ -139,7 +138,7 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
         .fold(0, (a, p) => a + p.amount);
 
     return AlertDialog(
-      title: Text('Charge ${formatVnd(total)}'),
+      title: Text(context.l10n.posChargeAmount(formatVnd(total))),
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(
@@ -147,7 +146,7 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (total == 0) const Text('Nothing to pay.'),
+              if (total == 0) Text(context.l10n.paymentNothingToPay),
               for (var i = 0; i < _rows.length; i++) ..._rowFields(i, nonCash),
               if (total > 0 && _rows.length < 5)
                 Align(
@@ -155,7 +154,7 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
                   child: TextButton.icon(
                     key: const Key('payment-add'),
                     icon: const Icon(Icons.add),
-                    label: const Text('Split payment'),
+                    label: Text(context.l10n.paymentSplit),
                     onPressed: _busy
                         ? null
                         : () => setState(
@@ -171,23 +170,23 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
                   ),
                 ),
               const Divider(),
-              _line('Paid', formatVnd(plan.paid)),
+              _line(context.l10n.paymentPaid, formatVnd(plan.paid)),
               if (plan.remaining > 0)
                 _line(
-                  'Remaining',
+                  context.l10n.paymentRemaining,
                   formatVnd(plan.remaining),
                   key: const Key('payment-remaining'),
                 ),
               if (plan.change > 0)
                 _line(
-                  'Change',
+                  context.l10n.paymentChange,
                   formatVnd(plan.change),
                   key: const Key('payment-change'),
                   bold: true,
                 ),
               if (!plan.isValid && plan.error != null && _rows.isNotEmpty)
                 Text(
-                  plan.error!,
+                  plan.issue!.message(context.l10n),
                   style: TextStyle(color: Colors.orange.shade900),
                 ),
               if (_error != null)
@@ -207,7 +206,7 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
                   child: TextButton(
                     key: const Key('payment-refresh-prices'),
                     onPressed: _busy ? null : _refreshPrices,
-                    child: const Text('Update prices'),
+                    child: Text(context.l10n.paymentUpdatePrices),
                   ),
                 ),
             ],
@@ -217,7 +216,7 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.of(context).pop(),
-          child: const Text('Back'),
+          child: Text(context.l10n.commonBack),
         ),
         FilledButton(
           key: const Key('payment-confirm'),
@@ -227,7 +226,7 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
                   dimension: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Text('Confirm payment'),
+              : Text(context.l10n.paymentConfirm),
         ),
       ],
     );
@@ -244,7 +243,10 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
             value: row.method,
             items: [
               for (final m in PaymentMethod.values)
-                DropdownMenuItem(value: m, child: Text(m.label)),
+                DropdownMenuItem(
+                  value: m,
+                  child: Text(m.localized(context.l10n)),
+                ),
             ],
             onChanged: _busy
                 ? null
@@ -260,8 +262,8 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               decoration: InputDecoration(
                 labelText: row.method == PaymentMethod.cash
-                    ? 'Cash received'
-                    : 'Amount',
+                    ? context.l10n.paymentCashReceived
+                    : context.l10n.commonAmount,
                 suffixText: '₫',
               ),
               onChanged: (_) => setState(() {}),
@@ -269,7 +271,7 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
           ),
           if (_rows.length > 1)
             IconButton(
-              tooltip: 'Remove payment',
+              tooltip: context.l10n.paymentRemovePayment,
               icon: const Icon(Icons.close),
               onPressed: _busy ? null : () => _remove(i),
             ),
@@ -294,8 +296,8 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
           key: Key('payment-reference-$i'),
           controller: row.reference,
           enabled: !_busy,
-          decoration: const InputDecoration(
-            labelText: 'Reference (optional)',
+          decoration: InputDecoration(
+            labelText: context.l10n.paymentReference,
             isDense: true,
           ),
         ),
@@ -333,7 +335,7 @@ class ReceiptDialog extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return AlertDialog(
       icon: const Icon(Icons.check_circle, color: Colors.green, size: 40),
-      title: Text('Paid · ${order.code}'),
+      title: Text(context.l10n.receiptPaid(order.code)),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -342,12 +344,14 @@ class ReceiptDialog extends ConsumerWidget {
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           for (final p in order.payments)
-            Text('${p.method.label}: ${formatVnd(p.tendered)}'),
+            Text(
+              '${p.method.localized(context.l10n)}: ${formatVnd(p.tendered)}',
+            ),
           if (order.changeDue > 0)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                'Change: ${formatVnd(order.changeDue)}',
+                context.l10n.receiptChange(formatVnd(order.changeDue)),
                 key: const Key('receipt-change'),
                 style: Theme.of(context).textTheme.titleLarge,
               ),
@@ -358,22 +362,21 @@ class ReceiptDialog extends ConsumerWidget {
         TextButton.icon(
           key: const Key('receipt-print'),
           icon: const Icon(Icons.print_outlined),
-          label: const Text('Print'),
+          label: Text(context.l10n.receiptPrint),
           onPressed: () async {
             final messenger = ScaffoldMessenger.of(context);
+            final failed = context.l10n.receiptPrintFailed;
             try {
               await ref.read(receiptPrinterProvider).print(order);
             } on Object {
-              messenger.showSnackBar(
-                const SnackBar(content: Text('Could not print the receipt')),
-              );
+              messenger.showSnackBar(SnackBar(content: Text(failed)));
             }
           },
         ),
         FilledButton(
           key: const Key('receipt-new-sale'),
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('New sale'),
+          child: Text(context.l10n.receiptNewSale),
         ),
       ],
     );

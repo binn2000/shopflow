@@ -1,3 +1,5 @@
+import '../../../l10n/app_localizations.dart';
+
 /// Two-step transfer (ADR-018): in_transit → received | cancelled.
 enum TransferStatus {
   inTransit('in_transit', 'In transit'),
@@ -7,6 +9,12 @@ enum TransferStatus {
   const TransferStatus(this.value, this.label);
   final String value;
   final String label;
+
+  String localized(AppLocalizations l) => switch (this) {
+    inTransit => l.transferStatusInTransit,
+    received => l.transferStatusReceived,
+    cancelled => l.transferStatusCancelled,
+  };
 
   static TransferStatus parse(String v) =>
       values.firstWhere((s) => s.value == v, orElse: () => inTransit);

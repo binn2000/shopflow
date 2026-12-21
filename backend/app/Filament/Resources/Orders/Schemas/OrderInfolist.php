@@ -21,21 +21,21 @@ class OrderInfolist
             Section::make()->columns(4)->schema([
                 TextEntry::make('code'),
                 TextEntry::make('status')->badge()
-                    ->formatStateUsing(fn (OrderStatus $state) => ucfirst($state->value))
+                    ->formatStateUsing(fn (OrderStatus $state) => __(ucfirst($state->value)))
                     ->color(fn (OrderStatus $state) => $state === OrderStatus::Completed ? 'success' : 'gray'),
                 TextEntry::make('created_at')->dateTime(),
                 TextEntry::make('store.name')->label('Store'),
-                TextEntry::make('customer.name')->label('Customer')->placeholder('Walk-in'),
+                TextEntry::make('customer.name')->label('Customer')->placeholder(__('Walk-in')),
                 TextEntry::make('cashier.name')->label('Cashier'),
-                TextEntry::make('discountApprover.name')->label('Discount approved by')->placeholder('—'),
-                TextEntry::make('note')->placeholder('—'),
+                TextEntry::make('discountApprover.name')->label('Discount approved by')->placeholder(__('—')),
+                TextEntry::make('note')->placeholder(__('—')),
                 TextEntry::make('subtotal')->formatStateUsing($money),
                 TextEntry::make('order_discount')->formatStateUsing($money),
                 TextEntry::make('total')->formatStateUsing($money)->weight('bold'),
                 TextEntry::make('vat_total')->label('VAT included')->formatStateUsing($money),
-                TextEntry::make('canceller.name')->label('Cancelled by')->placeholder('—'),
-                TextEntry::make('cancelled_at')->dateTime()->placeholder('—'),
-                TextEntry::make('cancel_reason')->placeholder('—')->columnSpan(2),
+                TextEntry::make('canceller.name')->label('Cancelled by')->placeholder(__('—')),
+                TextEntry::make('cancelled_at')->dateTime()->placeholder(__('—')),
+                TextEntry::make('cancel_reason')->placeholder(__('—'))->columnSpan(2),
             ]),
             RepeatableEntry::make('items')
                 ->columns(6)
@@ -55,12 +55,12 @@ class OrderInfolist
                 ->columns(5)
                 ->columnSpanFull()
                 ->schema([
-                    TextEntry::make('method')->formatStateUsing(fn (PaymentMethod $state) => str_replace('_', ' ', ucfirst($state->value))),
+                    TextEntry::make('method')->formatStateUsing(fn (PaymentMethod $state) => __(str_replace('_', ' ', ucfirst($state->value)))),
                     TextEntry::make('amount')->formatStateUsing($money),
                     TextEntry::make('change')->formatStateUsing($money),
-                    TextEntry::make('reference')->placeholder('—'),
+                    TextEntry::make('reference')->placeholder(__('—')),
                     TextEntry::make('status')->badge()
-                        ->formatStateUsing(fn (PaymentStatus $state) => ucfirst($state->value))
+                        ->formatStateUsing(fn (PaymentStatus $state) => __(ucfirst($state->value)))
                         ->color(fn (PaymentStatus $state) => $state === PaymentStatus::Paid ? 'success' : 'gray'),
                 ]),
         ]);

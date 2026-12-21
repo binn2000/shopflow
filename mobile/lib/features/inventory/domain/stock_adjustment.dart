@@ -1,3 +1,5 @@
+import '../../../l10n/app_localizations.dart';
+
 /// Reasons accepted by `POST /stores/{id}/stock-adjustments`.
 enum AdjustmentReason {
   opening('opening', 'Opening stock'),
@@ -10,6 +12,15 @@ enum AdjustmentReason {
   const AdjustmentReason(this.value, this.label);
   final String value;
   final String label;
+
+  String localized(AppLocalizations l) => switch (this) {
+    opening => l.reasonOpening,
+    count => l.reasonCount,
+    damage => l.reasonDamage,
+    loss => l.reasonLoss,
+    found => l.reasonFound,
+    other => l.reasonOther,
+  };
 }
 
 /// One line: exactly one of [quantityChange] (±, not 0) or [countedQuantity] (≥ 0).

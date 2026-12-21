@@ -17,7 +17,7 @@ class SupplierForm
     public static function configure(Schema $schema): Schema
     {
         return $schema->columns(2)->components([
-            TextInput::make('code')->disabled()->dehydrated(false)->placeholder('Assigned automatically')->visibleOn('edit'),
+            TextInput::make('code')->disabled()->dehydrated(false)->placeholder(__('Assigned automatically'))->visibleOn('edit'),
             TextInput::make('name')
                 ->required()
                 ->maxLength(160)
@@ -28,7 +28,7 @@ class SupplierForm
                         ->when($record, fn ($q) => $q->whereKeyNot($record->id))
                         ->exists();
                     if ($taken) {
-                        $fail('A supplier with this name already exists.');
+                        $fail(__('A supplier with this name already exists.'));
                     }
                 }),
             TextInput::make('contact_name')->maxLength(120),
@@ -38,7 +38,7 @@ class SupplierForm
                 ->rule(fn () => function (string $attribute, mixed $value, Closure $fail) {
                     $n = Phone::normalize(is_string($value) ? $value : null);
                     if ($n !== null && ! Phone::isValid($n)) {
-                        $fail('The phone number is not valid.');
+                        $fail(__('The phone number is not valid.'));
                     }
                 }),
             TextInput::make('email')->email()->maxLength(255),

@@ -2,18 +2,20 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../domain/catalog.dart';
+import 'catalog_list_page.dart' show CatalogKind;
+import '../../../core/l10n/locale_controller.dart';
 
 /// Create (item == null) or edit dialog for name / description / active.
 /// [onSubmit] may throw ApiException; API validation errors show under fields.
 class CatalogFormDialog extends StatefulWidget {
   const CatalogFormDialog({
     super.key,
-    required this.entityLabel,
+    required this.kind,
     this.item,
     required this.onSubmit,
   });
 
-  final String entityLabel;
+  final CatalogKind kind;
   final CatalogItem? item;
   final Future<void> Function(CatalogInput input) onSubmit;
 
@@ -73,9 +75,12 @@ class _CatalogFormDialogState extends State<CatalogFormDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final label = widget.entityLabel;
     return AlertDialog(
-      title: Text(widget.item == null ? 'New $label' : 'Edit $label'),
+      title: Text(
+        widget.item == null
+            ? widget.kind.newTitle(context.l10n)
+            : widget.kind.editTitle(context.l10n),
+      ),
       content: Form(
         key: _formKey,
         child: Column(
@@ -87,23 +92,24 @@ class _CatalogFormDialogState extends State<CatalogFormDialog> {
               autofocus: true,
               maxLength: 120,
               decoration: InputDecoration(
-                labelText: 'Name',
+                labelText: context.l10n.commonName,
                 errorText: _apiError('name'),
               ),
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'Name is required' : null,
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? context.l10n.nameRequired
+                  : null,
             ),
             TextFormField(
               controller: _description,
               maxLength: 500,
               decoration: InputDecoration(
-                labelText: 'Description',
+                labelText: context.l10n.commonDescription,
                 errorText: _apiError('description'),
               ),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Active'),
+              title: Text(context.l10n.supplierActive),
               value: _active,
               onChanged: (v) => setState(() => _active = v),
             ),
@@ -118,11 +124,11 @@ class _CatalogFormDialogState extends State<CatalogFormDialog> {
       actions: [
         TextButton(
           onPressed: _saving ? null : () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.commonCancel),
         ),
         FilledButton(
           onPressed: _saving ? null : _submit,
-          child: const Text('Save'),
+          child: Text(context.l10n.commonSave),
         ),
       ],
     );

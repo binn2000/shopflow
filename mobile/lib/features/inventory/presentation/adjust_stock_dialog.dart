@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../l10n/app_localizations.dart';
 import '../domain/stock_adjustment.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 enum _Mode { add, remove, count }
 
@@ -80,17 +82,17 @@ class _AdjustStockDialogState extends State<AdjustStockDialog> {
       );
       if (mounted) Navigator.of(context).pop(true);
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = _message(e));
+      if (mounted) setState(() => _error = _message(e, context.l10n));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
 
-  String _message(ApiException e) {
+  String _message(ApiException e, AppLocalizations l10n) {
     final stock = e.errors['stock'];
     if (e.statusCode == 409 && stock is List && stock.isNotEmpty) {
       final s = stock.first as Map<String, dynamic>;
-      return 'Only ${s['available']} in stock.';
+      return l10n.adjustOnlyInStock(s['available'] as int);
     }
     final first = e.errors.values
         .whereType<List<dynamic>>()
@@ -111,13 +113,22 @@ class _AdjustStockDialogState extends State<AdjustStockDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('In stock: ${widget.currentQuantity}'),
+              Text(context.l10n.adjustInStock(widget.currentQuantity)),
               const SizedBox(height: 12),
               SegmentedButton<_Mode>(
-                segments: const [
-                  ButtonSegment(value: _Mode.add, label: Text('Add')),
-                  ButtonSegment(value: _Mode.remove, label: Text('Remove')),
-                  ButtonSegment(value: _Mode.count, label: Text('Count')),
+                segments: [
+                  ButtonSegment(
+                    value: _Mode.add,
+                    label: Text(context.l10n.adjustModeAdd),
+                  ),
+                  ButtonSegment(
+                    value: _Mode.remove,
+                    label: Text(context.l10n.adjustModeRemove),
+                  ),
+                  ButtonSegment(
+                    value: _Mode.count,
+                    label: Text(context.l10n.adjustModeCount),
+                  ),
                 ],
                 selected: {_mode},
                 onSelectionChanged: (s) => _setMode(s.first),
@@ -130,19 +141,21 @@ class _AdjustStockDialogState extends State<AdjustStockDialog> {
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 decoration: InputDecoration(
                   labelText: _mode == _Mode.count
-                      ? 'Counted quantity'
-                      : 'Quantity',
-                  helperText: after == null ? null : 'After: $after',
+                      ? context.l10n.adjustCountedQty
+                      : context.l10n.adjustQuantity,
+                  helperText: after == null
+                      ? null
+                      : context.l10n.adjustAfter(after),
                 ),
                 onChanged: (_) => setState(() {}),
                 validator: (v) {
                   final n = int.tryParse(v ?? '');
-                  if (n == null) return 'Enter a quantity';
+                  if (n == null) return context.l10n.adjustEnterQty;
                   if (_mode != _Mode.count && n == 0) {
-                    return 'Must be greater than 0';
+                    return context.l10n.adjustGreaterThanZero;
                   }
                   if (_mode == _Mode.count && n == widget.currentQuantity) {
-                    return 'Same as current stock';
+                    return context.l10n.adjustSameAsCurrent;
                   }
                   return null;
                 },
@@ -150,17 +163,22 @@ class _AdjustStockDialogState extends State<AdjustStockDialog> {
               DropdownButtonFormField<AdjustmentReason>(
                 key: const Key('adjust-reason'),
                 initialValue: _reason,
-                decoration: const InputDecoration(labelText: 'Reason'),
+                decoration: InputDecoration(
+                  labelText: context.l10n.commonReason,
+                ),
                 items: [
                   for (final r in AdjustmentReason.values)
-                    DropdownMenuItem(value: r, child: Text(r.label)),
+                    DropdownMenuItem(
+                      value: r,
+                      child: Text(r.localized(context.l10n)),
+                    ),
                 ],
                 onChanged: (r) => setState(() => _reason = r ?? _reason),
               ),
               TextField(
                 controller: _note,
                 maxLength: 500,
-                decoration: const InputDecoration(labelText: 'Note'),
+                decoration: InputDecoration(labelText: context.l10n.commonNote),
               ),
               if (_error != null)
                 Text(
@@ -174,11 +192,11 @@ class _AdjustStockDialogState extends State<AdjustStockDialog> {
       actions: [
         TextButton(
           onPressed: _saving ? null : () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.commonCancel),
         ),
         FilledButton(
           onPressed: _saving ? null : _submit,
-          child: const Text('Apply'),
+          child: Text(context.l10n.commonApply),
         ),
       ],
     );

@@ -23,7 +23,7 @@ class InventoriesTable
                 TextColumn::make('quantity')->sortable()->alignEnd()
                     ->color(fn ($record) => $record->isLow() ? 'danger' : null)
                     ->weight('bold'),
-                TextColumn::make('low_stock_threshold')->label('Low at')->alignEnd()->placeholder('—'),
+                TextColumn::make('low_stock_threshold')->label('Low at')->alignEnd()->placeholder(__('—')),
                 TextColumn::make('updated_at')->dateTime()->sortable()->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort('quantity')

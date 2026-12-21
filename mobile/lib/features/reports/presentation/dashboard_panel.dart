@@ -6,6 +6,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/utils/money.dart';
 import '../domain/reports.dart';
 import 'reports_controller.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// The wide-screen home: today's numbers, the last seven days, best sellers and what needs attention
 /// (TASK-037). Same data as the phone's [DashboardCard], laid out for a big screen.
@@ -27,12 +28,12 @@ class DashboardPanel extends ConsumerWidget {
           children: [
             Expanded(
               child: Text(
-                e is ApiException ? e.message : 'Cannot load the dashboard',
+                e is ApiException ? e.message : context.l10n.dashCannotLoad,
               ),
             ),
             TextButton(
               onPressed: () => ref.invalidate(dashboardProvider(storeId)),
-              child: const Text('Retry'),
+              child: Text(context.l10n.commonRetry),
             ),
           ],
         ),
@@ -54,7 +55,7 @@ class _Content extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Today · ${d.date}',
+          context.l10n.dashToday(d.date),
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: 12),
@@ -63,26 +64,29 @@ class _Content extends StatelessWidget {
           runSpacing: 12,
           children: [
             _Kpi(
-              'Revenue',
+              context.l10n.repRevenue,
               formatVnd(t.revenueAfterReturns),
               note: t.returnsCount > 0
-                  ? 'sold ${formatVnd(t.revenue)} · returned ${formatVnd(t.returnsAmount)}'
+                  ? context.l10n.dashSoldReturned(
+                      formatVnd(t.revenue),
+                      formatVnd(t.returnsAmount),
+                    )
                   : null,
               key: const Key('kpi-revenue'),
             ),
             _Kpi(
-              'Orders',
+              context.l10n.repOrders,
               '${t.ordersCount}',
-              note: 'avg ${formatVnd(t.averageOrderValue)}',
+              note: context.l10n.dashAvg(formatVnd(t.averageOrderValue)),
               key: const Key('kpi-orders'),
             ),
             _Kpi(
-              'Gross profit',
+              context.l10n.repGrossProfit,
               formatVnd(t.grossProfitAfterReturns),
               key: const Key('kpi-profit'),
             ),
             _Kpi(
-              'Stock value',
+              context.l10n.dashStockValue,
               formatVnd(d.stock.valueAtCost),
               key: const Key('kpi-stock'),
             ),
@@ -91,13 +95,16 @@ class _Content extends StatelessWidget {
         const SizedBox(height: 16),
         LayoutBuilder(
           builder: (context, c) {
-            final week = _Card(title: 'Last 7 days', child: _Bars(d.last7Days));
+            final week = _Card(
+              title: context.l10n.dashLast7,
+              child: _Bars(d.last7Days),
+            );
             final best = _Card(
-              title: 'Best sellers today',
+              title: context.l10n.dashBestToday,
               child: _BestSellers(d.topProductsToday),
             );
             final attention = _Card(
-              title: 'Needs attention',
+              title: context.l10n.dashNeedsAttention,
               child: _Attention(d),
             );
             if (c.maxWidth < 760) {
@@ -189,8 +196,11 @@ class _Bars extends StatelessWidget {
           for (final d in days)
             Expanded(
               child: Tooltip(
-                message:
-                    '${d.date}: ${formatVnd(d.revenueAfterReturns)} · ${d.ordersCount} orders',
+                message: context.l10n.dashBarTooltip(
+                  d.date,
+                  formatVnd(d.revenueAfterReturns),
+                  d.ordersCount,
+                ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
@@ -230,7 +240,7 @@ class _BestSellers extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (products.isEmpty) return const Text('No sales yet today');
+    if (products.isEmpty) return Text(context.l10n.dashNoSalesToday);
     return Column(
       children: [
         for (final p in products)
@@ -269,32 +279,32 @@ class _Attention extends StatelessWidget {
       if (d.stock.lowStockCount > 0)
         row(
           Icons.warning_amber_outlined,
-          '${d.stock.lowStockCount} products low on stock',
+          context.l10n.dashLowOnStock(d.stock.lowStockCount),
           '/reports',
           color: Colors.orange.shade800,
         ),
       if (d.stock.outOfStockCount > 0)
         row(
           Icons.remove_shopping_cart_outlined,
-          '${d.stock.outOfStockCount} products out of stock',
+          context.l10n.dashOutOfStock(d.stock.outOfStockCount),
           '/inventory',
           color: Colors.red.shade700,
         ),
       if (d.openPurchaseOrders > 0)
         row(
           Icons.local_shipping_outlined,
-          '${d.openPurchaseOrders} deliveries waiting',
+          context.l10n.dashDeliveriesWaiting(d.openPurchaseOrders),
           '/purchase-orders',
         ),
       if (d.today.cancelledCount > 0)
         row(
           Icons.cancel_outlined,
-          '${d.today.cancelledCount} orders cancelled today',
+          context.l10n.dashCancelledToday(d.today.cancelledCount),
           '/orders',
         ),
     ];
     return items.isEmpty
-        ? const Text('Nothing needs attention')
+        ? Text(context.l10n.dashNothingAttention)
         : Column(children: items);
   }
 }

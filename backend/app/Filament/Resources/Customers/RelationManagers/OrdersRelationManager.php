@@ -40,7 +40,7 @@ class OrdersRelationManager extends RelationManager
                 TextColumn::make('returns_sum_refund_amount')->label('Returned')
                     ->formatStateUsing(fn ($state) => $state ? Money::format((int) $state) : '—'),
                 TextColumn::make('status')->badge()
-                    ->formatStateUsing(fn (OrderStatus $state) => ucfirst($state->value))
+                    ->formatStateUsing(fn (OrderStatus $state) => __(ucfirst($state->value)))
                     ->color(fn (OrderStatus $state) => $state === OrderStatus::Completed ? 'success' : 'gray'),
             ])
             ->defaultSort('id', 'desc')

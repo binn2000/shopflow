@@ -17,7 +17,7 @@ class StockAdjustmentsTable
                 TextColumn::make('code')->searchable(),
                 TextColumn::make('created_at')->dateTime()->sortable(),
                 TextColumn::make('store.name')->label('Store'),
-                TextColumn::make('reason')->badge()->formatStateUsing(fn (StockAdjustmentReason $state) => $state->label()),
+                TextColumn::make('reason')->badge()->formatStateUsing(fn (StockAdjustmentReason $state) => __($state->label())),
                 TextColumn::make('items_count')->counts('items')->label('Lines'),
                 TextColumn::make('user.name')->label('By'),
                 TextColumn::make('note')->limit(40)->toggleable(),
@@ -26,7 +26,7 @@ class StockAdjustmentsTable
             ->filters([
                 SelectFilter::make('store')->relationship('store', 'name')->preload(),
                 SelectFilter::make('reason')->options(collect(StockAdjustmentReason::cases())
-                    ->mapWithKeys(fn (StockAdjustmentReason $r) => [$r->value => $r->label()])->all()),
+                    ->mapWithKeys(fn (StockAdjustmentReason $r) => [$r->value => __($r->label())])->all()),
             ])
             ->recordActions([ViewAction::make()]);
     }

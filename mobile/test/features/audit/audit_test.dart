@@ -5,6 +5,7 @@ import 'package:mobile/core/network/paginated.dart';
 import 'package:mobile/features/audit/domain/audit_log.dart';
 import 'package:mobile/features/audit/presentation/audit_controller.dart';
 import 'package:mobile/features/audit/presentation/audit_page.dart';
+import 'package:mobile/l10n/app_localizations.dart';
 
 AuditEntry _entry(int id, {String event = 'order.cancelled'}) =>
     AuditEntry.fromJson({
@@ -58,7 +59,11 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [auditRepositoryProvider.overrideWithValue(repo)],
-        child: const MaterialApp(home: AuditPage()),
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: AuditPage(),
+        ),
       ),
     );
     await tester.pumpAndSettle();

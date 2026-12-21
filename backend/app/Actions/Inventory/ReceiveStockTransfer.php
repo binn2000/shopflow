@@ -34,7 +34,7 @@ class ReceiveStockTransfer
         return DB::transaction(function () use ($transfer, $user, $received, $note) {
             $locked = StockTransfer::query()->whereKey($transfer->id)->lockForUpdate()->firstOrFail();
             if ($locked->status !== StockTransferStatus::InTransit) {
-                throw new ConflictHttpException("This transfer is already {$locked->status->value}.");
+                throw new ConflictHttpException(__('This transfer is already :status.', ['status' => __($locked->status->value)]));
             }
 
             $items = $locked->items()->get();
@@ -72,9 +72,10 @@ class ReceiveStockTransfer
                 $locked->company_id,
                 $locked->to_store_id,
                 $short > 0 ? 'stock_transfer_shortage' : 'stock_transfer_received',
-                $short > 0 ? "Transfer {$locked->code} received with a shortage" : "Transfer {$locked->code} received",
-                "{$locked->toStore->name} received {$items->sum('quantity_received')} units; {$short} units short in transit.",
+                $short > 0 ? 'Transfer :code received with a shortage' : 'Transfer :code received',
+                ':store received :received units; :short units short in transit.',
                 ['store_id' => $locked->to_store_id, 'transfer_id' => $locked->id, 'from_store_id' => $locked->from_store_id, 'shortage_units' => $short],
+                ['code' => $locked->code, 'store' => $locked->toStore->name, 'received' => $items->sum('quantity_received'), 'short' => $short],
             );
 
             return $locked;

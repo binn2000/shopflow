@@ -6,6 +6,8 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import '../../../core/utils/money.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../l10n/app_localizations_en.dart';
 import '../domain/order.dart';
 
 /// Prints (or saves/shares, depending on the platform's print dialog) the receipt of an order.
@@ -15,11 +17,14 @@ abstract class ReceiptPrinter {
 }
 
 class PdfReceiptPrinter implements ReceiptPrinter {
-  const PdfReceiptPrinter();
+  /// [l10n] gives the receipt's language at print time (the app's active language).
+  const PdfReceiptPrinter([this.l10n]);
+
+  final AppLocalizations Function()? l10n;
 
   @override
   Future<void> print(Order order) async {
-    final bytes = await buildReceiptPdf(order);
+    final bytes = await buildReceiptPdf(order, l10n: l10n?.call());
     await Printing.layoutPdf(
       name: order.code,
       format: PdfPageFormat.roll80,
@@ -41,7 +46,9 @@ Future<Uint8List> buildReceiptPdf(
   Order order, {
   pw.Font? regular,
   pw.Font? bold,
+  AppLocalizations? l10n,
 }) async {
+  final t = l10n ?? AppLocalizationsEn();
   final base =
       regular ??
       pw.Font.ttf(await rootBundle.load('assets/fonts/Roboto-Regular.ttf'));
@@ -108,22 +115,23 @@ Future<Uint8List> buildReceiptPdf(
             ),
           if (order.storePhone != null && order.storePhone!.isNotEmpty)
             pw.Text(
-              'Tel ${order.storePhone}',
+              t.pdfTel(order.storePhone!),
               textAlign: pw.TextAlign.center,
               style: const pw.TextStyle(fontSize: 8),
             ),
           rule,
-          line('Receipt', order.code, bold: true),
-          line('Date', _dateTime(order.createdAt)),
-          if (order.cashierName != null) line('Cashier', order.cashierName!),
-          if (order.customerName != null) line('Customer', order.customerName!),
+          line(t.pdfReceipt, order.code, bold: true),
+          line(t.pdfDate, _dateTime(order.createdAt)),
+          if (order.cashierName != null) line(t.pdfCashier, order.cashierName!),
+          if (order.customerName != null)
+            line(t.pdfCustomer, order.customerName!),
           if (order.status == OrderStatus.cancelled)
             pw.Container(
               margin: const pw.EdgeInsets.symmetric(vertical: 4),
               padding: const pw.EdgeInsets.all(3),
               decoration: pw.BoxDecoration(border: pw.Border.all(width: 0.8)),
               child: pw.Text(
-                'CANCELLED',
+                t.pdfCancelled,
                 textAlign: pw.TextAlign.center,
                 style: pw.TextStyle(
                   fontSize: 10,
@@ -140,30 +148,35 @@ Future<Uint8List> buildReceiptPdf(
               size: 8.5,
             ),
             if (i.lineDiscount > 0)
-              line('Line discount', '−${formatVnd(i.lineDiscount)}', size: 8.5),
+              line(
+                t.pdfLineDiscount,
+                '−${formatVnd(i.lineDiscount)}',
+                size: 8.5,
+              ),
           ],
           rule,
-          line('Subtotal', formatVnd(gross)),
-          if (discounts > 0) line('Discounts', '−${formatVnd(discounts)}'),
-          line('TOTAL', formatVnd(order.total), bold: true, size: 12),
-          line('incl. VAT', formatVnd(order.vatTotal), size: 8),
+          line(t.pdfSubtotal, formatVnd(gross)),
+          if (discounts > 0) line(t.pdfDiscounts, '−${formatVnd(discounts)}'),
+          line(t.pdfTotal, formatVnd(order.total), bold: true, size: 12),
+          line(t.pdfInclVat, formatVnd(order.vatTotal), size: 8),
           rule,
           for (final p in order.payments)
             line(
               p.reference == null
-                  ? p.method.label
-                  : '${p.method.label} (${p.reference})',
+                  ? p.method.localized(t)
+                  : '${p.method.localized(t)} (${p.reference})',
               formatVnd(p.tendered),
             ),
-          if (order.changeDue > 0) line('Change', formatVnd(order.changeDue)),
+          if (order.changeDue > 0)
+            line(t.paymentChange, formatVnd(order.changeDue)),
           if (order.returns.isNotEmpty) ...[
             rule,
             for (final r in order.returns)
-              line('Returned ${r.code}', '−${formatVnd(r.refundAmount)}'),
+              line(t.pdfReturned(r.code), '−${formatVnd(r.refundAmount)}'),
           ],
           rule,
           pw.Text(
-            'Thank you!',
+            t.pdfThanks,
             textAlign: pw.TextAlign.center,
             style: const pw.TextStyle(fontSize: 9),
           ),

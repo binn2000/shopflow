@@ -144,7 +144,7 @@ class VariantsRelationManager extends RelationManager
             return $callback();
         } catch (ValidationException|ConflictHttpException $e) {
             $message = $e instanceof ValidationException ? collect($e->errors())->flatten()->first() : $e->getMessage();
-            Notification::make()->danger()->title((string) $message)->send();
+            Notification::make()->danger()->title(__((string) $message))->send();
             $action->halt();
         }
 

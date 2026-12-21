@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/app_config.dart';
+import '../l10n/locale_controller.dart';
 import '../storage/token_storage.dart';
 import 'api_exception.dart';
 
@@ -23,6 +24,9 @@ final dioProvider = Provider<Dio>((ref) {
   dio.interceptors.add(
     InterceptorsWrapper(
       onRequest: (options, handler) async {
+        options.headers['Accept-Language'] = effectiveLanguageCode(
+          ref.read(localeProvider),
+        );
         final token = await storage.read();
         if (token != null) {
           options.headers['Authorization'] = 'Bearer $token';

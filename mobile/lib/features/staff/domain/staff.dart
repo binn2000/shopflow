@@ -1,3 +1,5 @@
+import '../../../l10n/app_localizations.dart';
+
 import '../../../core/network/paginated.dart';
 
 /// A member of the company's staff as the admin screens show them (ADR-030).
@@ -43,6 +45,16 @@ class RoleOption {
   const RoleOption({required this.name, required this.label});
   final String name;
   final String label;
+
+  /// The role name in the active language; unknown roles keep the server's label.
+  String localized(AppLocalizations l) => switch (name) {
+    'super_admin' => l.roleSuperAdmin,
+    'owner' => l.roleOwner,
+    'manager' => l.roleManager,
+    'cashier' => l.roleCashier,
+    'warehouse' => l.roleWarehouse,
+    _ => label,
+  };
 
   factory RoleOption.fromJson(Map<String, dynamic> j) =>
       RoleOption(name: j['name'] as String, label: j['label'] as String);

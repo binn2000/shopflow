@@ -9,6 +9,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../domain/product.dart';
 import 'categories_controller.dart';
 import 'products_controller.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 class ProductsPage extends ConsumerStatefulWidget {
   const ProductsPage({super.key});
@@ -41,10 +42,10 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
         false;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Products')),
+      appBar: AppBar(title: Text(context.l10n.navProducts)),
       floatingActionButton: canCreate
           ? FloatingActionButton(
-              tooltip: 'New product',
+              tooltip: context.l10n.prodNewTooltip,
               onPressed: () => context.push('/products/new'),
               child: const Icon(Icons.add),
             )
@@ -56,9 +57,9 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
             child: TextField(
               key: const Key('product-search'),
               controller: _search,
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Search by name or SKU',
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: context.l10n.prodSearchHint,
               ),
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => _applyFilter(),
@@ -75,7 +76,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                     Padding(
                       padding: const EdgeInsets.all(4),
                       child: ChoiceChip(
-                        label: Text(c?.name ?? 'All'),
+                        label: Text(c?.name ?? context.l10n.commonAll),
                         selected: _categoryId == c?.id,
                         onSelected: (_) {
                           setState(() => _categoryId = c?.id);
@@ -94,14 +95,16 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (e, _) => StateMessage(
                   icon: Icons.error_outline,
-                  text: e is ApiException ? e.message : 'Something went wrong',
-                  actionLabel: 'Retry',
+                  text: e is ApiException
+                      ? e.message
+                      : context.l10n.commonSomethingWentWrong,
+                  actionLabel: context.l10n.commonRetry,
                   onAction: controller.refresh,
                 ),
                 data: (list) => list.items.isEmpty
-                    ? const StateMessage(
+                    ? StateMessage(
                         icon: Icons.inventory_2_outlined,
-                        text: 'No products found',
+                        text: context.l10n.prodEmpty,
                       )
                     : NotificationListener<ScrollNotification>(
                         onNotification: (n) {
@@ -142,8 +145,9 @@ class _ProductTile extends StatelessWidget {
     final subtitle = [
       product.sku,
       if (product.category != null) product.category!.name,
-      if (product.variantsCount > 1) '${product.variantsCount} variants',
-      if (!product.isActive) 'Inactive',
+      if (product.variantsCount > 1)
+        context.l10n.prodVariantsCount(product.variantsCount),
+      if (!product.isActive) context.l10n.stockInactive,
     ].join(' · ');
     return ListTile(
       title: Text(product.name),

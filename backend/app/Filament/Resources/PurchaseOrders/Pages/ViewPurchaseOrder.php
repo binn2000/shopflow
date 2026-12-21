@@ -38,11 +38,11 @@ class ViewPurchaseOrder extends ViewRecord
                 ->label('Place order')
                 ->icon('heroicon-o-paper-airplane')
                 ->requiresConfirmation()
-                ->modalDescription('Lines can no longer be edited once the order is placed.')
+                ->modalDescription(__('Lines can no longer be edited once the order is placed.'))
                 ->visible(fn () => $status() === PurchaseOrderStatus::Draft && $this->user()->can('place', $this->order()))
                 ->action(fn () => $this->done(
                     fn () => app(ChangePurchaseOrderStatus::class)->place($this->order(), $this->user()),
-                    'Purchase order placed',
+                    __('Purchase order placed'),
                 )),
             Action::make('receive')
                 ->label('Receive goods')
@@ -83,20 +83,20 @@ class ViewPurchaseOrder extends ViewRecord
                         'unit_cost' => (int) $r['unit_cost'],
                     ], $data['items'] ?? []), fn (array $r) => $r['quantity'] > 0));
                     if ($items === []) {
-                        Notification::make()->warning()->title('Nothing to receive.')->send();
+                        Notification::make()->warning()->title(__('Nothing to receive.'))->send();
 
                         return;
                     }
                     $this->done(
                         fn () => app(ReceivePurchaseOrder::class)->execute($this->order(), $this->user(), $items, $data['note'] ?? null),
-                        'Goods received',
+                        __('Goods received'),
                     );
                 }),
             Action::make('returnGoods')
                 ->label('Return goods to supplier')
                 ->icon('heroicon-o-arrow-uturn-left')
                 ->color('warning')
-                ->modalDescription('The goods leave this store\'s stock and the amount owed to the supplier shrinks.')
+                ->modalDescription(__('The goods leave this store\'s stock and the amount owed to the supplier shrinks.'))
                 ->visible(fn () => $this->user()->can('returnGoods', $this->order())
                     && $this->order()->items()->get()->contains(fn (PurchaseOrderItem $i) => $i->returnable() > 0))
                 ->fillForm(fn () => [
@@ -130,13 +130,13 @@ class ViewPurchaseOrder extends ViewRecord
                         'quantity' => (int) $r['quantity'],
                     ], $data['items'] ?? []), fn (array $r) => $r['quantity'] > 0));
                     if ($items === []) {
-                        Notification::make()->warning()->title('Nothing to return.')->send();
+                        Notification::make()->warning()->title(__('Nothing to return.'))->send();
 
                         return;
                     }
                     $this->done(
                         fn () => app(ReturnToSupplier::class)->execute($this->order(), $this->user(), $items, $data['reason']),
-                        'Goods returned to the supplier',
+                        __('Goods returned to the supplier'),
                     );
                 }),
             Action::make('cancel')
@@ -149,19 +149,19 @@ class ViewPurchaseOrder extends ViewRecord
                 ->schema([Textarea::make('reason')->required()->maxLength(500)])
                 ->action(fn (array $data) => $this->done(
                     fn () => app(ChangePurchaseOrderStatus::class)->cancel($this->order(), $this->user(), $data['reason']),
-                    'Purchase order cancelled',
+                    __('Purchase order cancelled'),
                 )),
             Action::make('close')
                 ->label('Close order')
                 ->icon('heroicon-o-lock-closed')
                 ->color('warning')
                 ->requiresConfirmation()
-                ->modalDescription('The quantities still expected will no longer be received.')
+                ->modalDescription(__('The quantities still expected will no longer be received.'))
                 ->visible(fn () => $status() === PurchaseOrderStatus::PartiallyReceived && $this->user()->can('cancel', $this->order()))
                 ->schema([Textarea::make('reason')->required()->maxLength(500)])
                 ->action(fn (array $data) => $this->done(
                     fn () => app(ChangePurchaseOrderStatus::class)->close($this->order(), $this->user(), $data['reason']),
-                    'Purchase order closed',
+                    __('Purchase order closed'),
                 )),
         ];
     }

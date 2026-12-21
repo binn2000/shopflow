@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../core/utils/money.dart';
 import '../domain/pricing.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// Edit a discount on [base] (line gross or order subtotal). Pops the new
 /// discount, or `null` inside a [DiscountResult] to remove it.
@@ -62,7 +63,7 @@ class _DiscountDialogState extends State<DiscountDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('On ${formatVnd(widget.base)}'),
+          Text(context.l10n.discountOn(formatVnd(widget.base))),
           const SizedBox(height: 12),
           SegmentedButton<DiscountType>(
             segments: const [
@@ -79,7 +80,9 @@ class _DiscountDialogState extends State<DiscountDialog> {
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             decoration: InputDecoration(
-              labelText: _type == DiscountType.percent ? 'Percent' : 'Amount',
+              labelText: _type == DiscountType.percent
+                  ? context.l10n.discountPercent
+                  : context.l10n.commonAmount,
               suffixText: _type == DiscountType.percent ? '%' : '₫',
               helperText: d == null ? null : '− ${formatVnd(amount)}',
             ),
@@ -89,7 +92,7 @@ class _DiscountDialogState extends State<DiscountDialog> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                'Above ${widget.maxPercent}% — needs manager approval before checkout.',
+                context.l10n.discountOverLimit(widget.maxPercent),
                 key: const Key('discount-over-limit'),
                 style: TextStyle(color: Colors.orange.shade900),
               ),
@@ -101,17 +104,17 @@ class _DiscountDialogState extends State<DiscountDialog> {
           TextButton(
             onPressed: () =>
                 Navigator.of(context).pop(const DiscountResult(null)),
-            child: const Text('Remove'),
+            child: Text(context.l10n.commonRemove),
           ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.commonCancel),
         ),
         FilledButton(
           onPressed: d == null
               ? null
               : () => Navigator.of(context).pop(DiscountResult(d)),
-          child: const Text('Apply'),
+          child: Text(context.l10n.commonApply),
         ),
       ],
     );

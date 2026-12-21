@@ -35,7 +35,7 @@ class CustomerForm
         };
 
         return $schema->columns(2)->components([
-            TextInput::make('code')->disabled()->dehydrated(false)->placeholder('Assigned automatically')->visibleOn('edit'),
+            TextInput::make('code')->disabled()->dehydrated(false)->placeholder(__('Assigned automatically'))->visibleOn('edit'),
             TextInput::make('name')->required()->maxLength(120),
             TextInput::make('phone')
                 ->tel()
@@ -43,7 +43,7 @@ class CustomerForm
                 ->rule(fn () => function (string $attribute, mixed $value, Closure $fail) {
                     $n = Phone::normalize(is_string($value) ? $value : null);
                     if ($n !== null && ! Phone::isValid($n)) {
-                        $fail('The phone number is not valid.');
+                        $fail(__('The phone number is not valid.'));
                     }
                 })
                 ->rule($uniqueAmongCompany('phone', fn ($v) => Phone::normalize(is_string($v) ? $v : null), 'A customer with this phone number already exists.')),

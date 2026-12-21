@@ -22,6 +22,10 @@ use App\Models\SupplierReturn;
 use App\Models\Unit;
 use App\Models\User;
 use App\Support\Authorization\PermissionCatalog;
+use Filament\Actions\Action;
+use Filament\Schemas\Components\Component;
+use Filament\Tables\Columns\Column;
+use Filament\Tables\Filters\BaseFilter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
@@ -45,6 +49,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Admin panel: every label (explicit or generated from the field name) goes through the translator.
+        foreach ([
+            Component::class,
+            Column::class,
+            BaseFilter::class,
+            Action::class,
+        ] as $filamentComponent) {
+            $filamentComponent::configureUsing(fn ($component) => method_exists($component, 'translateLabel') ? $component->translateLabel() : null);
+        }
+
         // Production sits behind a TLS-terminating proxy: generate https URLs (signed export links, Filament assets).
         if ($this->app->isProduction() && str_starts_with((string) config('app.url'), 'https://')) {
             URL::forceScheme('https');

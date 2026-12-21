@@ -18,17 +18,17 @@ class CashShiftInfolist
         $summary = fn (string $key) => fn (CashShift $record) => ShiftSummary::for($record)[$key];
 
         return $schema->components([
-            Section::make('Shift')->columns(4)->schema([
+            Section::make(__('Shift'))->columns(4)->schema([
                 TextEntry::make('code'),
                 TextEntry::make('store.name')->label('Store'),
                 TextEntry::make('opener.name')->label('Opened by'),
                 TextEntry::make('opened_at')->dateTime(),
-                TextEntry::make('closer.name')->label('Closed by')->placeholder('Still open'),
-                TextEntry::make('closed_at')->dateTime()->placeholder('—'),
-                TextEntry::make('open_note')->placeholder('—'),
-                TextEntry::make('close_note')->placeholder('—'),
+                TextEntry::make('closer.name')->label('Closed by')->placeholder(__('Still open')),
+                TextEntry::make('closed_at')->dateTime()->placeholder(__('—')),
+                TextEntry::make('open_note')->placeholder(__('—')),
+                TextEntry::make('close_note')->placeholder(__('—')),
             ]),
-            Section::make('Cash in the drawer')->columns(4)->schema([
+            Section::make(__('Cash in the drawer'))->columns(4)->schema([
                 TextEntry::make('opening_float')->label('Opening float')->formatStateUsing($money),
                 TextEntry::make('cash_sales')->label('Cash sales')->state($summary('cash_sales'))->formatStateUsing($money),
                 TextEntry::make('cash_cancellations')->label('Given back (cancelled)')->state($summary('cash_cancellations'))->formatStateUsing($money),

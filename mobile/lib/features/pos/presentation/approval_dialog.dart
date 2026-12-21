@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
 import '../domain/cart.dart';
 import 'cart_controller.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// A Manager/Owner enters their credentials on this device to approve
 /// discounts above the cashier limit for the current sale (ADR-019).
@@ -56,25 +57,24 @@ class _ApprovalDialogState extends ConsumerState<ApprovalDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Manager approval'),
+      title: Text(context.l10n.approvalTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text(
-            'A manager approves the discounts of this sale as it is now. '
-            'Changing the cart afterwards needs a new approval.',
-          ),
+          Text(context.l10n.approvalExplain),
           TextField(
             key: const Key('approval-email'),
             controller: _email,
             keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(labelText: 'Manager email'),
+            decoration: InputDecoration(
+              labelText: context.l10n.approvalManagerEmail,
+            ),
           ),
           TextField(
             key: const Key('approval-password'),
             controller: _password,
             obscureText: true,
-            decoration: const InputDecoration(labelText: 'Password'),
+            decoration: InputDecoration(labelText: context.l10n.commonPassword),
             onSubmitted: (_) => _submit(),
           ),
           if (_error != null)
@@ -90,11 +90,11 @@ class _ApprovalDialogState extends ConsumerState<ApprovalDialog> {
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.commonCancel),
         ),
         FilledButton(
           onPressed: _busy ? null : _submit,
-          child: const Text('Approve'),
+          child: Text(context.l10n.posApprove),
         ),
       ],
     );

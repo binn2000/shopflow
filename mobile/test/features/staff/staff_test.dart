@@ -10,6 +10,7 @@ import 'package:mobile/features/staff/presentation/staff_controller.dart';
 import 'package:mobile/features/staff/presentation/staff_page.dart';
 
 import '../auth/fakes.dart';
+import 'package:mobile/l10n/app_localizations.dart';
 
 const _cashierRole = RoleOption(name: 'cashier', label: 'Cashier');
 const _warehouseRole = RoleOption(name: 'warehouse', label: 'Warehouse');
@@ -117,6 +118,7 @@ class _FakeStaff implements StaffRepository {
 Future<_FakeStaff> _pump(
   WidgetTester tester, {
   Set<String> permissions = const {'users.view', 'users.manage'},
+  Locale? locale,
 }) async {
   tester.view.physicalSize = const Size(900, 1400);
   tester.view.devicePixelRatio = 1;
@@ -138,7 +140,12 @@ Future<_FakeStaff> _pump(
           ),
         ),
       ],
-      child: const MaterialApp(home: StaffPage()),
+      child: MaterialApp(
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: StaffPage(),
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -146,6 +153,17 @@ Future<_FakeStaff> _pump(
 }
 
 void main() {
+  testWidgets('staff list and form speak Vietnamese', (tester) async {
+    await _pump(tester, locale: const Locale('vi'));
+    expect(find.text('Nhân viên'), findsOneWidget);
+    expect(find.text('lan@shopflow.test · Thu ngân · Main'), findsOneWidget);
+    expect(
+      find.text('owner@shopflow.test · Chủ cửa hàng · mọi cửa hàng'),
+      findsOneWidget,
+    );
+    expect(find.text('Ngừng bán'), findsOneWidget); // inactive chip
+  });
+
   testWidgets('lists staff with roles, stores and who is inactive', (
     tester,
   ) async {

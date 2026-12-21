@@ -9,6 +9,7 @@ import '../../../shared/widgets/paged_list_view.dart';
 import '../../../shared/widgets/state_message.dart';
 import '../domain/app_notification.dart';
 import 'notifications_controller.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 IconData _icon(String kind) => switch (kind) {
   'low_stock' => Icons.inventory_2_outlined,
@@ -36,12 +37,12 @@ class NotificationsPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Notifications'),
+        title: Text(context.l10n.navNotifications),
         actions: [
           TextButton(
             key: const Key('notifications-read-all'),
             onPressed: anyUnread ? controller.markAllRead : null,
-            child: const Text('Mark all read'),
+            child: Text(context.l10n.notifMarkAllRead),
           ),
         ],
       ),
@@ -52,14 +53,16 @@ class NotificationsPage extends ConsumerWidget {
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => StateMessage(
             icon: Icons.error_outline,
-            text: e is ApiException ? e.message : 'Something went wrong',
-            actionLabel: 'Retry',
+            text: e is ApiException
+                ? e.message
+                : context.l10n.commonSomethingWentWrong,
+            actionLabel: context.l10n.commonRetry,
             onAction: controller.refresh,
           ),
           data: (list) => list.items.isEmpty
-              ? const StateMessage(
+              ? StateMessage(
                   icon: Icons.notifications_none,
-                  text: 'No notifications',
+                  text: context.l10n.notifEmpty,
                 )
               : PagedListView<AppNotification>(
                   list: list,

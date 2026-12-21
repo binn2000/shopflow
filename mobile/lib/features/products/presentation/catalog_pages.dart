@@ -13,8 +13,7 @@ class CategoriesPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CatalogListPage<Category>(
-    title: 'Categories',
-    entityLabel: 'category',
+    kind: CatalogKind.category,
     emptyIcon: Icons.category_outlined,
     provider: categoriesControllerProvider,
   );
@@ -25,8 +24,7 @@ class BrandsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CatalogListPage<Brand>(
-    title: 'Brands',
-    entityLabel: 'brand',
+    kind: CatalogKind.brand,
     emptyIcon: Icons.sell_outlined,
     provider: brandsControllerProvider,
   );
@@ -37,8 +35,7 @@ class UnitsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CatalogListPage<Unit>(
-    title: 'Units',
-    entityLabel: 'unit',
+    kind: CatalogKind.unit,
     emptyIcon: Icons.straighten,
     provider: unitsControllerProvider,
   );

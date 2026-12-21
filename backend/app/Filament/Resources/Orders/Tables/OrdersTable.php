@@ -18,17 +18,17 @@ class OrdersTable
                 TextColumn::make('code')->searchable(),
                 TextColumn::make('created_at')->dateTime()->sortable(),
                 TextColumn::make('store.name')->label('Store'),
-                TextColumn::make('customer.name')->label('Customer')->placeholder('Walk-in')->searchable(),
+                TextColumn::make('customer.name')->label('Customer')->placeholder(__('Walk-in'))->searchable(),
                 TextColumn::make('cashier.name')->label('Cashier')->toggleable(),
                 TextColumn::make('total')->formatStateUsing(fn (int $state) => Money::format($state))->sortable(),
                 TextColumn::make('status')->badge()
-                    ->formatStateUsing(fn (OrderStatus $state) => ucfirst($state->value))
+                    ->formatStateUsing(fn (OrderStatus $state) => __(ucfirst($state->value)))
                     ->color(fn (OrderStatus $state) => $state === OrderStatus::Completed ? 'success' : 'gray'),
             ])
             ->defaultSort('id', 'desc')
             ->filters([
                 SelectFilter::make('status')->options(collect(OrderStatus::cases())
-                    ->mapWithKeys(fn (OrderStatus $s) => [$s->value => ucfirst($s->value)])->all()),
+                    ->mapWithKeys(fn (OrderStatus $s) => [$s->value => __(ucfirst($s->value))])->all()),
                 SelectFilter::make('store')->relationship('store', 'name'),
             ])
             ->recordActions([ViewAction::make()]);

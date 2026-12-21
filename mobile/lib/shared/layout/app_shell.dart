@@ -6,6 +6,7 @@ import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/notifications/presentation/notifications_controller.dart';
 import 'breakpoints.dart';
 import 'nav_destinations.dart';
+import '../../core/l10n/locale_controller.dart';
 
 /// Frame around every staff screen (TASK-037). On wide screens (web, tablets, desktop) a navigation rail with
 /// the sections the user may open sits on the left and ordinary pages get a centred column; on phones the
@@ -113,7 +114,7 @@ class _Rail extends ConsumerWidget {
                     padding: const EdgeInsets.only(bottom: 16),
                     child: IconButton(
                       key: const Key('rail-sign-out'),
-                      tooltip: 'Sign out ($userName)',
+                      tooltip: context.l10n.shellSignOut(userName),
                       icon: const Icon(Icons.logout),
                       onPressed: () =>
                           ref.read(authControllerProvider.notifier).logout(),
@@ -125,7 +126,7 @@ class _Rail extends ConsumerWidget {
                 for (final d in destinations)
                   NavigationRailDestination(
                     icon: icon(d),
-                    label: Text(d.label),
+                    label: Text(d.label(context.l10n)),
                   ),
               ],
             ),

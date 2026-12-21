@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import 'auth_controller.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -67,9 +68,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       key: const Key('email'),
                       controller: _email,
                       keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(labelText: 'Email'),
+                      decoration: InputDecoration(
+                        labelText: context.l10n.commonEmail,
+                      ),
                       validator: (v) => (v == null || !v.contains('@'))
-                          ? 'Enter a valid email'
+                          ? context.l10n.loginEnterEmail
                           : null,
                     ),
                     const SizedBox(height: 16),
@@ -77,9 +80,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       key: const Key('password'),
                       controller: _password,
                       obscureText: true,
-                      decoration: const InputDecoration(labelText: 'Password'),
+                      decoration: InputDecoration(
+                        labelText: context.l10n.commonPassword,
+                      ),
                       validator: (v) => (v == null || v.isEmpty)
-                          ? 'Enter your password'
+                          ? context.l10n.loginEnterPassword
                           : null,
                       onFieldSubmitted: (_) => _submit(),
                     ),
@@ -101,7 +106,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                               width: 20,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Text('Sign in'),
+                          : Text(context.l10n.loginSignIn),
                     ),
                   ],
                 ),

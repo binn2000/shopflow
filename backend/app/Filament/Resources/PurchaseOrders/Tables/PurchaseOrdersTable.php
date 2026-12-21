@@ -22,7 +22,7 @@ class PurchaseOrdersTable
                 TextColumn::make('created_at')->date()->sortable(),
                 TextColumn::make('supplier.name')->label('Supplier')->searchable(),
                 TextColumn::make('store.name')->label('Store'),
-                TextColumn::make('expected_at')->date()->placeholder('—')->sortable(),
+                TextColumn::make('expected_at')->date()->placeholder(__('—'))->sortable(),
                 TextColumn::make('total')->formatStateUsing(fn (int $state) => Money::format($state)),
                 TextColumn::make('status')->badge()
                     ->formatStateUsing(fn (PurchaseOrderStatus $state) => self::label($state))
@@ -40,7 +40,7 @@ class PurchaseOrdersTable
 
     public static function label(PurchaseOrderStatus $s): string
     {
-        return ucfirst(str_replace('_', ' ', $s->value));
+        return __(ucfirst(str_replace('_', ' ', $s->value)));
     }
 
     public static function color(PurchaseOrderStatus $s): string

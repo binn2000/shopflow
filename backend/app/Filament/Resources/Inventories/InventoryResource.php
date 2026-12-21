@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Inventories;
 
+use App\Filament\Concerns\TranslatesResourceLabels;
 use App\Filament\Resources\Inventories\Pages\ListInventories;
 use App\Filament\Resources\Inventories\Tables\InventoriesTable;
 use App\Filament\Support\StoreScope;
@@ -19,6 +20,8 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class InventoryResource extends Resource
 {
+    use TranslatesResourceLabels;
+
     protected static ?string $model = Inventory::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArchiveBox;

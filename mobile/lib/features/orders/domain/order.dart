@@ -1,3 +1,5 @@
+import '../../../l10n/app_localizations.dart';
+
 /// A completed (or cancelled) POS sale as returned by the API (ADR-020).
 /// Money is integer VND; totals are the server's, never recomputed here.
 enum OrderStatus {
@@ -22,6 +24,20 @@ enum PaymentMethod {
 
   static PaymentMethod parse(String v) =>
       values.firstWhere((m) => m.value == v, orElse: () => PaymentMethod.cash);
+
+  /// The name in the active language ([label] is the English one).
+  String localized(AppLocalizations l) => switch (this) {
+    cash => l.methodCash,
+    bankTransfer => l.methodBankTransfer,
+    card => l.methodCard,
+  };
+}
+
+extension OrderStatusL10n on OrderStatus {
+  String localized(AppLocalizations l) => switch (this) {
+    OrderStatus.completed => l.statusCompleted,
+    OrderStatus.cancelled => l.statusCancelled,
+  };
 }
 
 /// One payment row the cashier enters. For cash, [amount] is what the

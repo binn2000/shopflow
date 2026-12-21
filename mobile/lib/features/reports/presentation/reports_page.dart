@@ -8,8 +8,10 @@ import '../../../shared/widgets/state_message.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../exports/domain/export_record.dart';
 import '../../exports/presentation/exports_controller.dart';
+import '../../../l10n/app_localizations.dart';
 import '../domain/reports.dart';
 import 'reports_controller.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 enum _Tab { sales, purchases, stock }
 
@@ -54,6 +56,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
       _Tab.stock => ExportKind.stock,
     };
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     try {
       await ref
           .read(exportRepositoryProvider)
@@ -61,11 +64,9 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
       ref.invalidate(exportsProvider);
       messenger.showSnackBar(
         SnackBar(
-          content: const Text(
-            'Export queued. We will notify you when it is ready.',
-          ),
+          content: Text(l10n.reportsExportQueued),
           action: SnackBarAction(
-            label: 'View',
+            label: l10n.reportsView,
             onPressed: () => GoRouter.maybeOf(context)?.push('/exports'),
           ),
         ),
@@ -85,10 +86,10 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
 
     if (storeId == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Reports')),
-        body: const StateMessage(
+        appBar: AppBar(title: Text(context.l10n.navReports)),
+        body: StateMessage(
           icon: Icons.store_outlined,
-          text: 'You are not assigned to any store',
+          text: context.l10n.posNotAssigned,
         ),
       );
     }
@@ -96,16 +97,16 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Reports'),
+        title: Text(context.l10n.navReports),
         actions: [
           IconButton(
             key: const Key('report-export'),
-            tooltip: 'Export CSV',
+            tooltip: context.l10n.reportsExportCsv,
             icon: const Icon(Icons.file_download_outlined),
             onPressed: () => _export(storeId),
           ),
           IconButton(
-            tooltip: 'My exports',
+            tooltip: context.l10n.reportsMyExports,
             icon: const Icon(Icons.folder_open_outlined),
             onPressed: () => GoRouter.maybeOf(context)?.push('/exports'),
           ),
@@ -122,7 +123,9 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                     child: DropdownButtonFormField<int>(
                       key: const Key('report-store'),
                       initialValue: storeId,
-                      decoration: const InputDecoration(labelText: 'Store'),
+                      decoration: InputDecoration(
+                        labelText: context.l10n.commonStore,
+                      ),
                       items: [
                         for (final s in stores)
                           DropdownMenuItem(value: s.id, child: Text(s.name)),
@@ -145,10 +148,19 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
           Padding(
             padding: const EdgeInsets.all(12),
             child: SegmentedButton<_Tab>(
-              segments: const [
-                ButtonSegment(value: _Tab.sales, label: Text('Sales')),
-                ButtonSegment(value: _Tab.purchases, label: Text('Purchases')),
-                ButtonSegment(value: _Tab.stock, label: Text('Stock')),
+              segments: [
+                ButtonSegment(
+                  value: _Tab.sales,
+                  label: Text(context.l10n.reportsTabSales),
+                ),
+                ButtonSegment(
+                  value: _Tab.purchases,
+                  label: Text(context.l10n.reportsTabPurchases),
+                ),
+                ButtonSegment(
+                  value: _Tab.stock,
+                  label: Text(context.l10n.reportsTabStock),
+                ),
               ],
               selected: {_tab},
               onSelectionChanged: (s) => setState(() => _tab = s.first),
@@ -182,8 +194,10 @@ class _Async<T> extends StatelessWidget {
     loading: () => const Center(child: CircularProgressIndicator()),
     error: (e, _) => StateMessage(
       icon: Icons.error_outline,
-      text: e is ApiException ? e.message : 'Something went wrong',
-      actionLabel: 'Retry',
+      text: e is ApiException
+          ? e.message
+          : context.l10n.commonSomethingWentWrong,
+      actionLabel: context.l10n.commonRetry,
       onAction: onRetry,
     ),
     data: builder,
@@ -236,33 +250,44 @@ class _SalesTab extends ConsumerWidget {
       padding: const EdgeInsets.all(16),
       children: [
         _Figures([
-          ('Revenue', formatVnd(s.revenue)),
-          ('Net of VAT', formatVnd(s.netRevenue)),
-          ('Gross profit', formatVnd(s.grossProfit)),
-          ('Orders', '${s.ordersCount}'),
-          ('Average order', formatVnd(s.averageOrderValue)),
-          ('Discounts', formatVnd(s.discounts)),
+          (context.l10n.repRevenue, formatVnd(s.revenue)),
+          (context.l10n.repNetOfVat, formatVnd(s.netRevenue)),
+          (context.l10n.repGrossProfit, formatVnd(s.grossProfit)),
+          (context.l10n.repOrders, '${s.ordersCount}'),
+          (context.l10n.repAverageOrder, formatVnd(s.averageOrderValue)),
+          (context.l10n.repDiscounts, formatVnd(s.discounts)),
           (
-            'Cancelled',
+            context.l10n.repCancelled,
             '${s.cancelledCount} · ${formatVnd(s.cancelledAmount)}',
           ),
           if (s.returnsCount > 0) ...[
-            ('Returned', '${s.returnsCount} · ${formatVnd(s.returnsAmount)}'),
-            ('Revenue after returns', formatVnd(s.revenueAfterReturns)),
-            ('Profit after returns', formatVnd(s.grossProfitAfterReturns)),
+            (
+              context.l10n.repReturned,
+              '${s.returnsCount} · ${formatVnd(s.returnsAmount)}',
+            ),
+            (
+              context.l10n.repRevenueAfterReturns,
+              formatVnd(s.revenueAfterReturns),
+            ),
+            (
+              context.l10n.repProfitAfterReturns,
+              formatVnd(s.grossProfitAfterReturns),
+            ),
           ],
         ]),
         if (s.costMissingLines > 0)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              '${s.costMissingLines} lines were sold before a cost price was set: '
-              'profit is overstated for them.',
+              context.l10n.repCostMissing(s.costMissingLines),
               style: TextStyle(color: Colors.orange.shade900),
             ),
           ),
         const SizedBox(height: 16),
-        Text('By day', style: Theme.of(context).textTheme.titleSmall),
+        Text(
+          context.l10n.repByDay,
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
         for (final d in r.byDay)
           ListTile(
             dense: true,
@@ -274,22 +299,28 @@ class _SalesTab extends ConsumerWidget {
             trailing: Text('${d.ordersCount} · ${formatVnd(d.revenue)}'),
           ),
         const SizedBox(height: 16),
-        Text('Best sellers', style: Theme.of(context).textTheme.titleSmall),
+        Text(
+          context.l10n.repBestSellers,
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
         if (r.topProducts.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: Text('No sales in this period'),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(context.l10n.repNoSales),
           ),
         for (final p in r.topProducts)
           ListTile(
             dense: true,
             contentPadding: EdgeInsets.zero,
             title: Text(p.name),
-            subtitle: Text('${p.sku} · ${p.quantity} sold'),
+            subtitle: Text(context.l10n.repSold(p.sku, p.quantity)),
             trailing: Text(formatVnd(p.revenue)),
           ),
         const SizedBox(height: 16),
-        Text('By cashier', style: Theme.of(context).textTheme.titleSmall),
+        Text(
+          context.l10n.repByCashier,
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
         for (final c in r.byCashier)
           ListTile(
             dense: true,
@@ -298,12 +329,15 @@ class _SalesTab extends ConsumerWidget {
             trailing: Text('${c.ordersCount} · ${formatVnd(c.revenue)}'),
           ),
         const SizedBox(height: 16),
-        Text('Payments', style: Theme.of(context).textTheme.titleSmall),
+        Text(
+          context.l10n.repPayments,
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
         for (final p in r.payments)
           ListTile(
             dense: true,
             contentPadding: EdgeInsets.zero,
-            title: Text(_methodLabel(p.method)),
+            title: Text(_methodLabel(context.l10n, p.method)),
             trailing: Text('${p.count} · ${formatVnd(p.amount)}'),
           ),
       ],
@@ -311,10 +345,10 @@ class _SalesTab extends ConsumerWidget {
   }, onRetry: () => ref.invalidate(salesReportProvider));
 }
 
-String _methodLabel(String m) => switch (m) {
-  'cash' => 'Cash',
-  'bank_transfer' => 'Bank transfer',
-  'card' => 'Card',
+String _methodLabel(AppLocalizations l, String m) => switch (m) {
+  'cash' => l.methodCash,
+  'bank_transfer' => l.methodBankTransfer,
+  'card' => l.methodCard,
   _ => m,
 };
 
@@ -329,24 +363,30 @@ class _PurchasesTab extends ConsumerWidget {
       padding: const EdgeInsets.all(16),
       children: [
         _Figures([
-          ('Received', formatVnd(r.summary.receivedTotal)),
-          ('Receipts', '${r.summary.receiptsCount}'),
-          ('Open orders', '${r.summary.openOrdersCount}'),
-          ('Still expected', formatVnd(r.summary.outstandingAmount)),
+          (context.l10n.repReceived, formatVnd(r.summary.receivedTotal)),
+          (context.l10n.repReceipts, '${r.summary.receiptsCount}'),
+          (context.l10n.repOpenOrders, '${r.summary.openOrdersCount}'),
+          (
+            context.l10n.repStillExpected,
+            formatVnd(r.summary.outstandingAmount),
+          ),
         ]),
         const SizedBox(height: 16),
-        Text('By supplier', style: Theme.of(context).textTheme.titleSmall),
+        Text(
+          context.l10n.repBySupplier,
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
         if (r.bySupplier.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: Text('Nothing received in this period'),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(context.l10n.repNothingReceived),
           ),
         for (final s in r.bySupplier)
           ListTile(
             dense: true,
             contentPadding: EdgeInsets.zero,
             title: Text(s.name),
-            subtitle: Text('${s.receiptsCount} receipts'),
+            subtitle: Text(context.l10n.repReceiptsCount(s.receiptsCount)),
             trailing: Text(formatVnd(s.total)),
           ),
       ],
@@ -366,27 +406,29 @@ class _StockTab extends ConsumerWidget {
       padding: const EdgeInsets.all(16),
       children: [
         _Figures([
-          ('Stock value (cost)', formatVnd(r.summary.valueAtCost)),
-          ('Units', '${r.summary.units}'),
-          ('Products', '${r.summary.variantsCount}'),
-          ('Out of stock', '${r.summary.outOfStockCount}'),
-          ('Low stock', '${r.summary.lowStockCount}'),
+          (context.l10n.repStockValueCost, formatVnd(r.summary.valueAtCost)),
+          (context.l10n.repUnits, '${r.summary.units}'),
+          (context.l10n.repProducts, '${r.summary.variantsCount}'),
+          (context.l10n.repOutOfStock, '${r.summary.outOfStockCount}'),
+          (context.l10n.repLowStock, '${r.summary.lowStockCount}'),
         ]),
         if (r.summary.costMissingCount > 0)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              '${r.summary.costMissingCount} products in stock have no cost price '
-              'and count as 0 in the value.',
+              context.l10n.repStockCostMissing(r.summary.costMissingCount),
               style: TextStyle(color: Colors.orange.shade900),
             ),
           ),
         const SizedBox(height: 16),
-        Text('Low stock', style: Theme.of(context).textTheme.titleSmall),
+        Text(
+          context.l10n.repLowStock,
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
         if (r.lowStock.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: Text('Nothing below its threshold'),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(context.l10n.repNothingBelow),
           ),
         for (final i in r.lowStock)
           ListTile(

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/money.dart';
 import '../domain/product_variant.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// Create (variant == null) or edit a variant. API validation errors show under
 /// the matching field; business-rule errors (e.g. default variant) show below.
@@ -90,7 +91,9 @@ class _VariantFormDialogState extends State<VariantFormDialog> {
     final digits = [FilteringTextInputFormatter.digitsOnly];
     final isDefault = _v?.isDefault ?? false;
     return AlertDialog(
-      title: Text(_v == null ? 'New variant' : 'Edit variant'),
+      title: Text(
+        _v == null ? context.l10n.varNewTitle : context.l10n.varEditTitle,
+      ),
       content: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -102,11 +105,12 @@ class _VariantFormDialogState extends State<VariantFormDialog> {
                 controller: _name,
                 maxLength: 120,
                 decoration: InputDecoration(
-                  labelText: 'Name (e.g. Bottle 1.5L)',
+                  labelText: context.l10n.varName,
                   errorText: _apiError('name'),
                 ),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Name is required' : null,
+                validator: (v) => (v == null || v.trim().isEmpty)
+                    ? context.l10n.nameRequired
+                    : null,
               ),
               TextFormField(
                 key: const Key('variant-sku'),
@@ -116,15 +120,16 @@ class _VariantFormDialogState extends State<VariantFormDialog> {
                   labelText: 'SKU',
                   errorText: _apiError('sku'),
                 ),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'SKU is required' : null,
+                validator: (v) => (v == null || v.trim().isEmpty)
+                    ? context.l10n.skuRequired
+                    : null,
               ),
               TextFormField(
                 key: const Key('variant-barcode'),
                 controller: _barcode,
                 maxLength: 64,
                 decoration: InputDecoration(
-                  labelText: 'Barcode (optional)',
+                  labelText: context.l10n.varBarcode,
                   errorText: _apiError('barcode'),
                 ),
               ),
@@ -134,27 +139,26 @@ class _VariantFormDialogState extends State<VariantFormDialog> {
                 keyboardType: TextInputType.number,
                 inputFormatters: digits,
                 decoration: InputDecoration(
-                  labelText: 'Price (VND)',
+                  labelText: context.l10n.varPrice,
                   errorText: _apiError('price'),
                 ),
-                validator: (v) =>
-                    parseVnd(v ?? '') == null ? 'Price is required' : null,
+                validator: (v) => parseVnd(v ?? '') == null
+                    ? context.l10n.priceRequired
+                    : null,
               ),
               TextFormField(
                 controller: _cost,
                 keyboardType: TextInputType.number,
                 inputFormatters: digits,
                 decoration: InputDecoration(
-                  labelText: 'Cost price (VND, optional)',
+                  labelText: context.l10n.prodCost,
                   errorText: _apiError('cost_price'),
                 ),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Default variant'),
-                subtitle: isDefault
-                    ? const Text('Mark another variant as default to change')
-                    : null,
+                title: Text(context.l10n.varDefault),
+                subtitle: isDefault ? Text(context.l10n.varDefaultHint) : null,
                 value: _default,
                 // The current default cannot be unset (API rule).
                 onChanged: isDefault
@@ -163,7 +167,7 @@ class _VariantFormDialogState extends State<VariantFormDialog> {
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Active'),
+                title: Text(context.l10n.supplierActive),
                 value: _active,
                 onChanged: (v) => setState(() => _active = v),
               ),
@@ -179,11 +183,11 @@ class _VariantFormDialogState extends State<VariantFormDialog> {
       actions: [
         TextButton(
           onPressed: _saving ? null : () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.commonCancel),
         ),
         FilledButton(
           onPressed: _saving ? null : _submit,
-          child: const Text('Save'),
+          child: Text(context.l10n.commonSave),
         ),
       ],
     );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../domain/customer.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// Create (customer == null) or edit. Returns the saved customer via Navigator.pop
 /// so the POS can reuse this dialog to add a customer at the till.
@@ -73,7 +74,9 @@ class _CustomerFormDialogState extends State<CustomerFormDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(_c == null ? 'New customer' : 'Edit customer'),
+      title: Text(
+        _c == null ? context.l10n.custNewTitle : context.l10n.custEditTitle,
+      ),
       content: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -86,18 +89,19 @@ class _CustomerFormDialogState extends State<CustomerFormDialog> {
                 autofocus: true,
                 maxLength: 120,
                 decoration: InputDecoration(
-                  labelText: 'Name',
+                  labelText: context.l10n.commonName,
                   errorText: _apiError('name'),
                 ),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Name is required' : null,
+                validator: (v) => (v == null || v.trim().isEmpty)
+                    ? context.l10n.nameRequired
+                    : null,
               ),
               TextFormField(
                 key: const Key('customer-phone'),
                 controller: _phone,
                 keyboardType: TextInputType.phone,
                 decoration: InputDecoration(
-                  labelText: 'Phone',
+                  labelText: context.l10n.supplierPhone,
                   errorText: _apiError('phone'),
                 ),
               ),
@@ -106,7 +110,7 @@ class _CustomerFormDialogState extends State<CustomerFormDialog> {
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
                 decoration: InputDecoration(
-                  labelText: 'Email',
+                  labelText: context.l10n.commonEmail,
                   errorText: _apiError('email'),
                 ),
               ),
@@ -114,14 +118,14 @@ class _CustomerFormDialogState extends State<CustomerFormDialog> {
                 controller: _address,
                 maxLength: 255,
                 decoration: InputDecoration(
-                  labelText: 'Address',
+                  labelText: context.l10n.supplierAddress,
                   errorText: _apiError('address'),
                 ),
               ),
               TextFormField(
                 controller: _note,
                 maxLength: 500,
-                decoration: const InputDecoration(labelText: 'Note'),
+                decoration: InputDecoration(labelText: context.l10n.commonNote),
               ),
               if (_error != null)
                 Text(
@@ -135,11 +139,11 @@ class _CustomerFormDialogState extends State<CustomerFormDialog> {
       actions: [
         TextButton(
           onPressed: _saving ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.commonCancel),
         ),
         FilledButton(
           onPressed: _saving ? null : _submit,
-          child: const Text('Save'),
+          child: Text(context.l10n.commonSave),
         ),
       ],
     );

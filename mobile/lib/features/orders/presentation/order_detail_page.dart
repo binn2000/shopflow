@@ -10,6 +10,7 @@ import 'orders_controller.dart';
 import 'orders_page.dart';
 import 'receipt_printer_provider.dart';
 import 'return_dialog.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// Receipt view of an order; Manager/Owner can cancel a completed order
 /// (stock returned, payments refunded — the API enforces the same rule).
@@ -33,12 +34,12 @@ class OrderDetailPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(detail.valueOrNull?.code ?? 'Order'),
+        title: Text(detail.valueOrNull?.code ?? context.l10n.orderTitle),
         actions: [
           if (detail.valueOrNull != null)
             IconButton(
               key: const Key('order-print'),
-              tooltip: 'Print receipt',
+              tooltip: context.l10n.orderPrintReceipt,
               icon: const Icon(Icons.print_outlined),
               onPressed: () => _print(context, ref, detail.requireValue),
             ),
@@ -48,8 +49,10 @@ class OrderDetailPage extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => StateMessage(
           icon: Icons.error_outline,
-          text: e is ApiException ? e.message : 'Something went wrong',
-          actionLabel: 'Retry',
+          text: e is ApiException
+              ? e.message
+              : context.l10n.commonSomethingWentWrong,
+          actionLabel: context.l10n.commonRetry,
           onAction: () => ref.invalidate(orderDetailProvider(key)),
         ),
         data: (o) {
@@ -70,16 +73,20 @@ class OrderDetailPage extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      '${formatDateTime(o.createdAt)} · ${o.customerName ?? 'Walk-in'}',
+                      '${formatDateTime(o.createdAt)} · ${o.customerName ?? context.l10n.ordersWalkIn}',
                     ),
                   ),
                   OrderStatusLabel(o.status),
                 ],
               ),
-              if (o.cashierName != null) Text('Cashier: ${o.cashierName}'),
+              if (o.cashierName != null)
+                Text(context.l10n.orderCashier(o.cashierName!)),
               if (o.status == OrderStatus.cancelled)
                 Text(
-                  'Cancelled by ${o.cancelledBy ?? '—'}: ${o.cancelReason ?? ''}',
+                  context.l10n.orderCancelledBy(
+                    o.cancelledBy ?? '—',
+                    o.cancelReason ?? '',
+                  ),
                   style: TextStyle(color: Colors.grey.shade700),
                 ),
               const Divider(height: 24),
@@ -92,55 +99,66 @@ class OrderDetailPage extends ConsumerWidget {
                       '${formatVnd(i.unitPrice)} × ${i.quantity}',
                       if (i.lineDiscount > 0) '− ${formatVnd(i.lineDiscount)}',
                       if (i.returnedQuantity > 0)
-                        'returned ${i.returnedQuantity}',
+                        context.l10n.orderReturnedQty(i.returnedQuantity),
                     ].join('  '),
                   ),
                   trailing: Text(formatVnd(i.total)),
                 ),
               const Divider(),
-              row('Subtotal', o.subtotal),
-              if (o.orderDiscount > 0) row('Order discount', -o.orderDiscount),
-              row('Total', o.total, bold: true),
+              row(context.l10n.posSubtotal, o.subtotal),
+              if (o.orderDiscount > 0)
+                row(context.l10n.posOrderDiscount, -o.orderDiscount),
+              row(context.l10n.posTotal, o.total, bold: true),
               Text(
-                'incl. VAT ${formatVnd(o.vatTotal)}',
+                context.l10n.orderInclVat(formatVnd(o.vatTotal)),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               const Divider(height: 24),
               for (final p in o.payments)
                 Text(
                   [
-                    '${p.method.label}: ${formatVnd(p.tendered)}',
-                    if (p.change > 0) 'change ${formatVnd(p.change)}',
+                    '${p.method.localized(context.l10n)}: ${formatVnd(p.tendered)}',
+                    if (p.change > 0)
+                      context.l10n.orderPaymentChange(formatVnd(p.change)),
                     if (p.reference != null) p.reference!,
-                    if (p.refunded) 'refunded',
+                    if (p.refunded) context.l10n.orderPaymentRefunded,
                   ].join(' · '),
                 ),
               if (o.returns.isNotEmpty) ...[
                 const Divider(height: 24),
-                Text('Returns', style: Theme.of(context).textTheme.titleSmall),
+                Text(
+                  context.l10n.orderReturns,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
                 for (final r in o.returns)
                   ListTile(
                     key: ValueKey('return-${r.id}'),
                     contentPadding: EdgeInsets.zero,
-                    title: Text('${r.code} · ${r.refundMethod.label}'),
+                    title: Text(
+                      '${r.code} · ${r.refundMethod.localized(context.l10n)}',
+                    ),
                     subtitle: Text(
                       [
                         formatDateTime(r.createdAt),
                         if (r.createdBy != null) r.createdBy!,
                         r.reason,
-                        if (!r.restock) 'written off',
+                        if (!r.restock) context.l10n.orderWrittenOff,
                       ].join(' · '),
                     ),
                     trailing: Text('− ${formatVnd(r.refundAmount)}'),
                   ),
-                row('Net of returns', o.total - o.returnedTotal, bold: true),
+                row(
+                  context.l10n.orderNetOfReturns,
+                  o.total - o.returnedTotal,
+                  bold: true,
+                ),
               ],
               const SizedBox(height: 16),
               if (canRefund && o.hasReturnableItems)
                 OutlinedButton.icon(
                   key: const Key('order-return'),
                   icon: const Icon(Icons.assignment_return_outlined),
-                  label: const Text('Return items'),
+                  label: Text(context.l10n.orderReturnItems),
                   onPressed: () => _return(context, o),
                 ),
               if (canCancel &&
@@ -149,7 +167,7 @@ class OrderDetailPage extends ConsumerWidget {
                 OutlinedButton.icon(
                   key: const Key('order-cancel'),
                   icon: const Icon(Icons.cancel_outlined),
-                  label: const Text('Cancel order'),
+                  label: Text(context.l10n.orderCancelOrder),
                   onPressed: () => _cancel(context, ref, o),
                 ),
             ],
@@ -161,17 +179,17 @@ class OrderDetailPage extends ConsumerWidget {
 
   Future<void> _print(BuildContext context, WidgetRef ref, Order o) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     try {
       await ref.read(receiptPrinterProvider).print(o);
     } on Object {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Could not print the receipt')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(l10n.receiptPrintFailed)));
     }
   }
 
   Future<void> _return(BuildContext context, Order o) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     final result = await showDialog<OrderReturn>(
       context: context,
       builder: (_) => ReturnDialog(order: o),
@@ -180,8 +198,11 @@ class OrderDetailPage extends ConsumerWidget {
     messenger.showSnackBar(
       SnackBar(
         content: Text(
-          '${result.code}: give back ${formatVnd(result.refundAmount)} '
-          '(${result.refundMethod.label})',
+          l10n.orderGiveBack(
+            result.code,
+            formatVnd(result.refundAmount),
+            result.refundMethod.localized(l10n),
+          ),
         ),
       ),
     );
@@ -189,6 +210,7 @@ class OrderDetailPage extends ConsumerWidget {
 
   Future<void> _cancel(BuildContext context, WidgetRef ref, Order o) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     final reason = await showDialog<String>(
       context: context,
       builder: (_) => const _CancelDialog(),
@@ -196,7 +218,7 @@ class OrderDetailPage extends ConsumerWidget {
     if (reason == null) return;
     try {
       await ref.read(orderActionsProvider).cancel(storeId, o.id, reason);
-      messenger.showSnackBar(const SnackBar(content: Text('Order cancelled')));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.orderCancelled)));
     } on ApiException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
     }
@@ -222,19 +244,16 @@ class _CancelDialogState extends State<_CancelDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Cancel order?'),
+      title: Text(context.l10n.orderCancelQuestion),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text(
-            'All items go back into stock and the payments are marked '
-            'refunded. Return the money to the customer.',
-          ),
+          Text(context.l10n.orderCancelExplain),
           TextField(
             key: const Key('cancel-reason'),
             controller: _reason,
             maxLength: 500,
-            decoration: const InputDecoration(labelText: 'Reason'),
+            decoration: InputDecoration(labelText: context.l10n.commonReason),
             onChanged: (_) => setState(() {}),
           ),
         ],
@@ -242,14 +261,14 @@ class _CancelDialogState extends State<_CancelDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Keep'),
+          child: Text(context.l10n.orderKeep),
         ),
         FilledButton(
           key: const Key('cancel-confirm'),
           onPressed: _reason.text.trim().isEmpty
               ? null
               : () => Navigator.pop(context, _reason.text.trim()),
-          child: const Text('Cancel order'),
+          child: Text(context.l10n.orderCancelOrder),
         ),
       ],
     );

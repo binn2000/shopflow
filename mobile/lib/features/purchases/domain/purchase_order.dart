@@ -1,3 +1,4 @@
+import '../../../l10n/app_localizations.dart';
 import 'payables.dart';
 
 /// Purchase orders and goods receipts (ADR-021). Money is integer VND.
@@ -14,6 +15,15 @@ enum PurchaseOrderStatus {
   final String label;
 
   bool get canReceive => this == ordered || this == partiallyReceived;
+
+  String localized(AppLocalizations l) => switch (this) {
+    draft => l.poStatusDraft,
+    ordered => l.poStatusOrdered,
+    partiallyReceived => l.poStatusPartiallyReceived,
+    received => l.poStatusReceived,
+    cancelled => l.poStatusCancelled,
+    closed => l.poStatusClosed,
+  };
 
   static PurchaseOrderStatus parse(String v) =>
       values.firstWhere((s) => s.value == v, orElse: () => draft);

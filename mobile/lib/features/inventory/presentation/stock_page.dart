@@ -7,6 +7,7 @@ import '../../../shared/widgets/state_message.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/stock.dart';
 import 'inventory_controller.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// Read-only stock of one store. Stock changes come from adjustments, sales,
 /// purchases and transfers (server side).
@@ -34,7 +35,7 @@ class _StockPageState extends ConsumerState<StockPage> {
     final filter = state.valueOrNull?.filter;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Stock')),
+      appBar: AppBar(title: Text(context.l10n.navStock)),
       body: Column(
         children: [
           if (stores.length > 1 && filter != null)
@@ -43,7 +44,9 @@ class _StockPageState extends ConsumerState<StockPage> {
               child: DropdownButtonFormField<int>(
                 key: const Key('stock-store'),
                 initialValue: filter.storeId,
-                decoration: const InputDecoration(labelText: 'Store'),
+                decoration: InputDecoration(
+                  labelText: context.l10n.commonStore,
+                ),
                 items: [
                   for (final s in stores)
                     DropdownMenuItem(value: s.id, child: Text(s.name)),
@@ -59,9 +62,9 @@ class _StockPageState extends ConsumerState<StockPage> {
                   child: TextField(
                     key: const Key('stock-search'),
                     controller: _search,
-                    decoration: const InputDecoration(
-                      prefixIcon: Icon(Icons.search),
-                      hintText: 'Name, SKU or barcode',
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.search),
+                      hintText: context.l10n.stockSearchHint,
                     ),
                     textInputAction: TextInputAction.search,
                     onSubmitted: (q) => controller.setFilter(query: q),
@@ -69,7 +72,7 @@ class _StockPageState extends ConsumerState<StockPage> {
                 ),
                 const SizedBox(width: 8),
                 FilterChip(
-                  label: const Text('Low stock'),
+                  label: Text(context.l10n.stockLowStock),
                   selected: filter?.lowOnly ?? false,
                   onSelected: (v) => controller.setFilter(lowOnly: v),
                 ),
@@ -84,21 +87,23 @@ class _StockPageState extends ConsumerState<StockPage> {
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (e, _) => StateMessage(
                   icon: Icons.error_outline,
-                  text: e is ApiException ? e.message : 'Something went wrong',
-                  actionLabel: 'Retry',
+                  text: e is ApiException
+                      ? e.message
+                      : context.l10n.commonSomethingWentWrong,
+                  actionLabel: context.l10n.commonRetry,
                   onAction: controller.refresh,
                 ),
                 data: (list) {
                   if (list == null) {
-                    return const StateMessage(
+                    return StateMessage(
                       icon: Icons.store_outlined,
-                      text: 'You are not assigned to any store',
+                      text: context.l10n.posNotAssigned,
                     );
                   }
                   if (list.items.isEmpty) {
-                    return const StateMessage(
+                    return StateMessage(
                       icon: Icons.inventory_2_outlined,
-                      text: 'No stock found',
+                      text: context.l10n.stockEmpty,
                     );
                   }
                   return NotificationListener<ScrollNotification>(
@@ -145,8 +150,8 @@ class _StockTile extends StatelessWidget {
       subtitle: Text(
         [
           level.sku,
-          if (level.isLow) 'Low stock',
-          if (!level.isActive) 'Inactive',
+          if (level.isLow) context.l10n.stockLowStock,
+          if (!level.isActive) context.l10n.stockInactive,
         ].join(' · '),
       ),
       trailing: Text(

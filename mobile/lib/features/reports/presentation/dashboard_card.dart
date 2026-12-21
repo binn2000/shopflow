@@ -6,6 +6,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/utils/money.dart';
 import '../domain/reports.dart';
 import 'reports_controller.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// Today's numbers for the store, shown at the top of the home page (Manager, Owner).
 class DashboardCard extends ConsumerWidget {
@@ -26,7 +27,7 @@ class DashboardCard extends ConsumerWidget {
           child: dashboard.when(
             loading: () => const LinearProgressIndicator(),
             error: (e, _) => Text(
-              e is ApiException ? e.message : 'Cannot load today’s sales',
+              e is ApiException ? e.message : context.l10n.dashCannotLoadToday,
             ),
             data: (d) => _Body(d),
           ),
@@ -47,7 +48,7 @@ class _Body extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Today · ${d.date}', style: theme.titleSmall),
+        Text(context.l10n.dashToday(d.date), style: theme.titleSmall),
         const SizedBox(height: 8),
         Text(
           formatVnd(t.revenueAfterReturns),
@@ -55,12 +56,18 @@ class _Body extends StatelessWidget {
           style: theme.headlineMedium,
         ),
         Text(
-          '${t.ordersCount} orders · average ${formatVnd(t.averageOrderValue)}',
+          context.l10n.dashOrdersAvg(
+            t.ordersCount,
+            formatVnd(t.averageOrderValue),
+          ),
           key: const Key('dash-orders'),
         ),
         if (t.returnsCount > 0)
           Text(
-            'Sold ${formatVnd(t.revenue)} · returned ${formatVnd(t.returnsAmount)}',
+            context.l10n.dashSoldReturnedCap(
+              formatVnd(t.revenue),
+              formatVnd(t.returnsAmount),
+            ),
             key: const Key('dash-returns'),
             style: theme.bodySmall,
           ),
@@ -69,15 +76,21 @@ class _Body extends StatelessWidget {
           spacing: 16,
           runSpacing: 4,
           children: [
-            Text('Gross profit ${formatVnd(t.grossProfitAfterReturns)}'),
-            Text('Stock value ${formatVnd(d.stock.valueAtCost)}'),
+            Text(
+              context.l10n.dashGrossProfit(
+                formatVnd(t.grossProfitAfterReturns),
+              ),
+            ),
+            Text(
+              context.l10n.dashStockValueLine(formatVnd(d.stock.valueAtCost)),
+            ),
             if (d.stock.lowStockCount > 0)
               Text(
-                '${d.stock.lowStockCount} low stock',
+                context.l10n.dashLowStockCount(d.stock.lowStockCount),
                 style: TextStyle(color: Colors.orange.shade800),
               ),
             if (d.openPurchaseOrders > 0)
-              Text('${d.openPurchaseOrders} deliveries waiting'),
+              Text(context.l10n.dashDeliveriesWaiting(d.openPurchaseOrders)),
           ],
         ),
       ],

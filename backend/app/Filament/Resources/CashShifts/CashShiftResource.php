@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\CashShifts;
 
+use App\Filament\Concerns\TranslatesResourceLabels;
 use App\Filament\Resources\CashShifts\Pages\ListCashShifts;
 use App\Filament\Resources\CashShifts\Pages\ViewCashShift;
 use App\Filament\Resources\CashShifts\Schemas\CashShiftInfolist;
@@ -24,6 +25,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class CashShiftResource extends Resource
 {
+    use TranslatesResourceLabels;
+
     protected static ?string $model = CashShift::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBanknotes;

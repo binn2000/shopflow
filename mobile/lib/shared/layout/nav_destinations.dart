@@ -1,18 +1,60 @@
 import 'package:flutter/material.dart';
 
 import '../../features/auth/domain/user.dart';
+import '../../l10n/app_localizations.dart';
+
+/// Keys of the navigation labels; resolved against the active language at build time.
+enum NavLabel {
+  home,
+  pos,
+  orders,
+  cash,
+  customers,
+  products,
+  stock,
+  transfers,
+  purchaseOrders,
+  suppliers,
+  reports,
+  exports,
+  staff,
+  auditLog,
+  notifications,
+  myAccount;
+
+  String of(AppLocalizations l) => switch (this) {
+    home => l.navHome,
+    pos => l.navPos,
+    orders => l.navOrders,
+    cash => l.navCash,
+    customers => l.navCustomers,
+    products => l.navProducts,
+    stock => l.navStock,
+    transfers => l.navTransfers,
+    purchaseOrders => l.navPurchaseOrders,
+    suppliers => l.navSuppliers,
+    reports => l.navReports,
+    exports => l.navExports,
+    staff => l.navStaff,
+    auditLog => l.navAuditLog,
+    notifications => l.navNotifications,
+    myAccount => l.navMyAccount,
+  };
+}
 
 /// One entry of the staff navigation (rail on wide screens, home menu on phones).
 /// [permission] only decides whether the entry is shown — the backend enforces access.
 class NavDestination {
   const NavDestination({
-    required this.label,
+    required this.labelKey,
     required this.icon,
     required this.path,
     this.permission,
   });
 
-  final String label;
+  final NavLabel labelKey;
+
+  String label(AppLocalizations l) => labelKey.of(l);
   final IconData icon;
   final String path;
   final String? permission;
@@ -28,92 +70,92 @@ class NavDestination {
 const notificationsPath = '/notifications';
 
 const staffDestinations = <NavDestination>[
-  NavDestination(label: 'Home', icon: Icons.home_outlined, path: '/'),
+  NavDestination(labelKey: NavLabel.home, icon: Icons.home_outlined, path: '/'),
   NavDestination(
-    label: 'Point of sale',
+    labelKey: NavLabel.pos,
     icon: Icons.point_of_sale,
     path: '/pos',
     permission: 'orders.create',
   ),
   NavDestination(
-    label: 'Orders',
+    labelKey: NavLabel.orders,
     icon: Icons.receipt_long_outlined,
     path: '/orders',
     permission: 'orders.view',
   ),
   NavDestination(
-    label: 'Cash drawer',
+    labelKey: NavLabel.cash,
     icon: Icons.payments_outlined,
     path: '/cash',
     permission: 'cash.manage',
   ),
   NavDestination(
-    label: 'Customers',
+    labelKey: NavLabel.customers,
     icon: Icons.people_outline,
     path: '/customers',
     permission: 'customers.view',
   ),
   NavDestination(
-    label: 'Products',
+    labelKey: NavLabel.products,
     icon: Icons.category_outlined,
     path: '/products',
     permission: 'products.view',
   ),
   NavDestination(
-    label: 'Stock',
+    labelKey: NavLabel.stock,
     icon: Icons.inventory_2_outlined,
     path: '/inventory',
     permission: 'inventory.view',
   ),
   NavDestination(
-    label: 'Transfers',
+    labelKey: NavLabel.transfers,
     icon: Icons.local_shipping_outlined,
     path: '/transfers',
     permission: 'inventory.view',
   ),
   NavDestination(
-    label: 'Purchase orders',
+    labelKey: NavLabel.purchaseOrders,
     icon: Icons.assignment_outlined,
     path: '/purchase-orders',
     permission: 'purchases.view',
   ),
   NavDestination(
-    label: 'Suppliers',
+    labelKey: NavLabel.suppliers,
     icon: Icons.business_outlined,
     path: '/suppliers',
     permission: 'suppliers.view',
   ),
   NavDestination(
-    label: 'Reports',
+    labelKey: NavLabel.reports,
     icon: Icons.bar_chart_outlined,
     path: '/reports',
     permission: 'reports.view',
   ),
   NavDestination(
-    label: 'Exports',
+    labelKey: NavLabel.exports,
     icon: Icons.file_download_outlined,
     path: '/exports',
     permission: 'reports.view',
   ),
   NavDestination(
-    label: 'Staff',
+    labelKey: NavLabel.staff,
     icon: Icons.badge_outlined,
     path: '/staff',
     permission: 'users.view',
   ),
   NavDestination(
-    label: 'Audit log',
+    labelKey: NavLabel.auditLog,
     icon: Icons.shield_outlined,
     path: '/audit-log',
     permission: 'audit.view',
   ),
   NavDestination(
-    label: 'Notifications',
+    labelKey: NavLabel.notifications,
     icon: Icons.notifications_none,
     path: notificationsPath,
   ),
   NavDestination(
-    label: 'My account',
+    labelKey: NavLabel.myAccount,
     icon: Icons.account_circle_outlined,
     path: '/profile',
   ),

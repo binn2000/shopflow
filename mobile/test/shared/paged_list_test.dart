@@ -13,6 +13,7 @@ import 'package:mobile/features/orders/presentation/orders_page.dart';
 
 import '../features/auth/fakes.dart';
 import '../support/fakes.dart';
+import 'package:mobile/l10n/app_localizations.dart';
 
 /// 45 orders served 20 per page (3 pages). Can be told to fail a page once.
 class _PagedOrders implements OrderRepository {
@@ -98,7 +99,11 @@ Future<void> _pumpPage(
           ),
         ),
       ],
-      child: const MaterialApp(home: OrdersPage()),
+      child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: OrdersPage(),
+      ),
     ),
   );
   await tester.pumpAndSettle();

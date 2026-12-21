@@ -11,6 +11,7 @@ import '../domain/payables.dart';
 import '../domain/purchase_order.dart';
 import 'purchase_orders_page.dart';
 import 'purchasing_controller.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// Purchase order seen from its receiving store. Actions follow the status and
 /// the user's permissions (the API enforces the same rules).
@@ -32,13 +33,17 @@ class PurchaseOrderDetailPage extends ConsumerWidget {
     bool can(String p) => user?.can(p) ?? false;
 
     return Scaffold(
-      appBar: AppBar(title: Text(detail.valueOrNull?.code ?? 'Purchase order')),
+      appBar: AppBar(
+        title: Text(detail.valueOrNull?.code ?? context.l10n.poTitle),
+      ),
       body: detail.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => StateMessage(
           icon: Icons.error_outline,
-          text: e is ApiException ? e.message : 'Something went wrong',
-          actionLabel: 'Retry',
+          text: e is ApiException
+              ? e.message
+              : context.l10n.commonSomethingWentWrong,
+          actionLabel: context.l10n.commonRetry,
           onAction: () => ref.invalidate(purchaseOrderDetailProvider(key)),
         ),
         data: (po) => ListView(
@@ -55,10 +60,12 @@ class PurchaseOrderDetailPage extends ConsumerWidget {
                 PurchaseStatusChip(po.status),
               ],
             ),
-            if (po.expectedAt != null) Text('Expected ${po.expectedAt}'),
-            if (po.note != null) Text('Note: ${po.note}'),
-            if (po.statusReason != null) Text('Reason: ${po.statusReason}'),
-            Text('Total ${formatVnd(po.total)}'),
+            if (po.expectedAt != null)
+              Text(context.l10n.poExpected('${po.expectedAt}')),
+            if (po.note != null) Text(context.l10n.poNoteLine(po.note!)),
+            if (po.statusReason != null)
+              Text(context.l10n.poReasonLine(po.statusReason!)),
+            Text(context.l10n.poTotalLine(formatVnd(po.total))),
             const Divider(height: 24),
             for (final i in po.items)
               ListTile(
@@ -66,8 +73,13 @@ class PurchaseOrderDetailPage extends ConsumerWidget {
                 title: Text(i.name),
                 subtitle: Text('${i.sku} · ${formatVnd(i.unitCost)}'),
                 trailing: Text(
-                  'Received ${i.quantityReceived}/${i.quantityOrdered}'
-                  '${i.quantityReturned > 0 ? '\nReturned ${i.quantityReturned}' : ''}',
+                  context.l10n.poLineReceived(
+                        i.quantityReceived,
+                        i.quantityOrdered,
+                      ) +
+                      (i.quantityReturned > 0
+                          ? '\n${context.l10n.poLineReturned(i.quantityReturned)}'
+                          : ''),
                   key: Key('po-line-${i.variantId}'),
                   textAlign: TextAlign.end,
                 ),
@@ -75,7 +87,7 @@ class PurchaseOrderDetailPage extends ConsumerWidget {
             if (po.receipts.isNotEmpty) ...[
               const Divider(height: 24),
               Text(
-                'Goods receipts',
+                context.l10n.poGoodsReceipts,
                 style: Theme.of(context).textTheme.titleSmall,
               ),
               for (final r in po.receipts)
@@ -90,7 +102,7 @@ class PurchaseOrderDetailPage extends ConsumerWidget {
             if (po.supplierReturns.isNotEmpty) ...[
               const Divider(height: 24),
               Text(
-                'Returned to supplier',
+                context.l10n.poReturnedToSupplier,
                 style: Theme.of(context).textTheme.titleSmall,
               ),
               for (final r in po.supplierReturns)
@@ -108,7 +120,7 @@ class PurchaseOrderDetailPage extends ConsumerWidget {
               OutlinedButton.icon(
                 key: const Key('po-return'),
                 icon: const Icon(Icons.assignment_return_outlined),
-                label: const Text('Return goods'),
+                label: Text(context.l10n.poReturnGoods),
                 onPressed: () => showDialog<void>(
                   context: context,
                   builder: (_) =>
@@ -120,7 +132,7 @@ class PurchaseOrderDetailPage extends ConsumerWidget {
               OutlinedButton.icon(
                 key: const Key('po-edit'),
                 icon: const Icon(Icons.edit_outlined),
-                label: const Text('Edit'),
+                label: Text(context.l10n.commonEdit),
                 onPressed: () =>
                     context.push('/purchase-orders/$storeId/${po.id}/edit'),
               ),
@@ -129,20 +141,20 @@ class PurchaseOrderDetailPage extends ConsumerWidget {
               FilledButton.icon(
                 key: const Key('po-place'),
                 icon: const Icon(Icons.send_outlined),
-                label: const Text('Place order'),
+                label: Text(context.l10n.poPlace),
                 onPressed: () => _run(
                   context,
                   () => ref
                       .read(purchaseOrderActionsProvider)
                       .place(storeId, po.id),
-                  'Purchase order placed',
+                  context.l10n.poPlaced,
                 ),
               ),
             if (po.status.canReceive && can('purchases.receive'))
               FilledButton.icon(
                 key: const Key('po-receive'),
                 icon: const Icon(Icons.inventory),
-                label: const Text('Receive goods'),
+                label: Text(context.l10n.poReceiveGoods),
                 onPressed: () => showDialog<void>(
                   context: context,
                   builder: (_) => _ReceiveDialog(storeId: storeId, order: po),
@@ -154,16 +166,19 @@ class PurchaseOrderDetailPage extends ConsumerWidget {
               OutlinedButton.icon(
                 key: const Key('po-cancel'),
                 icon: const Icon(Icons.cancel_outlined),
-                label: const Text('Cancel order'),
+                label: Text(context.l10n.orderCancelOrder),
                 onPressed: () async {
-                  final reason = await _askReason(context, 'Cancel order?');
+                  final reason = await _askReason(
+                    context,
+                    context.l10n.orderCancelQuestion,
+                  );
                   if (reason == null || !context.mounted) return;
                   await _run(
                     context,
                     () => ref
                         .read(purchaseOrderActionsProvider)
                         .cancel(storeId, po.id, reason),
-                    'Purchase order cancelled',
+                    context.l10n.poCancelled,
                   );
                 },
               ),
@@ -172,11 +187,11 @@ class PurchaseOrderDetailPage extends ConsumerWidget {
               OutlinedButton.icon(
                 key: const Key('po-close'),
                 icon: const Icon(Icons.lock_outline),
-                label: const Text('Close order'),
+                label: Text(context.l10n.poCloseOrder),
                 onPressed: () async {
                   final reason = await _askReason(
                     context,
-                    'Close order? The rest will not be received.',
+                    context.l10n.poCloseQuestion,
                   );
                   if (reason == null || !context.mounted) return;
                   await _run(
@@ -184,7 +199,7 @@ class PurchaseOrderDetailPage extends ConsumerWidget {
                     () => ref
                         .read(purchaseOrderActionsProvider)
                         .close(storeId, po.id, reason),
-                    'Purchase order closed',
+                    context.l10n.poClosed,
                   );
                 },
               ),
@@ -239,20 +254,20 @@ class _ReasonDialogState extends State<_ReasonDialog> {
       key: const Key('po-reason'),
       controller: _reason,
       maxLength: 500,
-      decoration: const InputDecoration(labelText: 'Reason'),
+      decoration: InputDecoration(labelText: context.l10n.commonReason),
       onChanged: (_) => setState(() {}),
     ),
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Back'),
+        child: Text(context.l10n.commonBack),
       ),
       FilledButton(
         key: const Key('po-reason-confirm'),
         onPressed: _reason.text.trim().isEmpty
             ? null
             : () => Navigator.pop(context, _reason.text.trim()),
-        child: const Text('Confirm'),
+        child: Text(context.l10n.commonConfirm),
       ),
     ],
   );
@@ -299,7 +314,7 @@ class _ReceiveDialogState extends ConsumerState<_ReceiveDialog> {
       final qty = int.tryParse(_qty[i.variantId]!.text) ?? 0;
       if (qty > i.remaining) {
         setState(
-          () => _error = '${i.sku}: only ${i.remaining} left to receive',
+          () => _error = context.l10n.receiveOnlyLeft(i.sku, i.remaining),
         );
         return;
       }
@@ -314,7 +329,7 @@ class _ReceiveDialogState extends ConsumerState<_ReceiveDialog> {
       );
     }
     if (lines.isEmpty) {
-      setState(() => _error = 'Enter at least one received quantity');
+      setState(() => _error = context.l10n.receiveEnterOne);
       return;
     }
     setState(() {
@@ -341,7 +356,7 @@ class _ReceiveDialogState extends ConsumerState<_ReceiveDialog> {
   Widget build(BuildContext context) {
     final digits = [FilteringTextInputFormatter.digitsOnly];
     return AlertDialog(
-      title: const Text('Receive goods'),
+      title: Text(context.l10n.poReceiveGoods),
       content: SizedBox(
         width: 440,
         child: SingleChildScrollView(
@@ -354,7 +369,9 @@ class _ReceiveDialogState extends ConsumerState<_ReceiveDialog> {
                   child: Row(
                     children: [
                       Expanded(
-                        child: Text('${i.name}\n${i.remaining} expected'),
+                        child: Text(
+                          context.l10n.receiveExpected(i.name, i.remaining),
+                        ),
                       ),
                       SizedBox(
                         width: 64,
@@ -364,7 +381,9 @@ class _ReceiveDialogState extends ConsumerState<_ReceiveDialog> {
                           keyboardType: TextInputType.number,
                           inputFormatters: digits,
                           textAlign: TextAlign.end,
-                          decoration: const InputDecoration(labelText: 'Qty'),
+                          decoration: InputDecoration(
+                            labelText: context.l10n.commonQty,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -376,8 +395,8 @@ class _ReceiveDialogState extends ConsumerState<_ReceiveDialog> {
                           keyboardType: TextInputType.number,
                           inputFormatters: digits,
                           textAlign: TextAlign.end,
-                          decoration: const InputDecoration(
-                            labelText: 'Unit cost',
+                          decoration: InputDecoration(
+                            labelText: context.l10n.commonUnitCost,
                             suffixText: '₫',
                           ),
                         ),
@@ -388,7 +407,7 @@ class _ReceiveDialogState extends ConsumerState<_ReceiveDialog> {
               TextField(
                 controller: _note,
                 maxLength: 500,
-                decoration: const InputDecoration(labelText: 'Note'),
+                decoration: InputDecoration(labelText: context.l10n.commonNote),
               ),
               if (_error != null)
                 Text(
@@ -403,12 +422,12 @@ class _ReceiveDialogState extends ConsumerState<_ReceiveDialog> {
       actions: [
         TextButton(
           onPressed: _saving ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.commonCancel),
         ),
         FilledButton(
           key: const Key('receive-confirm'),
           onPressed: _saving ? null : _submit,
-          child: const Text('Receive'),
+          child: Text(context.l10n.receiveSubmit),
         ),
       ],
     );
@@ -451,18 +470,18 @@ class _ReturnGoodsDialogState extends ConsumerState<_ReturnGoodsDialog> {
       final qty = int.tryParse(_qty[i.variantId]!.text) ?? 0;
       if (qty > i.returnable) {
         setState(
-          () => _error = '${i.sku}: only ${i.returnable} can be returned',
+          () => _error = context.l10n.returnGoodsOnlyCan(i.sku, i.returnable),
         );
         return;
       }
       if (qty > 0) lines.add(SupplierReturnLine(i.variantId, qty));
     }
     if (lines.isEmpty) {
-      setState(() => _error = 'Enter at least one quantity to return');
+      setState(() => _error = context.l10n.returnGoodsEnterOne);
       return;
     }
     if (_reason.text.trim().isEmpty) {
-      setState(() => _error = 'Say why the goods go back');
+      setState(() => _error = context.l10n.returnGoodsSayWhy);
       return;
     }
     setState(() {
@@ -483,7 +502,10 @@ class _ReturnGoodsDialogState extends ConsumerState<_ReturnGoodsDialog> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              '${result.code}: ${formatVnd(result.total)} credited',
+              context.l10n.returnGoodsCredited(
+                result.code,
+                formatVnd(result.total),
+              ),
             ),
           ),
         );
@@ -502,7 +524,7 @@ class _ReturnGoodsDialogState extends ConsumerState<_ReturnGoodsDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Return goods to supplier'),
+      title: Text(context.l10n.returnGoodsTitle),
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(
@@ -516,7 +538,10 @@ class _ReturnGoodsDialogState extends ConsumerState<_ReturnGoodsDialog> {
                     children: [
                       Expanded(
                         child: Text(
-                          '${i.name}\n${i.returnable} can be returned',
+                          context.l10n.returnGoodsCanReturn(
+                            i.name,
+                            i.returnable,
+                          ),
                         ),
                       ),
                       SizedBox(
@@ -529,7 +554,9 @@ class _ReturnGoodsDialogState extends ConsumerState<_ReturnGoodsDialog> {
                             FilteringTextInputFormatter.digitsOnly,
                           ],
                           textAlign: TextAlign.end,
-                          decoration: const InputDecoration(labelText: 'Qty'),
+                          decoration: InputDecoration(
+                            labelText: context.l10n.commonQty,
+                          ),
                         ),
                       ),
                     ],
@@ -539,7 +566,9 @@ class _ReturnGoodsDialogState extends ConsumerState<_ReturnGoodsDialog> {
                 key: const Key('return-goods-reason'),
                 controller: _reason,
                 maxLength: 500,
-                decoration: const InputDecoration(labelText: 'Reason'),
+                decoration: InputDecoration(
+                  labelText: context.l10n.commonReason,
+                ),
               ),
               if (_error != null)
                 Text(
@@ -554,12 +583,12 @@ class _ReturnGoodsDialogState extends ConsumerState<_ReturnGoodsDialog> {
       actions: [
         TextButton(
           onPressed: _saving ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.commonCancel),
         ),
         FilledButton(
           key: const Key('return-goods-confirm'),
           onPressed: _saving ? null : _submit,
-          child: const Text('Return'),
+          child: Text(context.l10n.returnSubmit),
         ),
       ],
     );

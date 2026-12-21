@@ -1,3 +1,5 @@
+import '../../../l10n/app_localizations.dart';
+
 /// Stock of one variant in one store (`GET /stores/{id}/inventory`).
 class StockLevel {
   const StockLevel({
@@ -63,6 +65,19 @@ class StockMovement {
   final DateTime createdAt;
   final String? userName;
   final String? note;
+
+  /// The movement type in the active language; unknown types fall back to [typeLabel].
+  String localizedType(AppLocalizations l) => switch (type) {
+    'purchase' => l.moveTypePurchase,
+    'sale' => l.moveTypeSale,
+    'sale_return' => l.moveTypeSaleReturn,
+    'adjustment_in' => l.moveTypeAdjustmentIn,
+    'adjustment_out' => l.moveTypeAdjustmentOut,
+    'transfer_in' => l.moveTypeTransferIn,
+    'transfer_out' => l.moveTypeTransferOut,
+    'purchase_return' => l.moveTypePurchaseReturn,
+    _ => typeLabel,
+  };
 
   /// "adjustment_in" → "Adjustment in".
   String get typeLabel {

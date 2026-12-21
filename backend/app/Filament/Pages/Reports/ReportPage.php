@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages\Reports;
 
+use App\Filament\Concerns\TranslatesPageLabels;
 use App\Models\Store;
 use App\Models\User;
 use App\Reports\ReportPeriod;
@@ -18,6 +19,8 @@ use Throwable;
  */
 abstract class ReportPage extends Page
 {
+    use TranslatesPageLabels;
+
     protected static string|\UnitEnum|null $navigationGroup = 'Reports';
 
     /** Whether the page has a date range (the stock report is a snapshot). */
@@ -71,14 +74,14 @@ abstract class ReportPage extends Page
             $from = CarbonImmutable::createFromFormat('Y-m-d', $this->from, ReportPeriod::timezone());
             $to = CarbonImmutable::createFromFormat('Y-m-d', $this->to, ReportPeriod::timezone());
         } catch (Throwable) {
-            return [null, 'Choose a valid start and end date.'];
+            return [null, __('Choose a valid start and end date.')];
         }
         if ($from === null || $to === null || $to->lt($from)) {
-            return [null, 'The end date must not be before the start date.'];
+            return [null, __('The end date must not be before the start date.')];
         }
         $max = (int) config('reports.max_period_days');
         if ((int) $from->diffInDays($to) + 1 > $max) {
-            return [null, "A report can cover at most {$max} days."];
+            return [null, __('A report can cover at most :max days.', ['max' => $max])];
         }
 
         return [ReportPeriod::between($from, $to), null];

@@ -32,7 +32,7 @@ class RecordCashMovement
             if ($type === CashMovementType::PayOut) {
                 $expected = ShiftSummary::for($locked)['expected_cash'];
                 if ($amount > $expected) {
-                    throw ValidationException::withMessages(['amount' => 'The drawer should hold '.Money::format(max(0, $expected)).'; you cannot take out more.']);
+                    throw ValidationException::withMessages(['amount' => __('The drawer should hold :amount; you cannot take out more.', ['amount' => Money::format(max(0, $expected))])]);
                 }
             }
 

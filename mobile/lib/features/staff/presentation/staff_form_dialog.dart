@@ -5,6 +5,7 @@ import '../../../core/network/api_exception.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/staff.dart';
 import 'staff_controller.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// New or existing staff member: account, roles, stores and (when editing) the active switch. A blank
 /// password on edit keeps the current one; the server applies the same rules as the admin panel.
@@ -87,7 +88,11 @@ class _StaffFormDialogState extends ConsumerState<StaffFormDialog> {
     final roles = ref.watch(staffRolesProvider).valueOrNull ?? const [];
     final stores = ref.watch(authControllerProvider).valueOrNull?.stores ?? [];
     return AlertDialog(
-      title: Text(_editing ? 'Edit ${widget.member!.name}' : 'New user'),
+      title: Text(
+        _editing
+            ? context.l10n.staffEditTitle(widget.member!.name)
+            : context.l10n.staffNewTitle,
+      ),
       content: SizedBox(
         width: 440,
         child: SingleChildScrollView(
@@ -99,7 +104,7 @@ class _StaffFormDialogState extends ConsumerState<StaffFormDialog> {
                 key: const Key('staff-name'),
                 controller: _name,
                 decoration: InputDecoration(
-                  labelText: 'Name',
+                  labelText: context.l10n.commonName,
                   errorText: _errors['name'],
                 ),
                 onChanged: (_) => setState(() {}),
@@ -109,7 +114,7 @@ class _StaffFormDialogState extends ConsumerState<StaffFormDialog> {
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
                 decoration: InputDecoration(
-                  labelText: 'Email (login)',
+                  labelText: context.l10n.staffEmailLogin,
                   errorText: _errors['email'],
                 ),
                 onChanged: (_) => setState(() {}),
@@ -119,16 +124,21 @@ class _StaffFormDialogState extends ConsumerState<StaffFormDialog> {
                 controller: _password,
                 obscureText: true,
                 decoration: InputDecoration(
-                  labelText: _editing ? 'New password (optional)' : 'Password',
+                  labelText: _editing
+                      ? context.l10n.staffNewPasswordOptional
+                      : context.l10n.staffPassword,
                   helperText: _editing
-                      ? 'Leave blank to keep the current one. A new password signs the user out everywhere.'
-                      : 'At least 8 characters',
+                      ? context.l10n.staffPasswordKeep
+                      : context.l10n.staffPasswordMin,
                   errorText: _errors['password'],
                 ),
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 12),
-              Text('Roles', style: Theme.of(context).textTheme.titleSmall),
+              Text(
+                context.l10n.staffRoles,
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
               if (_errors['roles'] != null)
                 Text(
                   _errors['roles']!,
@@ -141,7 +151,7 @@ class _StaffFormDialogState extends ConsumerState<StaffFormDialog> {
                   for (final r in roles)
                     FilterChip(
                       key: ValueKey('staff-role-${r.name}'),
-                      label: Text(r.label),
+                      label: Text(r.localized(context.l10n)),
                       selected: _roles.contains(r.name),
                       onSelected: (on) => setState(
                         () => on ? _roles.add(r.name) : _roles.remove(r.name),
@@ -150,9 +160,12 @@ class _StaffFormDialogState extends ConsumerState<StaffFormDialog> {
                 ],
               ),
               const SizedBox(height: 12),
-              Text('Stores', style: Theme.of(context).textTheme.titleSmall),
               Text(
-                'Owners reach every store automatically.',
+                context.l10n.staffStores,
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              Text(
+                context.l10n.staffOwnersAllStores,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               if (_errors['store_ids'] != null)
@@ -178,10 +191,8 @@ class _StaffFormDialogState extends ConsumerState<StaffFormDialog> {
                 SwitchListTile(
                   key: const Key('staff-active'),
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Active'),
-                  subtitle: const Text(
-                    'Inactive users cannot sign in and are signed out everywhere.',
-                  ),
+                  title: Text(context.l10n.supplierActive),
+                  subtitle: Text(context.l10n.staffInactiveHint),
                   value: _active,
                   onChanged: (v) => setState(() => _active = v),
                 ),
@@ -203,12 +214,12 @@ class _StaffFormDialogState extends ConsumerState<StaffFormDialog> {
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.commonCancel),
         ),
         FilledButton(
           key: const Key('staff-save'),
           onPressed: _busy || !_valid ? null : _save,
-          child: const Text('Save'),
+          child: Text(context.l10n.commonSave),
         ),
       ],
     );

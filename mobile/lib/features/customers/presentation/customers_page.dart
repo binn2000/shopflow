@@ -8,6 +8,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../domain/customer.dart';
 import 'customer_form_dialog.dart';
 import 'customers_controller.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 class CustomersPage extends ConsumerWidget {
   const CustomersPage({super.key});
@@ -24,10 +25,10 @@ class CustomersPage extends ConsumerWidget {
     final canSeeHistory = user?.can('orders.view') ?? false;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Customers')),
+      appBar: AppBar(title: Text(context.l10n.navCustomers)),
       floatingActionButton: canCreate
           ? FloatingActionButton(
-              tooltip: 'New customer',
+              tooltip: context.l10n.custNewTooltip,
               onPressed: () => showDialog<Customer>(
                 context: context,
                 builder: (_) => CustomerFormDialog(onSubmit: controller.create),
@@ -41,9 +42,9 @@ class CustomersPage extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: TextField(
               key: const Key('customer-search'),
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Name, phone or email',
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: context.l10n.custSearchHint,
               ),
               textInputAction: TextInputAction.search,
               onSubmitted: controller.search,
@@ -57,14 +58,16 @@ class CustomersPage extends ConsumerWidget {
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (e, _) => StateMessage(
                   icon: Icons.error_outline,
-                  text: e is ApiException ? e.message : 'Something went wrong',
-                  actionLabel: 'Retry',
+                  text: e is ApiException
+                      ? e.message
+                      : context.l10n.commonSomethingWentWrong,
+                  actionLabel: context.l10n.commonRetry,
                   onAction: controller.refresh,
                 ),
                 data: (items) => items.isEmpty
-                    ? const StateMessage(
+                    ? StateMessage(
                         icon: Icons.people_outline,
-                        text: 'No customers found',
+                        text: context.l10n.custEmpty,
                       )
                     : ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
@@ -96,7 +99,7 @@ class CustomersPage extends ConsumerWidget {
                                           key: ValueKey(
                                             'customer-history-${c.id}',
                                           ),
-                                          tooltip: 'Purchase history',
+                                          tooltip: context.l10n.custHistoryTip,
                                           icon: const Icon(
                                             Icons.receipt_long_outlined,
                                           ),
@@ -107,7 +110,8 @@ class CustomersPage extends ConsumerWidget {
                                         ),
                                       if (canDelete)
                                         IconButton(
-                                          tooltip: 'Delete',
+                                          tooltip:
+                                              context.l10n.commonDeleteTooltip,
                                           icon: const Icon(
                                             Icons.delete_outline,
                                           ),
@@ -140,16 +144,16 @@ class CustomersPage extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete customer?'),
-        content: Text('"${c.name}" will be removed.'),
+        title: Text(ctx.l10n.custDeleteQ),
+        content: Text(ctx.l10n.catWillBeRemoved(c.name)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(ctx.l10n.commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: Text(ctx.l10n.commonDelete),
           ),
         ],
       ),

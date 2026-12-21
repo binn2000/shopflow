@@ -52,12 +52,12 @@ class UpdateSupplierPayment
             if ($new['amount'] !== $old['amount']) {
                 $owed = Payables::forSupplier($locked->supplier_id)['balance'] + $locked->amount;
                 if ($new['amount'] > $owed) {
-                    throw ValidationException::withMessages(['amount' => 'Only '.Money::format(max(0, $owed)).' is owed to this supplier.']);
+                    throw ValidationException::withMessages(['amount' => __('Only :amount is owed to this supplier.', ['amount' => Money::format(max(0, $owed))])]);
                 }
                 if ($locked->purchase_order_id !== null) {
                     $orderOwed = Payables::forPurchaseOrder($locked->purchase_order_id)['balance'] + $locked->amount;
                     if ($new['amount'] > $orderOwed) {
-                        throw ValidationException::withMessages(['amount' => 'Only '.Money::format(max(0, $orderOwed)).' is owed on this purchase order.']);
+                        throw ValidationException::withMessages(['amount' => __('Only :amount is owed on this purchase order.', ['amount' => Money::format(max(0, $orderOwed))])]);
                     }
                 }
             }

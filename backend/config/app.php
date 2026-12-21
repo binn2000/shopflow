@@ -80,6 +80,9 @@ return [
 
     'locale' => env('APP_LOCALE', 'en'),
 
+    // Languages the apps can choose (ADR-034). Add a lang/<code> folder, lang/<code>.json and the Flutter ARB file.
+    'supported_locales' => ['en', 'vi'],
+
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 
     'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),

@@ -80,7 +80,7 @@ class ViewStockTransfer extends ViewRecord
                     $received[(int) $row['product_variant_id']] = (int) $row['quantity_received'];
                 }
                 $this->run($action, fn () => app(ReceiveStockTransfer::class)
-                    ->execute($this->transfer(), $this->user(), $received, $data['note'] ?? null), 'Transfer received');
+                    ->execute($this->transfer(), $this->user(), $received, $data['note'] ?? null), __('Transfer received'));
             });
     }
 
@@ -91,14 +91,14 @@ class ViewStockTransfer extends ViewRecord
             ->icon('heroicon-o-x-circle')
             ->color('danger')
             ->requiresConfirmation()
-            ->modalDescription('All sent quantities go back into the source store.')
+            ->modalDescription(__('All sent quantities go back into the source store.'))
             ->visible(fn () => $this->transfer()->status === StockTransferStatus::InTransit
                 && $this->user()->can('cancel', $this->transfer()))
             ->schema([Textarea::make('note')->maxLength(500)])
             ->action(fn (array $data, Action $action) => $this->run(
                 $action,
                 fn () => app(CancelStockTransfer::class)->execute($this->transfer(), $this->user(), $data['note'] ?? null),
-                'Transfer cancelled',
+                __('Transfer cancelled'),
             ));
     }
 
@@ -108,10 +108,10 @@ class ViewStockTransfer extends ViewRecord
             $callback();
         } catch (ConflictHttpException|ValidationException $e) {
             $message = $e instanceof ValidationException ? collect($e->errors())->flatten()->first() : $e->getMessage();
-            Notification::make()->danger()->title((string) $message)->send();
+            Notification::make()->danger()->title(__((string) $message))->send();
             $action->halt();
         }
-        Notification::make()->success()->title($success)->send();
+        Notification::make()->success()->title(__($success))->send();
         $this->refreshFormData([]);
         $this->record->refresh();
     }

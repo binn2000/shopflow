@@ -7,6 +7,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../domain/stock.dart';
 import 'adjust_stock_dialog.dart';
 import 'inventory_controller.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// Stock movements of one variant in one store (newest first).
 class StockLedgerPage extends ConsumerWidget {
@@ -36,16 +37,18 @@ class StockLedgerPage extends ConsumerWidget {
         ledger.valueOrNull?.firstOrNull?.quantityAfter ?? level?.quantity ?? 0;
 
     return Scaffold(
-      appBar: AppBar(title: Text(level?.displayName ?? 'Stock movements')),
+      appBar: AppBar(
+        title: Text(level?.displayName ?? context.l10n.ledgerTitle),
+      ),
       floatingActionButton: canAdjust
           ? FloatingActionButton.extended(
               icon: const Icon(Icons.tune),
-              label: const Text('Adjust'),
+              label: Text(context.l10n.ledgerAdjust),
               onPressed: () => showDialog<bool>(
                 context: context,
                 builder: (_) => AdjustStockDialog(
                   variantId: variantId,
-                  title: level?.displayName ?? 'Adjust stock',
+                  title: level?.displayName ?? context.l10n.ledgerAdjustTitle,
                   currentQuantity: current,
                   onSubmit: (input) =>
                       ref.read(stockAdjusterProvider).adjust(storeId, input),
@@ -59,12 +62,14 @@ class StockLedgerPage extends ConsumerWidget {
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => StateMessage(
             icon: Icons.error_outline,
-            text: e is ApiException ? e.message : 'Something went wrong',
+            text: e is ApiException
+                ? e.message
+                : context.l10n.commonSomethingWentWrong,
           ),
           data: (rows) => rows.isEmpty
-              ? const StateMessage(
+              ? StateMessage(
                   icon: Icons.history,
-                  text: 'No stock movements yet',
+                  text: context.l10n.ledgerEmpty,
                 )
               : ListView.separated(
                   physics: const AlwaysScrollableScrollPhysics(),
@@ -89,7 +94,7 @@ class _MovementTile extends StatelessWidget {
         : '${m.quantityChange}';
     final date = m.createdAt.toString().substring(0, 16);
     return ListTile(
-      title: Text(m.typeLabel),
+      title: Text(m.localizedType(context.l10n)),
       subtitle: Text(
         [
           date,

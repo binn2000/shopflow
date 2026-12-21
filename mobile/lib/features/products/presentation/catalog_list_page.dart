@@ -3,23 +3,61 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../shared/widgets/state_message.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/catalog.dart';
 import 'catalog_controller.dart';
 import 'catalog_form_dialog.dart';
+import '../../../core/l10n/locale_controller.dart';
+
+/// The three simple catalog resources and their wording in the active language.
+enum CatalogKind {
+  category,
+  brand,
+  unit;
+
+  String title(AppLocalizations l) => switch (this) {
+    category => l.catTitleCategories,
+    brand => l.catTitleBrands,
+    unit => l.catTitleUnits,
+  };
+  String newTitle(AppLocalizations l) => switch (this) {
+    category => l.catNewCategory,
+    brand => l.catNewBrand,
+    unit => l.catNewUnit,
+  };
+  String editTitle(AppLocalizations l) => switch (this) {
+    category => l.catEditCategory,
+    brand => l.catEditBrand,
+    unit => l.catEditUnit,
+  };
+  String search(AppLocalizations l) => switch (this) {
+    category => l.catSearchCategories,
+    brand => l.catSearchBrands,
+    unit => l.catSearchUnits,
+  };
+  String empty(AppLocalizations l) => switch (this) {
+    category => l.catEmptyCategories,
+    brand => l.catEmptyBrands,
+    unit => l.catEmptyUnits,
+  };
+  String deleteTitle(AppLocalizations l) => switch (this) {
+    category => l.catDeleteCategory,
+    brand => l.catDeleteBrand,
+    unit => l.catDeleteUnit,
+  };
+}
 
 /// List + search + create/edit/delete screen shared by simple catalog resources.
 class CatalogListPage<T extends CatalogItem> extends ConsumerWidget {
   const CatalogListPage({
     super.key,
-    required this.title,
-    required this.entityLabel,
+    required this.kind,
     required this.emptyIcon,
     required this.provider,
   });
 
-  final String title;
-  final String entityLabel;
+  final CatalogKind kind;
   final IconData emptyIcon;
   final AsyncNotifierProvider<CatalogController<T>, List<T>> provider;
 
@@ -36,7 +74,7 @@ class CatalogListPage<T extends CatalogItem> extends ConsumerWidget {
     Future<void> openForm([T? item]) => showDialog<bool>(
       context: context,
       builder: (_) => CatalogFormDialog(
-        entityLabel: entityLabel,
+        kind: kind,
         item: item,
         onSubmit: item == null
             ? controller.create
@@ -45,10 +83,10 @@ class CatalogListPage<T extends CatalogItem> extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(title: Text(kind.title(context.l10n))),
       floatingActionButton: canCreate
           ? FloatingActionButton(
-              tooltip: 'New $entityLabel',
+              tooltip: kind.newTitle(context.l10n),
               onPressed: openForm,
               child: const Icon(Icons.add),
             )
@@ -61,7 +99,7 @@ class CatalogListPage<T extends CatalogItem> extends ConsumerWidget {
               key: const Key('catalog-search'),
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.search),
-                hintText: 'Search ${title.toLowerCase()}',
+                hintText: kind.search(context.l10n),
               ),
               textInputAction: TextInputAction.search,
               onSubmitted: controller.search,
@@ -75,14 +113,16 @@ class CatalogListPage<T extends CatalogItem> extends ConsumerWidget {
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (e, _) => StateMessage(
                   icon: Icons.error_outline,
-                  text: e is ApiException ? e.message : 'Something went wrong',
-                  actionLabel: 'Retry',
+                  text: e is ApiException
+                      ? e.message
+                      : context.l10n.commonSomethingWentWrong,
+                  actionLabel: context.l10n.commonRetry,
                   onAction: controller.refresh,
                 ),
                 data: (items) => items.isEmpty
                     ? StateMessage(
                         icon: emptyIcon,
-                        text: 'No ${title.toLowerCase()} yet',
+                        text: kind.empty(context.l10n),
                       )
                     : ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
@@ -117,16 +157,16 @@ class CatalogListPage<T extends CatalogItem> extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Delete $entityLabel?'),
-        content: Text('"${item.name}" will be removed.'),
+        title: Text(kind.deleteTitle(ctx.l10n)),
+        content: Text(ctx.l10n.catWillBeRemoved(item.name)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(ctx.l10n.commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: Text(ctx.l10n.commonDelete),
           ),
         ],
       ),
@@ -160,7 +200,7 @@ class _CatalogTile extends StatelessWidget {
       trailing: onDelete == null
           ? null
           : IconButton(
-              tooltip: 'Delete',
+              tooltip: context.l10n.commonDeleteTooltip,
               icon: const Icon(Icons.delete_outline),
               onPressed: onDelete,
             ),

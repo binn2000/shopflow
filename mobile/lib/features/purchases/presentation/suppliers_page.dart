@@ -8,6 +8,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../domain/supplier.dart';
 import 'purchasing_controller.dart';
 import 'supplier_form_dialog.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 class SuppliersPage extends ConsumerWidget {
   const SuppliersPage({super.key});
@@ -30,12 +31,12 @@ class SuppliersPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Suppliers'),
+        title: Text(context.l10n.navSuppliers),
         actions: [
           if (canSeePayables)
             IconButton(
               key: const Key('suppliers-payables'),
-              tooltip: 'Supplier payables',
+              tooltip: context.l10n.supplierPayablesTooltip,
               icon: const Icon(Icons.account_balance_wallet_outlined),
               onPressed: () => context.push('/payables'),
             ),
@@ -43,7 +44,7 @@ class SuppliersPage extends ConsumerWidget {
       ),
       floatingActionButton: canManage
           ? FloatingActionButton(
-              tooltip: 'New supplier',
+              tooltip: context.l10n.supplierNewTooltip,
               onPressed: () => showDialog<Supplier>(
                 context: context,
                 builder: (_) => SupplierFormDialog(onSubmit: controller.create),
@@ -57,9 +58,9 @@ class SuppliersPage extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: TextField(
               key: const Key('supplier-search'),
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Name, contact, phone or tax code',
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: context.l10n.supplierSearchHint,
               ),
               textInputAction: TextInputAction.search,
               onSubmitted: controller.search,
@@ -73,14 +74,16 @@ class SuppliersPage extends ConsumerWidget {
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (e, _) => StateMessage(
                   icon: Icons.error_outline,
-                  text: e is ApiException ? e.message : 'Something went wrong',
-                  actionLabel: 'Retry',
+                  text: e is ApiException
+                      ? e.message
+                      : context.l10n.commonSomethingWentWrong,
+                  actionLabel: context.l10n.commonRetry,
                   onAction: controller.refresh,
                 ),
                 data: (items) => items.isEmpty
-                    ? const StateMessage(
+                    ? StateMessage(
                         icon: Icons.business_outlined,
-                        text: 'No suppliers found',
+                        text: context.l10n.supplierEmpty,
                       )
                     : ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
@@ -96,11 +99,12 @@ class SuppliersPage extends ConsumerWidget {
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                if (!s.isActive) const Text('Inactive'),
+                                if (!s.isActive)
+                                  Text(context.l10n.supplierInactive),
                                 if (canSeePayables)
                                   IconButton(
                                     key: ValueKey('supplier-account-${s.id}'),
-                                    tooltip: 'Account',
+                                    tooltip: context.l10n.supplierAccount,
                                     icon: const Icon(
                                       Icons.account_balance_wallet_outlined,
                                     ),

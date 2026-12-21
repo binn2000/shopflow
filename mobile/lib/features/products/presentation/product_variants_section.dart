@@ -6,6 +6,7 @@ import '../../../core/utils/money.dart';
 import '../domain/product_variant.dart';
 import 'products_controller.dart';
 import 'variant_form_dialog.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// Variants list on the product edit page (loads the product detail).
 class ProductVariantsSection extends ConsumerWidget {
@@ -41,7 +42,7 @@ class ProductVariantsSection extends ConsumerWidget {
           children: [
             Expanded(
               child: Text(
-                'Variants',
+                context.l10n.prodVariants,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
@@ -49,7 +50,7 @@ class ProductVariantsSection extends ConsumerWidget {
               TextButton.icon(
                 onPressed: openForm,
                 icon: const Icon(Icons.add),
-                label: const Text('Add variant'),
+                label: Text(context.l10n.prodAddVariant),
               ),
           ],
         ),
@@ -59,7 +60,7 @@ class ProductVariantsSection extends ConsumerWidget {
             child: Center(child: CircularProgressIndicator()),
           ),
           error: (e, _) => Text(
-            e is ApiException ? e.message : 'Could not load variants',
+            e is ApiException ? e.message : context.l10n.prodCannotLoadVariants,
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
           data: (product) => Column(
@@ -73,8 +74,8 @@ class ProductVariantsSection extends ConsumerWidget {
                     [
                       v.sku,
                       if (v.barcode != null) v.barcode!,
-                      if (v.isDefault) 'Default',
-                      if (!v.isActive) 'Inactive',
+                      if (v.isDefault) context.l10n.prodDefault,
+                      if (!v.isActive) context.l10n.stockInactive,
                     ].join(' · '),
                   ),
                   trailing: Row(
@@ -83,7 +84,7 @@ class ProductVariantsSection extends ConsumerWidget {
                       Text(formatVnd(v.price)),
                       if (canEdit && !v.isDefault)
                         IconButton(
-                          tooltip: 'Delete variant',
+                          tooltip: context.l10n.prodDeleteVariantTip,
                           icon: const Icon(Icons.delete_outline),
                           onPressed: () =>
                               _confirmDelete(context, v, controller),
@@ -108,16 +109,16 @@ class ProductVariantsSection extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete variant?'),
-        content: Text('"${v.name}" (${v.sku}) will be removed.'),
+        title: Text(context.l10n.prodDeleteVariantQ),
+        content: Text(context.l10n.prodDeleteVariantBody(v.name, v.sku)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: Text(context.l10n.commonDelete),
           ),
         ],
       ),

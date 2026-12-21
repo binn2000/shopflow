@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\StockTransfers;
 
+use App\Filament\Concerns\TranslatesResourceLabels;
 use App\Filament\Resources\StockTransfers\Pages\CreateStockTransfer;
 use App\Filament\Resources\StockTransfers\Pages\ListStockTransfers;
 use App\Filament\Resources\StockTransfers\Pages\ViewStockTransfer;
@@ -24,6 +25,8 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class StockTransferResource extends Resource
 {
+    use TranslatesResourceLabels;
+
     protected static ?string $model = StockTransfer::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTruck;

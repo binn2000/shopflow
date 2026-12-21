@@ -82,9 +82,10 @@ class ChangePurchaseOrderStatus
                     $locked->company_id,
                     $locked->store_id,
                     'purchase_order_placed',
-                    "Purchase order {$locked->code} placed",
-                    "{$locked->supplier->name}: {$locked->total} VND at {$locked->store->name}.",
+                    'Purchase order :code placed',
+                    ':supplier: :total VND at :store.',
                     ['store_id' => $locked->store_id, 'purchase_order_id' => $locked->id],
+                    ['code' => $locked->code, 'supplier' => $locked->supplier->name, 'total' => $locked->total, 'store' => $locked->store->name],
                 );
             }
 

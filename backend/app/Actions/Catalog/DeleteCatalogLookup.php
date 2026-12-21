@@ -24,7 +24,7 @@ class DeleteCatalogLookup
             $model->newQuery()->whereKey($model->getKey())->lockForUpdate()->first();
 
             if ($model->isUsedByProducts()) {
-                throw new ConflictHttpException("This {$label} is used by products and cannot be deleted.");
+                throw new ConflictHttpException(__('This :label is used by products and cannot be deleted.', ['label' => __($label)]));
             }
 
             $model->delete();

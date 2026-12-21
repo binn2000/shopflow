@@ -9,6 +9,7 @@ import '../../../shared/widgets/state_message.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/purchase_order.dart';
 import 'purchasing_controller.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// Purchase orders of the receiving store; "Waiting" = ordered / partially
 /// received (what the warehouse expects to receive).
@@ -31,10 +32,10 @@ class _PurchaseOrdersPageState extends ConsumerState<PurchaseOrdersPage> {
 
     if (storeId == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Purchase orders')),
-        body: const StateMessage(
+        appBar: AppBar(title: Text(context.l10n.navPurchaseOrders)),
+        body: StateMessage(
           icon: Icons.store_outlined,
-          text: 'You are not assigned to any store',
+          text: context.l10n.posNotAssigned,
         ),
       );
     }
@@ -42,12 +43,12 @@ class _PurchaseOrdersPageState extends ConsumerState<PurchaseOrdersPage> {
     final list = ref.watch(purchaseOrderListProvider(key));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Purchase orders')),
+      appBar: AppBar(title: Text(context.l10n.navPurchaseOrders)),
       floatingActionButton: canCreate
           ? FloatingActionButton.extended(
               key: const Key('po-new'),
               icon: const Icon(Icons.add),
-              label: const Text('New order'),
+              label: Text(context.l10n.poNew),
               onPressed: () => context.push('/purchase-orders/$storeId/new'),
             )
           : null,
@@ -59,7 +60,9 @@ class _PurchaseOrdersPageState extends ConsumerState<PurchaseOrdersPage> {
               child: DropdownButtonFormField<int>(
                 key: const Key('po-store'),
                 initialValue: storeId,
-                decoration: const InputDecoration(labelText: 'Receiving store'),
+                decoration: InputDecoration(
+                  labelText: context.l10n.poReceivingStore,
+                ),
                 items: [
                   for (final s in stores)
                     DropdownMenuItem(value: s.id, child: Text(s.name)),
@@ -71,9 +74,12 @@ class _PurchaseOrdersPageState extends ConsumerState<PurchaseOrdersPage> {
           Padding(
             padding: const EdgeInsets.all(12),
             child: SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: true, label: Text('Waiting')),
-                ButtonSegment(value: false, label: Text('All')),
+              segments: [
+                ButtonSegment(value: true, label: Text(context.l10n.poWaiting)),
+                ButtonSegment(
+                  value: false,
+                  label: Text(context.l10n.commonAll),
+                ),
               ],
               selected: {_open},
               onSelectionChanged: (s) => setState(() => _open = s.first),
@@ -87,8 +93,10 @@ class _PurchaseOrdersPageState extends ConsumerState<PurchaseOrdersPage> {
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (e, _) => StateMessage(
                   icon: Icons.error_outline,
-                  text: e is ApiException ? e.message : 'Something went wrong',
-                  actionLabel: 'Retry',
+                  text: e is ApiException
+                      ? e.message
+                      : context.l10n.commonSomethingWentWrong,
+                  actionLabel: context.l10n.commonRetry,
                   onAction: () =>
                       ref.invalidate(purchaseOrderListProvider(key)),
                 ),
@@ -96,8 +104,8 @@ class _PurchaseOrdersPageState extends ConsumerState<PurchaseOrdersPage> {
                     ? StateMessage(
                         icon: Icons.inventory_2_outlined,
                         text: _open
-                            ? 'No deliveries expected'
-                            : 'No purchase orders',
+                            ? context.l10n.poNoDeliveries
+                            : context.l10n.poNoOrders,
                       )
                     : PagedListView<PurchaseOrder>(
                         list: orders,
@@ -113,8 +121,9 @@ class _PurchaseOrdersPageState extends ConsumerState<PurchaseOrdersPage> {
                           subtitle: Text(
                             [
                               if (o.expectedAt != null)
-                                'Expected ${o.expectedAt}',
-                              if (o.itemsCount != null) '${o.itemsCount} lines',
+                                context.l10n.poExpected(o.expectedAt!),
+                              if (o.itemsCount != null)
+                                context.l10n.ordersLines(o.itemsCount!),
                               formatVnd(o.total),
                             ].join(' · '),
                           ),
@@ -147,7 +156,7 @@ class PurchaseStatusChip extends StatelessWidget {
       PurchaseOrderStatus.closed => Colors.grey,
     };
     return Chip(
-      label: Text(status.label),
+      label: Text(status.localized(context.l10n)),
       side: BorderSide(color: color),
       labelStyle: TextStyle(color: color.shade800),
       visualDensity: VisualDensity.compact,

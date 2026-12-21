@@ -24,7 +24,7 @@ class CashShiftsTable
                 TextColumn::make('store.name')->label('Store'),
                 TextColumn::make('opener.name')->label('Opened by'),
                 TextColumn::make('opened_at')->dateTime()->sortable(),
-                TextColumn::make('closed_at')->dateTime()->placeholder('Open')->sortable(),
+                TextColumn::make('closed_at')->dateTime()->placeholder(__('Open'))->sortable(),
                 TextColumn::make('opening_float')->label('Float')->formatStateUsing($money)->alignEnd(),
                 TextColumn::make('expected_cash')->label('Expected')->formatStateUsing($money)->alignEnd(),
                 TextColumn::make('counted_cash')->label('Counted')->formatStateUsing($money)->alignEnd(),

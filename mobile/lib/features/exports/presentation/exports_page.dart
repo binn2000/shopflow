@@ -5,6 +5,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../shared/widgets/state_message.dart';
 import '../domain/export_record.dart';
 import 'exports_controller.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 String _size(int? bytes) {
   if (bytes == null) return '';
@@ -28,7 +29,7 @@ class ExportsPage extends ConsumerWidget {
     final exports = ref.watch(exportsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Exports')),
+      appBar: AppBar(title: Text(context.l10n.navExports)),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(exportsProvider.future),
         child: exports.when(
@@ -36,14 +37,16 @@ class ExportsPage extends ConsumerWidget {
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => StateMessage(
             icon: Icons.error_outline,
-            text: e is ApiException ? e.message : 'Something went wrong',
-            actionLabel: 'Retry',
+            text: e is ApiException
+                ? e.message
+                : context.l10n.commonSomethingWentWrong,
+            actionLabel: context.l10n.commonRetry,
             onAction: () => ref.invalidate(exportsProvider),
           ),
           data: (items) => items.isEmpty
-              ? const StateMessage(
+              ? StateMessage(
                   icon: Icons.download_outlined,
-                  text: 'No exports yet. Use the export button on Reports.',
+                  text: context.l10n.exportsEmpty,
                 )
               : ListView.separated(
                   physics: const AlwaysScrollableScrollPhysics(),
@@ -58,12 +61,14 @@ class ExportsPage extends ConsumerWidget {
                         ExportStatus.failed => Icons.error_outline,
                         _ => Icons.hourglass_empty,
                       }),
-                      title: Text('${e.typeLabel} · ${e.storeName}'),
+                      title: Text(
+                        '${e.localizedType(context.l10n)} · ${e.storeName}',
+                      ),
                       subtitle: Text(
                         [
-                          e.status.label,
+                          e.status.localized(context.l10n),
                           if (e.from != null) '${e.from} – ${e.to}',
-                          if (e.rows != null) '${e.rows} rows',
+                          if (e.rows != null) context.l10n.exportsRows(e.rows!),
                           if (e.size != null) _size(e.size),
                           _when(e.createdAt),
                           ?e.error,
@@ -89,13 +94,12 @@ class ExportsPage extends ConsumerWidget {
     ExportRecord e,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     try {
       final link = await ref.read(exportRepositoryProvider).link(e.id);
       final opened = await ref.read(exportOpenerProvider)(link.url);
       if (!opened) {
-        messenger.showSnackBar(
-          const SnackBar(content: Text('Could not open the download')),
-        );
+        messenger.showSnackBar(SnackBar(content: Text(l10n.exportsCannotOpen)));
       }
     } on ApiException catch (err) {
       messenger.showSnackBar(SnackBar(content: Text(err.message)));

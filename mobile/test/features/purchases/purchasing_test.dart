@@ -21,6 +21,7 @@ import 'package:mobile/features/purchases/presentation/purchasing_controller.dar
 import 'package:mobile/features/purchases/presentation/suppliers_page.dart';
 
 import '../auth/fakes.dart';
+import 'package:mobile/l10n/app_localizations.dart';
 
 Map<String, dynamic> _poJson({
   String status = 'ordered',
@@ -331,6 +332,7 @@ Future<_Repo> _pump(
   required Set<String> permissions,
   String initial = '/purchase-orders',
   PurchaseOrder? order,
+  Locale? locale,
 }) async {
   tester.view.physicalSize = const Size(900, 1400);
   tester.view.devicePixelRatio = 1;
@@ -398,7 +400,12 @@ Future<_Repo> _pump(
           ),
         ),
       ],
-      child: MaterialApp.router(routerConfig: router),
+      child: MaterialApp.router(
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: router,
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -656,6 +663,47 @@ void main() {
       ),
     );
     expect(find.byKey(const Key('po-return')), findsNothing);
+  });
+
+  testWidgets('purchasing screens speak Vietnamese', (tester) async {
+    await _pump(
+      tester,
+      permissions: {..._manager, 'payables.view', 'payables.pay'},
+      locale: const Locale('vi'),
+    );
+    expect(find.text('Đơn nhập hàng'), findsOneWidget);
+    expect(find.text('Đang chờ'), findsOneWidget);
+    expect(find.text('Đơn mới'), findsOneWidget);
+    expect(find.text('Đã đặt'), findsWidgets); // status chip
+
+    await tester.tap(find.text('PO-000003 · Coca-Cola VN'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('po-receive')), findsOneWidget);
+    expect(find.text('Nhận hàng'), findsOneWidget);
+    expect(find.text('Hủy đơn'), findsOneWidget);
+    expect(find.textContaining('Đã nhận'), findsWidgets);
+  });
+
+  testWidgets('payables speak Vietnamese: account, ledger, pay dialog', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      permissions: {..._manager, 'payables.view', 'payables.pay'},
+      initial: '/payables',
+      locale: const Locale('vi'),
+    );
+    expect(find.text('Tổng nợ'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('payable-9')));
+    await tester.pumpAndSettle();
+    expect(find.text('Sổ chi tiết'), findsOneWidget);
+    expect(find.text('Còn nợ'), findsOneWidget);
+    expect(find.text('Thanh toán · PAY-000002'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('account-pay')));
+    await tester.pumpAndSettle();
+    expect(find.text('Thanh toán cho Coca-Cola VN'), findsOneWidget);
+    expect(find.text('Thanh toán bằng'), findsOneWidget);
   });
 
   testWidgets('payables: overview, account and paying a supplier', (

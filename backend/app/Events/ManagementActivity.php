@@ -12,6 +12,7 @@ class ManagementActivity implements ShouldDispatchAfterCommit
 
     /**
      * @param  array<string, int|string|null>  $data
+     * @param  array<string, int|string|null>  $params
      */
     public function __construct(
         public readonly int $companyId,
@@ -20,5 +21,7 @@ class ManagementActivity implements ShouldDispatchAfterCommit
         public readonly string $title,
         public readonly string $body,
         public readonly array $data,
+        /** Values for the `:placeholders` of title and body, filled in each recipient's own language. */
+        public readonly array $params = [],
     ) {}
 }

@@ -11,6 +11,7 @@ import '../../orders/presentation/orders_page.dart' show formatDateTime;
 import '../domain/cash_shift.dart';
 import 'cash_controller.dart';
 import 'cash_dialogs.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// The cash drawer (ADR-031): open it with a float, pay cash in and out, close it with the counted cash. Managers
 /// also see the history of closed shifts with every difference.
@@ -27,17 +28,17 @@ class CashPage extends ConsumerWidget {
 
     if (storeId == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Cash drawer')),
-        body: const StateMessage(
+        appBar: AppBar(title: Text(context.l10n.navCash)),
+        body: StateMessage(
           icon: Icons.store_outlined,
-          text: 'You are not assigned to any store',
+          text: context.l10n.posNotAssigned,
         ),
       );
     }
     final current = ref.watch(currentShiftProvider(storeId));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Cash drawer')),
+      appBar: AppBar(title: Text(context.l10n.navCash)),
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(shiftHistoryProvider(storeId));
@@ -51,7 +52,9 @@ class CashPage extends ConsumerWidget {
               DropdownButtonFormField<int>(
                 key: const Key('cash-store'),
                 initialValue: storeId,
-                decoration: const InputDecoration(labelText: 'Store'),
+                decoration: InputDecoration(
+                  labelText: context.l10n.commonStore,
+                ),
                 items: [
                   for (final s in stores)
                     DropdownMenuItem(value: s.id, child: Text(s.name)),
@@ -66,8 +69,10 @@ class CashPage extends ConsumerWidget {
               ),
               error: (e, _) => StateMessage(
                 icon: Icons.error_outline,
-                text: e is ApiException ? e.message : 'Something went wrong',
-                actionLabel: 'Retry',
+                text: e is ApiException
+                    ? e.message
+                    : context.l10n.commonSomethingWentWrong,
+                actionLabel: context.l10n.commonRetry,
                 onAction: () => ref.invalidate(currentShiftProvider(storeId)),
               ),
               data: (shift) => shift == null
@@ -77,7 +82,7 @@ class CashPage extends ConsumerWidget {
             if (canSeeHistory) ...[
               const SizedBox(height: 24),
               Text(
-                'Closed shifts',
+                context.l10n.cashClosedShifts,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               _History(storeId: storeId),
@@ -101,21 +106,19 @@ class _Closed extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'The drawer is closed',
-            key: Key('cash-closed'),
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+          Text(
+            context.l10n.cashClosedTitle,
+            key: const Key('cash-closed'),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
           ),
-          const Text(
-            'Open it with the cash you start with to track every sale in cash.',
-          ),
+          Text(context.l10n.cashClosedHint),
           if (canManage)
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: FilledButton.icon(
                 key: const Key('cash-open'),
                 icon: const Icon(Icons.lock_open),
-                label: const Text('Open the drawer'),
+                label: Text(context.l10n.cashOpenDrawer),
                 onPressed: () => showDialog<bool>(
                   context: context,
                   builder: (_) => OpenShiftDialog(storeId: storeId),
@@ -146,18 +149,26 @@ class _Open extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${shift.code} · opened ${formatDateTime(shift.openedAt)}'
-                  '${shift.openedBy == null ? '' : ' by ${shift.openedBy}'}',
+                  shift.openedBy == null
+                      ? context.l10n.cashOpenedLine(
+                          shift.code,
+                          formatDateTime(shift.openedAt),
+                        )
+                      : context.l10n.cashOpenedLineBy(
+                          shift.code,
+                          formatDateTime(shift.openedAt),
+                          shift.openedBy!,
+                        ),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 8),
-                const Text('Expected in the drawer'),
+                Text(context.l10n.cashExpectedInDrawer),
                 Text(
                   formatVnd(s?.expectedCash ?? shift.openingFloat),
                   key: const Key('cash-expected'),
                   style: Theme.of(context).textTheme.headlineMedium,
                 ),
-                if (s != null) ..._breakdown(s),
+                if (s != null) ..._breakdown(context, s),
               ],
             ),
           ),
@@ -171,7 +182,7 @@ class _Open extends ConsumerWidget {
                 OutlinedButton.icon(
                   key: const Key('cash-movement'),
                   icon: const Icon(Icons.swap_vert),
-                  label: const Text('Cash in / out'),
+                  label: Text(context.l10n.cashInOut),
                   onPressed: () => showDialog<bool>(
                     context: context,
                     builder: (_) => MovementDialog(
@@ -184,7 +195,7 @@ class _Open extends ConsumerWidget {
                 FilledButton.icon(
                   key: const Key('cash-close'),
                   icon: const Icon(Icons.lock_outline),
-                  label: const Text('Close the drawer'),
+                  label: Text(context.l10n.cashCloseDrawer),
                   onPressed: () => showDialog<bool>(
                     context: context,
                     builder: (_) => CloseShiftDialog(shift: shift),
@@ -195,7 +206,7 @@ class _Open extends ConsumerWidget {
           ),
         if (shift.movements.isNotEmpty) ...[
           Text(
-            'Cash in and out',
+            context.l10n.cashInAndOut,
             style: Theme.of(context).textTheme.titleSmall,
           ),
           for (final m in shift.movements)
@@ -203,7 +214,7 @@ class _Open extends ConsumerWidget {
               key: ValueKey('movement-${m.id}'),
               contentPadding: EdgeInsets.zero,
               dense: true,
-              title: Text('${m.type.label} · ${m.reason}'),
+              title: Text('${m.type.localized(context.l10n)} · ${m.reason}'),
               subtitle: Text(
                 [formatDateTime(m.createdAt), ?m.createdBy].join(' · '),
               ),
@@ -218,7 +229,8 @@ class _Open extends ConsumerWidget {
     );
   }
 
-  List<Widget> _breakdown(ShiftSummary s) {
+  List<Widget> _breakdown(BuildContext context, ShiftSummary s) {
+    final l = context.l10n;
     Widget row(String label, int amount, {bool negative = false}) => Row(
       children: [
         Expanded(child: Text(label)),
@@ -229,23 +241,22 @@ class _Open extends ConsumerWidget {
     );
     return [
       const Divider(),
-      row('Opening float', s.openingFloat),
-      row('Cash sales (${s.ordersCount} sales in all)', s.cashSales),
+      row(l.cashOpeningFloat, s.openingFloat),
+      row(l.cashSalesAll(s.ordersCount), s.cashSales),
       if (s.cashCancellations > 0)
-        row(
-          'Given back for cancelled sales',
-          s.cashCancellations,
-          negative: true,
-        ),
+        row(l.cashGivenBackCancelled, s.cashCancellations, negative: true),
       if (s.cashReturns > 0)
-        row('Refunded for returns', s.cashReturns, negative: true),
-      if (s.payIn > 0) row('Paid in', s.payIn),
-      if (s.payOut > 0) row('Paid out', s.payOut, negative: true),
+        row(l.cashRefundedReturns, s.cashReturns, negative: true),
+      if (s.payIn > 0) row(l.cashPaidIn, s.payIn),
+      if (s.payOut > 0) row(l.cashPaidOut, s.payOut, negative: true),
       if (s.cardSales > 0 || s.bankTransferSales > 0)
         Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Text(
-            'Not in the drawer: card ${formatVnd(s.cardSales)} · transfers ${formatVnd(s.bankTransferSales)}',
+            l.cashNotInDrawer(
+              formatVnd(s.cardSales),
+              formatVnd(s.bankTransferSales),
+            ),
             style: const TextStyle(fontSize: 12),
           ),
         ),
@@ -267,14 +278,16 @@ class _History extends ConsumerWidget {
       ),
       error: (e, _) => StateMessage(
         icon: Icons.error_outline,
-        text: e is ApiException ? e.message : 'Something went wrong',
-        actionLabel: 'Retry',
+        text: e is ApiException
+            ? e.message
+            : context.l10n.commonSomethingWentWrong,
+        actionLabel: context.l10n.commonRetry,
         onAction: () => ref.invalidate(shiftHistoryProvider(storeId)),
       ),
       data: (page) => page.items.isEmpty
-          ? const Padding(
-              padding: EdgeInsets.all(16),
-              child: Text('No closed shifts yet'),
+          ? Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(context.l10n.cashNoClosed),
             )
           : SizedBox(
               height: 360,
@@ -291,7 +304,7 @@ class _History extends ConsumerWidget {
                   subtitle: Text(
                     [
                       ?s.openedBy,
-                      'counted ${formatVnd(s.countedCash ?? 0)}',
+                      context.l10n.cashCounted(formatVnd(s.countedCash ?? 0)),
                     ].join(' · '),
                   ),
                   trailing: _DifferenceLabel(s.difference),
@@ -311,10 +324,15 @@ class _DifferenceLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = difference ?? 0;
     if (d == 0) {
-      return const Text('Balanced', style: TextStyle(color: Colors.green));
+      return Text(
+        context.l10n.cashBalanced,
+        style: const TextStyle(color: Colors.green),
+      );
     }
     return Text(
-      d < 0 ? 'Short ${formatVnd(-d)}' : 'Over ${formatVnd(d)}',
+      d < 0
+          ? context.l10n.cashShort(formatVnd(-d))
+          : context.l10n.cashOver(formatVnd(d)),
       style: TextStyle(
         color: d < 0 ? Colors.red.shade700 : Colors.orange.shade800,
         fontWeight: FontWeight.w600,
@@ -338,13 +356,17 @@ class ShiftDetailPage extends ConsumerWidget {
     final key = (storeId: storeId, id: shiftId);
     final detail = ref.watch(shiftDetailProvider(key));
     return Scaffold(
-      appBar: AppBar(title: Text(detail.valueOrNull?.code ?? 'Shift')),
+      appBar: AppBar(
+        title: Text(detail.valueOrNull?.code ?? context.l10n.cashShiftTitle),
+      ),
       body: detail.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => StateMessage(
           icon: Icons.error_outline,
-          text: e is ApiException ? e.message : 'Something went wrong',
-          actionLabel: 'Retry',
+          text: e is ApiException
+              ? e.message
+              : context.l10n.commonSomethingWentWrong,
+          actionLabel: context.l10n.commonRetry,
           onAction: () => ref.invalidate(shiftDetailProvider(key)),
         ),
         data: (s) {
@@ -359,38 +381,50 @@ class ShiftDetailPage extends ConsumerWidget {
             padding: const EdgeInsets.all(16),
             children: [
               Text(
-                'Opened ${formatDateTime(s.openedAt)}'
-                '${s.openedBy == null ? '' : ' by ${s.openedBy}'}',
+                s.openedBy == null
+                    ? context.l10n.cashOpenedAt(formatDateTime(s.openedAt))
+                    : context.l10n.cashOpenedAtBy(
+                        formatDateTime(s.openedAt),
+                        s.openedBy!,
+                      ),
               ),
               if (s.closedAt != null)
                 Text(
-                  'Closed ${formatDateTime(s.closedAt!)}'
-                  '${s.closedBy == null ? '' : ' by ${s.closedBy}'}',
+                  s.closedBy == null
+                      ? context.l10n.cashClosedAt(formatDateTime(s.closedAt!))
+                      : context.l10n.cashClosedAtBy(
+                          formatDateTime(s.closedAt!),
+                          s.closedBy!,
+                        ),
                 ),
               const Divider(height: 24),
-              row('Opening float', formatVnd(s.openingFloat)),
+              row(context.l10n.cashOpeningFloat, formatVnd(s.openingFloat)),
               if (sum != null) ...[
-                row('Cash sales', formatVnd(sum.cashSales)),
+                row(context.l10n.cashCashSales, formatVnd(sum.cashSales)),
                 if (sum.cashCancellations > 0)
                   row(
-                    'Given back (cancelled)',
+                    context.l10n.cashGivenBackShort,
                     '− ${formatVnd(sum.cashCancellations)}',
                   ),
                 if (sum.cashReturns > 0)
-                  row('Refunded (returns)', '− ${formatVnd(sum.cashReturns)}'),
-                if (sum.payIn > 0) row('Paid in', formatVnd(sum.payIn)),
+                  row(
+                    context.l10n.cashRefundedShort,
+                    '− ${formatVnd(sum.cashReturns)}',
+                  ),
+                if (sum.payIn > 0)
+                  row(context.l10n.cashPaidIn, formatVnd(sum.payIn)),
                 if (sum.payOut > 0)
-                  row('Paid out', '− ${formatVnd(sum.payOut)}'),
+                  row(context.l10n.cashPaidOut, '− ${formatVnd(sum.payOut)}'),
               ],
               const Divider(height: 24),
               row(
-                'Expected',
+                context.l10n.cashExpected,
                 formatVnd(s.expectedCash ?? sum?.expectedCash ?? 0),
                 key: const Key('shift-expected'),
               ),
               if (s.countedCash != null)
                 row(
-                  'Counted',
+                  context.l10n.cashCountedLabel,
                   formatVnd(s.countedCash!),
                   key: const Key('shift-counted'),
                 ),
@@ -399,14 +433,17 @@ class ShiftDetailPage extends ConsumerWidget {
                   alignment: Alignment.centerRight,
                   child: _DifferenceLabel(s.difference),
                 ),
-              if (s.closeNote != null) Text('Note: ${s.closeNote}'),
+              if (s.closeNote != null)
+                Text(context.l10n.poNoteLine(s.closeNote!)),
               if (s.movements.isNotEmpty) ...[
                 const Divider(height: 24),
                 for (final m in s.movements)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     dense: true,
-                    title: Text('${m.type.label} · ${m.reason}'),
+                    title: Text(
+                      '${m.type.localized(context.l10n)} · ${m.reason}',
+                    ),
                     trailing: Text(
                       m.type == CashMovementType.payIn
                           ? formatVnd(m.amount)

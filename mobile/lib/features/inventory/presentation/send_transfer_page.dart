@@ -7,6 +7,7 @@ import '../../../core/network/api_exception.dart';
 import '../../products/presentation/products_controller.dart';
 import '../domain/stock_transfer.dart';
 import 'transfers_controller.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 class _Line {
   _Line(this.variantId, this.label, this.quantity);
@@ -46,7 +47,7 @@ class _SendTransferPageState extends ConsumerState<SendTransferPage> {
     try {
       final hit = await ref.read(productRepositoryProvider).lookupByCode(code);
       if (!hit.trackInventory) {
-        setState(() => _error = '${hit.productName}: stock is not tracked');
+        setState(() => _error = context.l10n.poNotTracked(hit.productName));
         return;
       }
       setState(() {
@@ -71,15 +72,16 @@ class _SendTransferPageState extends ConsumerState<SendTransferPage> {
       });
     } on ApiException catch (e) {
       setState(
-        () =>
-            _error = e.statusCode == 404 ? 'No product for "$code"' : e.message,
+        () => _error = e.statusCode == 404
+            ? context.l10n.poNoProduct(code)
+            : e.message,
       );
     }
   }
 
   Future<void> _send() async {
     if (_toStoreId == null || _lines.isEmpty) {
-      setState(() => _error = 'Choose a destination and add at least one line');
+      setState(() => _error = context.l10n.sendChooseDestination);
       return;
     }
     setState(() {
@@ -102,8 +104,10 @@ class _SendTransferPageState extends ConsumerState<SendTransferPage> {
         _error = e.statusCode == 409 && stock is List
             ? stock
                   .map(
-                    (s) =>
-                        '${(s as Map)['sku']}: only ${s['available']} in stock',
+                    (s) => context.l10n.sendOnlyInStock(
+                      '${(s as Map)['sku']}',
+                      s['available'] as int,
+                    ),
                   )
                   .join('\n')
             : e.message;
@@ -119,13 +123,13 @@ class _SendTransferPageState extends ConsumerState<SendTransferPage> {
       transferDestinationsProvider(widget.storeId),
     );
     return Scaffold(
-      appBar: AppBar(title: const Text('Send stock')),
+      appBar: AppBar(title: Text(context.l10n.sendTitle)),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: FilledButton(
             onPressed: _busy ? null : _send,
-            child: const Text('Send'),
+            child: Text(context.l10n.sendSubmit),
           ),
         ),
       ),
@@ -134,12 +138,13 @@ class _SendTransferPageState extends ConsumerState<SendTransferPage> {
         children: [
           destinations.when(
             loading: () => const LinearProgressIndicator(),
-            error: (e, _) =>
-                Text(e is ApiException ? e.message : 'Cannot load stores'),
+            error: (e, _) => Text(
+              e is ApiException ? e.message : context.l10n.sendCannotLoadStores,
+            ),
             data: (stores) => DropdownButtonFormField<int>(
               key: const Key('transfer-to'),
               initialValue: _toStoreId,
-              decoration: const InputDecoration(labelText: 'Send to'),
+              decoration: InputDecoration(labelText: context.l10n.sendTo),
               items: [
                 for (final s in stores)
                   DropdownMenuItem(value: s.id, child: Text(s.name)),
@@ -152,9 +157,9 @@ class _SendTransferPageState extends ConsumerState<SendTransferPage> {
             key: const Key('transfer-code'),
             controller: _code,
             decoration: InputDecoration(
-              labelText: 'SKU or barcode',
+              labelText: context.l10n.poSkuOrBarcode,
               suffixIcon: IconButton(
-                tooltip: 'Add',
+                tooltip: context.l10n.commonAdd,
                 icon: const Icon(Icons.add),
                 onPressed: _addByCode,
               ),
@@ -179,7 +184,7 @@ class _SendTransferPageState extends ConsumerState<SendTransferPage> {
                 ),
               ),
               leading: IconButton(
-                tooltip: 'Remove line',
+                tooltip: context.l10n.poRemoveLine,
                 icon: const Icon(Icons.close),
                 onPressed: () => setState(() => _lines.remove(line)),
               ),
@@ -187,7 +192,7 @@ class _SendTransferPageState extends ConsumerState<SendTransferPage> {
           TextField(
             controller: _note,
             maxLength: 500,
-            decoration: const InputDecoration(labelText: 'Note'),
+            decoration: InputDecoration(labelText: context.l10n.commonNote),
           ),
           if (_error != null)
             Text(

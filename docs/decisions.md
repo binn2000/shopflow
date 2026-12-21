@@ -157,3 +157,10 @@ Status: Active (ADR-033)
 Decision: one PHP image runs php-fpm, queue worker, scheduler and Reverb; nginx image serves public files, proxies `/app` to Reverb and hosts the Flutter web build; Redis in the stack; MariaDB external. TLS terminated by a proxy in front. Demo seeder disabled in production; first owner via `shopflow:create-owner`; every deploy backs up before migrating.
 Reason: reproducible, small, honours the "no Docker MySQL" rule.
 Evidence: `deploy/*`, `docs/deployment.md`, `CreateOwner`, `HealthController::ready`. Not yet exercised on a real host.
+
+## Decision 024 — English / Vietnamese (ADR-034)
+Status: Active
+Decision: two languages, English (default) and Vietnamese. The app owns the choice (device / English / Tiếng Việt, kept on the device) and sends it as `Accept-Language`; the API answers in that language (`SetLocale` middleware, runs before authentication so even a 401 is translated) and remembers it in `users.locale` so work that has no request — queued notifications, mail, the admin panel — speaks the user's language. Fixed server sentences are translated at the edge (`ApiResponse` → `lang/vi.json`), validator messages by `lang/vi/validation.php`; texts with values are templates with `:placeholders` filled when sent. Flutter uses `gen_l10n` (ARB, English as template, a test keeps both files in step). Data written once and stored (audit descriptions, permission names) stays English.
+Reason: user request; staff in Vietnam, portfolio audience in English.
+Alternatives: translating on the client by message text (breaks when wording changes), storing translated notifications per language (duplicates rows), per-store language (users share devices), a translation package (extra dependency for ~150 sentences).
+Evidence: `app/Http/Middleware/SetLocale.php`, `lang/`, `app/Support/ApiResponse.php`, `mobile/lib/l10n/`, `mobile/lib/core/l10n/`, tests `Api/V1/LocaleTest`, `core/l10n_test`. Details and status: docs/i18n.md.

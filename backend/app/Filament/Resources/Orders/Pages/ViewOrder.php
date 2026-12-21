@@ -37,7 +37,7 @@ class ViewOrder extends ViewRecord
                 ->label('Return items')
                 ->icon('heroicon-o-arrow-uturn-left')
                 ->color('warning')
-                ->modalDescription('Partial return: the customer gets back the share of what they paid for these items.')
+                ->modalDescription(__('Partial return: the customer gets back the share of what they paid for these items.'))
                 ->visible(fn () => $this->order()->status === OrderStatus::Completed
                     && $this->user()->can('refund', $this->order())
                     && $this->returnableOptions() !== [])
@@ -49,7 +49,7 @@ class ViewOrder extends ViewRecord
                         ])
                         ->columns(2)->minItems(1)->defaultItems(1)->addActionLabel('Add item'),
                     Select::make('refund_method')->label('Refund paid back by')
-                        ->options(['cash' => 'Cash', 'bank_transfer' => 'Bank transfer', 'card' => 'Card'])->default('cash')->required(),
+                        ->options(['cash' => __('Cash'), 'bank_transfer' => __('Bank transfer'), 'card' => __('Card')])->default('cash')->required(),
                     Toggle::make('restock')->label('Put the goods back on the shelf')->default(true),
                     Textarea::make('reason')->required()->maxLength(500),
                 ])
@@ -63,12 +63,12 @@ class ViewOrder extends ViewRecord
                             PaymentMethod::from($data['refund_method']),
                             (bool) $data['restock'],
                         );
-                        Notification::make()->success()->title("Return {$result->return->code}: refund ".Money::format($result->return->refund_amount))->send();
+                        Notification::make()->success()->title(__('Return :code: refund :amount', ['code' => $result->return->code, 'amount' => Money::format($result->return->refund_amount)]))->send();
                     } catch (ValidationException $e) {
-                        Notification::make()->danger()->title(collect($e->errors())->flatten()->first())->send();
+                        Notification::make()->danger()->title(__(collect($e->errors())->flatten()->first()))->send();
                         $action->halt();
                     } catch (ConflictHttpException $e) {
-                        Notification::make()->danger()->title($e->getMessage())->send();
+                        Notification::make()->danger()->title(__($e->getMessage()))->send();
                         $action->halt();
                     }
                     $this->record->refresh();
@@ -78,7 +78,7 @@ class ViewOrder extends ViewRecord
                 ->icon('heroicon-o-x-circle')
                 ->color('danger')
                 ->requiresConfirmation()
-                ->modalDescription('All items go back into stock and the payments are marked refunded.')
+                ->modalDescription(__('All items go back into stock and the payments are marked refunded.'))
                 ->visible(fn () => $this->order()->status === OrderStatus::Completed
                     && $this->user()->can('cancel', $this->order()))
                 ->schema([Textarea::make('reason')->required()->maxLength(500)])
@@ -86,10 +86,10 @@ class ViewOrder extends ViewRecord
                     try {
                         app(CancelOrder::class)->execute($this->order(), $this->user(), $data['reason']);
                     } catch (ConflictHttpException $e) {
-                        Notification::make()->danger()->title($e->getMessage())->send();
+                        Notification::make()->danger()->title(__($e->getMessage()))->send();
                         $action->halt();
                     }
-                    Notification::make()->success()->title('Order cancelled')->send();
+                    Notification::make()->success()->title(__('Order cancelled'))->send();
                     $this->record->refresh();
                 }),
         ];

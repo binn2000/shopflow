@@ -21,6 +21,7 @@ import 'package:mobile/features/products/presentation/units_controller.dart';
 
 import '../auth/fakes.dart';
 import 'catalog_test.dart' show FakeCatalogRepository;
+import 'package:mobile/l10n/app_localizations.dart';
 
 class FakeProductRepository implements ProductRepository {
   FakeProductRepository([List<Product>? items]) : items = items ?? [];
@@ -285,7 +286,11 @@ Future<FakeProductRepository> _pumpApp(
           ),
         ),
       ],
-      child: MaterialApp.router(routerConfig: router),
+      child: MaterialApp.router(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: router,
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -452,7 +457,11 @@ void main() {
           ),
           authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
         ],
-        child: const MaterialApp(home: ProductsPage()),
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ProductsPage(),
+        ),
       ),
     );
     await tester.pumpAndSettle();

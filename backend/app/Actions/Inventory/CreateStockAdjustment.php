@@ -110,9 +110,10 @@ class CreateStockAdjustment
                 $store->company_id,
                 $store->id,
                 'stock_adjusted',
-                "Stock adjusted at {$store->name}",
-                "{$adjustment->code}: {$decreased} units removed, {$increased} added.",
+                'Stock adjusted at :store',
+                ':code: :removed units removed, :added added.',
                 ['store_id' => $store->id, 'adjustment_id' => $adjustment->id],
+                ['store' => $store->name, 'code' => $adjustment->code, 'removed' => $decreased, 'added' => $increased],
             );
 
             return $adjustment;

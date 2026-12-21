@@ -24,12 +24,15 @@ class LowStockNotification extends ShopflowNotification
 
     public function title(): string
     {
-        return "Low stock: {$this->label}";
+        return __('Low stock: :label', ['label' => $this->label]);
     }
 
     public function body(): string
     {
-        return "{$this->label} ({$this->sku}) is down to {$this->quantity} at {$this->storeName} (threshold {$this->threshold}).";
+        return __(':label (:sku) is down to :quantity at :store (threshold :threshold).', [
+            'label' => $this->label, 'sku' => $this->sku, 'quantity' => $this->quantity,
+            'store' => $this->storeName, 'threshold' => $this->threshold,
+        ]);
     }
 
     public function payload(): array

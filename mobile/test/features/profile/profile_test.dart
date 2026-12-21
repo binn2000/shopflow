@@ -9,6 +9,7 @@ import 'package:mobile/features/profile/presentation/profile_controller.dart';
 import 'package:mobile/features/profile/presentation/profile_page.dart';
 
 import '../auth/fakes.dart';
+import 'package:mobile/l10n/app_localizations.dart';
 
 class _FakeProfile implements ProfileRepository {
   final List<({String? name, String? email, String? current})> updates = [];
@@ -72,7 +73,11 @@ Future<_FakeProfile> _pump(WidgetTester tester) async {
           ),
         ),
       ],
-      child: const MaterialApp(home: ProfilePage()),
+      child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: ProfilePage(),
+      ),
     ),
   );
   await tester.pumpAndSettle();

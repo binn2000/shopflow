@@ -18,6 +18,7 @@ import 'cart_controller.dart';
 import 'customer_picker_dialog.dart';
 import 'discount_dialog.dart';
 import 'payment_dialog.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// Point of sale: scan / type SKU or barcode, adjust lines and discounts,
 /// charge (payment dialog → checkout; the server recalculates everything).
@@ -52,7 +53,7 @@ class _PosPageState extends ConsumerState<PosPage> {
     } on ApiException catch (e) {
       setState(
         () => _scanError = e.statusCode == 404
-            ? 'No sellable product for "$code"'
+            ? context.l10n.posNoSellableProduct(code)
             : e.message,
       );
     }
@@ -73,7 +74,7 @@ class _PosPageState extends ConsumerState<PosPage> {
         autofocus: true,
         decoration: InputDecoration(
           prefixIcon: const Icon(Icons.qr_code_scanner),
-          hintText: 'Scan or type SKU / barcode',
+          hintText: context.l10n.posScanHint,
           errorText: _scanError,
         ),
         textInputAction: TextInputAction.done,
@@ -83,7 +84,7 @@ class _PosPageState extends ConsumerState<PosPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Point of sale'),
+        title: Text(context.l10n.navPos),
         actions: [
           if (stores.length > 1 && cart.storeId != null)
             Padding(
@@ -104,7 +105,7 @@ class _PosPageState extends ConsumerState<PosPage> {
         ],
       ),
       body: cart.storeId == null
-          ? const Center(child: Text('You are not assigned to any store'))
+          ? Center(child: Text(context.l10n.posNotAssigned))
           : LayoutBuilder(
               builder: (context, c) {
                 if (c.maxWidth >= 900) {
@@ -163,11 +164,11 @@ class _DrawerBanner extends ConsumerWidget {
         children: [
           const Icon(Icons.lock_outline, size: 18),
           const SizedBox(width: 8),
-          const Expanded(child: Text('The cash drawer is closed')),
+          Expanded(child: Text(context.l10n.posDrawerClosed)),
           TextButton(
             key: const Key('pos-drawer-open'),
             onPressed: () => context.push('/cash'),
-            child: const Text('Open it'),
+            child: Text(context.l10n.posOpenDrawer),
           ),
         ],
       ),
@@ -183,7 +184,7 @@ class _CartList extends ConsumerWidget {
     final cart = ref.watch(cartControllerProvider);
     final pricing = cart.pricing;
     if (cart.isEmpty) {
-      return const Center(child: Text('Scan a product to start a sale'));
+      return Center(child: Text(context.l10n.posScanToStart));
     }
     return ListView.separated(
       itemCount: cart.lines.length,
@@ -205,7 +206,7 @@ class _CartList extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               IconButton(
-                tooltip: 'Less',
+                tooltip: context.l10n.posLess,
                 icon: const Icon(Icons.remove_circle_outline),
                 onPressed: () => ref
                     .read(cartControllerProvider.notifier)
@@ -213,7 +214,7 @@ class _CartList extends ConsumerWidget {
               ),
               Text('${line.quantity}', key: Key('qty-${line.variantId}')),
               IconButton(
-                tooltip: 'More',
+                tooltip: context.l10n.posMore,
                 icon: const Icon(Icons.add_circle_outline),
                 onPressed: () => ref
                     .read(cartControllerProvider.notifier)
@@ -241,7 +242,7 @@ class _CartList extends ConsumerWidget {
     final result = await showDialog<DiscountResult>(
       context: context,
       builder: (_) => DiscountDialog(
-        title: 'Discount · ${line.displayName}',
+        title: context.l10n.posLineDiscountTitle(line.displayName),
         base: gross,
         maxPercent: config.cashierMaxDiscountPercent,
         canOverride: config.canOverrideDiscount,
@@ -290,7 +291,7 @@ class _Summary extends ConsumerWidget {
           ActionChip(
             key: const Key('pos-customer'),
             avatar: const Icon(Icons.person_outline),
-            label: Text(cart.customer?.name ?? 'Walk-in customer'),
+            label: Text(cart.customer?.name ?? context.l10n.posWalkIn),
             onPressed: () async {
               final picked = await showDialog<Customer>(
                 context: context,
@@ -300,10 +301,14 @@ class _Summary extends ConsumerWidget {
             },
           ),
           const SizedBox(height: 8),
-          if (p.lineDiscountTotal > 0) row('Items', p.grossTotal),
+          if (p.lineDiscountTotal > 0) row(context.l10n.posItems, p.grossTotal),
           if (p.lineDiscountTotal > 0)
-            row('Line discounts', -p.lineDiscountTotal),
-          row('Subtotal', p.subtotal, key: const Key('pos-subtotal')),
+            row(context.l10n.posLineDiscounts, -p.lineDiscountTotal),
+          row(
+            context.l10n.posSubtotal,
+            p.subtotal,
+            key: const Key('pos-subtotal'),
+          ),
           InkWell(
             key: const Key('pos-order-discount'),
             onTap: cart.isEmpty
@@ -312,7 +317,7 @@ class _Summary extends ConsumerWidget {
                     final result = await showDialog<DiscountResult>(
                       context: context,
                       builder: (_) => DiscountDialog(
-                        title: 'Order discount',
+                        title: context.l10n.posOrderDiscount,
                         base: p.subtotal,
                         maxPercent: config.cashierMaxDiscountPercent,
                         canOverride: config.canOverrideDiscount,
@@ -325,22 +330,29 @@ class _Summary extends ConsumerWidget {
                   },
             child: row(
               cart.orderDiscount?.type == DiscountType.percent
-                  ? 'Order discount (${cart.orderDiscount!.value}%)'
-                  : 'Order discount',
+                  ? context.l10n.posOrderDiscountPercent(
+                      cart.orderDiscount!.value,
+                    )
+                  : context.l10n.posOrderDiscount,
               -p.orderDiscount,
             ),
           ),
           const Divider(),
-          row('Total', p.total, key: const Key('pos-total'), bold: true),
+          row(
+            context.l10n.posTotal,
+            p.total,
+            key: const Key('pos-total'),
+            bold: true,
+          ),
           for (final e in p.vatByRate.entries)
             if (e.value > 0)
               Text(
-                'incl. VAT ${e.key}%: ${formatVnd(e.value)}',
+                context.l10n.posInclVat('${e.key}', formatVnd(e.value)),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
           if (cart.approval != null)
             Text(
-              'Discount approved by ${cart.approval!.approverName}',
+              context.l10n.posDiscountApprovedBy(cart.approval!.approverName),
               style: TextStyle(color: Colors.green.shade800),
             ),
           if (needsApproval)
@@ -350,14 +362,16 @@ class _Summary extends ConsumerWidget {
                 key: const Key('pos-needs-approval'),
                 leading: const Icon(Icons.lock_outline),
                 title: Text(
-                  'Discount above ${config.cashierMaxDiscountPercent}% needs manager approval',
+                  context.l10n.posDiscountNeedsApproval(
+                    config.cashierMaxDiscountPercent,
+                  ),
                 ),
                 trailing: TextButton(
                   onPressed: () => showDialog<DiscountApprovalGrant>(
                     context: context,
                     builder: (_) => const ApprovalDialog(),
                   ),
-                  child: const Text('Approve'),
+                  child: Text(context.l10n.posApprove),
                 ),
               ),
             ),
@@ -366,7 +380,7 @@ class _Summary extends ConsumerWidget {
             children: [
               OutlinedButton(
                 onPressed: cart.isEmpty ? null : controller.clear,
-                child: const Text('Clear'),
+                child: Text(context.l10n.posClear),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -376,7 +390,9 @@ class _Summary extends ConsumerWidget {
                       ? null
                       : () => _charge(context, ref),
                   child: Text(
-                    cart.isEmpty ? 'Charge' : 'Charge ${formatVnd(p.total)}',
+                    cart.isEmpty
+                        ? context.l10n.posCharge
+                        : context.l10n.posChargeAmount(formatVnd(p.total)),
                   ),
                 ),
               ),

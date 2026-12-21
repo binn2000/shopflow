@@ -114,9 +114,10 @@ class ReturnToSupplier
                 $locked->company_id,
                 $locked->store_id,
                 'supplier_returned',
-                "Goods returned to {$locked->supplier->name}",
-                "{$return->code}: {$total} VND credited at {$locked->store->name}.",
+                'Goods returned to :supplier',
+                ':code: :amount VND credited at :store.',
                 ['store_id' => $locked->store_id, 'supplier_return_id' => $return->id, 'purchase_order_id' => $locked->id],
+                ['supplier' => $locked->supplier->name, 'code' => $return->code, 'amount' => $total, 'store' => $locked->store->name],
             );
 
             return $return;

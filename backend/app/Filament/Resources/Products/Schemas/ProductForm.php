@@ -38,7 +38,7 @@ class ProductForm
             ->scopedExists($model, 'id');
 
         return $schema->components([
-            Section::make('Product')->columns(2)->schema([
+            Section::make(__('Product'))->columns(2)->schema([
                 TextInput::make('name')->required()->maxLength(200),
                 // Default variant fields (ADR-014): stored on product_variants via Create/UpdateProduct.
                 TextInput::make('sku')

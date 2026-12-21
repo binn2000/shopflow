@@ -20,7 +20,7 @@ class InventoryTransactionsTable
                 TextColumn::make('variant.product.name')->label('Product')->searchable(),
                 TextColumn::make('variant.sku')->label('SKU')->searchable(),
                 TextColumn::make('type')->badge()
-                    ->formatStateUsing(fn (InventoryTransactionType $state) => str_replace('_', ' ', $state->value))
+                    ->formatStateUsing(fn (InventoryTransactionType $state) => __(str_replace('_', ' ', $state->value)))
                     ->color(fn (InventoryTransactionType $state) => $state->direction() > 0 ? 'success' : 'danger'),
                 TextColumn::make('quantity_change')->label('Change')->alignEnd()
                     ->formatStateUsing(fn (int $state) => $state > 0 ? "+{$state}" : (string) $state),
@@ -32,7 +32,7 @@ class InventoryTransactionsTable
             ->filters([
                 SelectFilter::make('store')->relationship('store', 'name')->preload(),
                 SelectFilter::make('type')->options(collect(InventoryTransactionType::cases())
-                    ->mapWithKeys(fn (InventoryTransactionType $t) => [$t->value => str_replace('_', ' ', $t->value)])
+                    ->mapWithKeys(fn (InventoryTransactionType $t) => [$t->value => __(str_replace('_', ' ', $t->value))])
                     ->all()),
             ]);
         // Append-only ledger: no actions.

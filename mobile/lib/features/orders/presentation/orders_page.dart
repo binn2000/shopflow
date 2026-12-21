@@ -9,6 +9,7 @@ import '../../../shared/widgets/state_message.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/order.dart';
 import 'orders_controller.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// Sales of one store, newest first; search by order code or customer.
 class OrdersPage extends ConsumerStatefulWidget {
@@ -36,10 +37,10 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
 
     if (storeId == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Orders')),
-        body: const StateMessage(
+        appBar: AppBar(title: Text(context.l10n.navOrders)),
+        body: StateMessage(
           icon: Icons.store_outlined,
-          text: 'You are not assigned to any store',
+          text: context.l10n.posNotAssigned,
         ),
       );
     }
@@ -47,7 +48,7 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
     final list = ref.watch(orderListProvider(key));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Orders')),
+      appBar: AppBar(title: Text(context.l10n.navOrders)),
       body: Column(
         children: [
           if (stores.length > 1)
@@ -56,7 +57,9 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
               child: DropdownButtonFormField<int>(
                 key: const Key('order-store'),
                 initialValue: storeId,
-                decoration: const InputDecoration(labelText: 'Store'),
+                decoration: InputDecoration(
+                  labelText: context.l10n.commonStore,
+                ),
                 items: [
                   for (final s in stores)
                     DropdownMenuItem(value: s.id, child: Text(s.name)),
@@ -70,9 +73,9 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
             child: TextField(
               key: const Key('order-search'),
               controller: _search,
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Order code, customer name or phone',
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: context.l10n.ordersSearchHint,
               ),
               textInputAction: TextInputAction.search,
               onSubmitted: (v) => setState(() => _query = v.trim()),
@@ -85,7 +88,9 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
               children: [
                 for (final s in <OrderStatus?>[null, ...OrderStatus.values])
                   ChoiceChip(
-                    label: Text(s?.label ?? 'All'),
+                    label: Text(
+                      s?.localized(context.l10n) ?? context.l10n.commonAll,
+                    ),
                     selected: _status == s,
                     onSelected: (_) => setState(() => _status = s),
                   ),
@@ -99,14 +104,16 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (e, _) => StateMessage(
                   icon: Icons.error_outline,
-                  text: e is ApiException ? e.message : 'Something went wrong',
-                  actionLabel: 'Retry',
+                  text: e is ApiException
+                      ? e.message
+                      : context.l10n.commonSomethingWentWrong,
+                  actionLabel: context.l10n.commonRetry,
                   onAction: () => ref.invalidate(orderListProvider(key)),
                 ),
                 data: (orders) => orders.items.isEmpty
-                    ? const StateMessage(
+                    ? StateMessage(
                         icon: Icons.receipt_long_outlined,
-                        text: 'No orders',
+                        text: context.l10n.ordersEmpty,
                       )
                     : PagedListView<Order>(
                         list: orders,
@@ -122,8 +129,9 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
                           subtitle: Text(
                             [
                               formatDateTime(o.createdAt),
-                              o.customerName ?? 'Walk-in',
-                              if (o.itemsCount != null) '${o.itemsCount} lines',
+                              o.customerName ?? context.l10n.ordersWalkIn,
+                              if (o.itemsCount != null)
+                                context.l10n.ordersLines(o.itemsCount!),
                             ].join(' · '),
                           ),
                           trailing: Column(
@@ -152,7 +160,7 @@ class OrderStatusLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-    status.label,
+    status.localized(context.l10n),
     style: TextStyle(
       fontSize: 12,
       color: status == OrderStatus.cancelled

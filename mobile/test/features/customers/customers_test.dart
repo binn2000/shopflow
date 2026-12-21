@@ -15,6 +15,7 @@ import 'package:mobile/features/customers/presentation/customers_controller.dart
 import 'package:mobile/features/customers/presentation/customers_page.dart';
 
 import '../auth/fakes.dart';
+import 'package:mobile/l10n/app_localizations.dart';
 
 class FakeCustomerRepository implements CustomerRepository {
   FakeCustomerRepository(this.items);
@@ -135,8 +136,9 @@ const _binh = Customer(id: 2, name: 'Trần Thị Bình', phone: '0987654321');
 
 Future<FakeCustomerRepository> _pump(
   WidgetTester tester,
-  Set<String> permissions,
-) async {
+  Set<String> permissions, {
+  Locale? locale,
+}) async {
   final repo = FakeCustomerRepository([_an, _binh]);
   await tester.pumpWidget(
     ProviderScope(
@@ -153,7 +155,12 @@ Future<FakeCustomerRepository> _pump(
           ),
         ),
       ],
-      child: const MaterialApp(home: CustomersPage()),
+      child: MaterialApp(
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: CustomersPage(),
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -178,6 +185,18 @@ void main() {
       'note': null,
       'is_active': true,
     });
+  });
+
+  testWidgets('customers speak Vietnamese', (tester) async {
+    await _pump(tester, {
+      'customers.view',
+      'customers.create',
+    }, locale: const Locale('vi'));
+    expect(find.text('Khách hàng'), findsOneWidget);
+    await tester.tap(find.byTooltip('Khách hàng mới'));
+    await tester.pumpAndSettle();
+    expect(find.text('Điện thoại'), findsOneWidget);
+    expect(find.text('Lưu'), findsOneWidget);
   });
 
   testWidgets('lists customers with phone and code', (tester) async {
@@ -295,7 +314,11 @@ void main() {
             ),
           ),
         ],
-        child: MaterialApp.router(routerConfig: router),
+        child: MaterialApp.router(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: router,
+        ),
       ),
     );
     await tester.pumpAndSettle();

@@ -25,12 +25,12 @@ class PurchaseOrderInfolist
                     ->color(fn (PurchaseOrderStatus $state) => PurchaseOrdersTable::color($state)),
                 TextEntry::make('supplier.name')->label('Supplier'),
                 TextEntry::make('store.name')->label('Receiving store'),
-                TextEntry::make('expected_at')->date()->placeholder('—'),
+                TextEntry::make('expected_at')->date()->placeholder(__('—')),
                 TextEntry::make('total')->formatStateUsing($money),
-                TextEntry::make('creator.name')->label('Created by')->placeholder('—'),
-                TextEntry::make('ordered_at')->dateTime()->placeholder('—'),
-                TextEntry::make('note')->placeholder('—')->columnSpan(2),
-                TextEntry::make('status_reason')->label('Cancel / close reason')->placeholder('—')->columnSpan(2),
+                TextEntry::make('creator.name')->label('Created by')->placeholder(__('—')),
+                TextEntry::make('ordered_at')->dateTime()->placeholder(__('—')),
+                TextEntry::make('note')->placeholder(__('—'))->columnSpan(2),
+                TextEntry::make('status_reason')->label('Cancel / close reason')->placeholder(__('—'))->columnSpan(2),
             ]),
             RepeatableEntry::make('items')
                 ->columns(5)
@@ -46,11 +46,11 @@ class PurchaseOrderInfolist
                 ->label('Goods receipts')
                 ->columns(4)
                 ->columnSpanFull()
-                ->placeholder('Nothing received yet')
+                ->placeholder(__('Nothing received yet'))
                 ->schema([
                     TextEntry::make('code'),
                     TextEntry::make('created_at')->dateTime(),
-                    TextEntry::make('receiver.name')->label('Received by')->placeholder('—'),
+                    TextEntry::make('receiver.name')->label('Received by')->placeholder(__('—')),
                     TextEntry::make('total')->formatStateUsing($money),
                 ]),
         ]);

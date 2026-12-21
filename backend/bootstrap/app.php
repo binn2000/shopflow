@@ -3,9 +3,11 @@
 use App\Http\Middleware\ApiSecurityHeaders;
 use App\Http\Middleware\EnsureStoreAccess;
 use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\SetLocale;
 use App\Support\ApiResponse;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -37,6 +39,11 @@ return Application::configure(basePath: dirname(__DIR__))
             $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
         }
         $middleware->append(ApiSecurityHeaders::class);
+        // Language of API responses and the admin panel (ADR-034).
+        $middleware->appendToGroup('api', SetLocale::class);
+        $middleware->appendToGroup('web', SetLocale::class);
+        // Laravel hoists authentication ahead of group middleware; the 401 envelope must already know the language.
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: SetLocale::class);
         $middleware->alias([
             'store.access' => EnsureStoreAccess::class,
             'active' => EnsureUserIsActive::class,

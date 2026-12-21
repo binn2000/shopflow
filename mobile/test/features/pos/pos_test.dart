@@ -21,6 +21,7 @@ import 'package:mobile/features/products/domain/product_variant.dart';
 import 'package:mobile/features/products/presentation/products_controller.dart';
 
 import '../auth/fakes.dart';
+import 'package:mobile/l10n/app_localizations.dart';
 
 const _coke = VariantLookup(
   variant: ProductVariant(
@@ -196,6 +197,7 @@ Future<_Pos> _pump(
   List<UserStore> stores = const [UserStore(id: 1, name: 'Main', code: 'MAIN')],
   Set<String> extraPermissions = const {},
   CashRepository? cash,
+  Locale? locale,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -225,7 +227,12 @@ Future<_Pos> _pump(
           ),
         ),
       ],
-      child: const MaterialApp(home: PosPage()),
+      child: MaterialApp(
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: PosPage(),
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -401,6 +408,25 @@ void main() {
       expect(find.text('No sellable product for "NOPE"'), findsOneWidget);
     },
   );
+
+  testWidgets('the till and the payment dialog speak Vietnamese', (
+    tester,
+  ) async {
+    await _pump(tester, locale: const Locale('vi'));
+    expect(find.text('Quét sản phẩm để bắt đầu bán'), findsOneWidget);
+
+    await _scan(tester, 'COKE-330');
+    await _scan(tester, 'NOPE');
+    expect(find.text('Không có sản phẩm bán được cho "NOPE"'), findsOneWidget);
+    expect(find.text('Khách lẻ'), findsOneWidget);
+    expect(find.text('đã gồm VAT 10%: 1.091 ₫'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('pos-charge')));
+    await tester.pumpAndSettle();
+    expect(find.text('Xác nhận thanh toán'), findsOneWidget);
+    expect(find.text('Tiền khách đưa'), findsOneWidget);
+    expect(find.text('Tiền mặt'), findsOneWidget);
+  });
 
   testWidgets('line and order discounts with VAT split (shared vector case)', (
     tester,

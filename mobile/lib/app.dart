@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/l10n/locale_controller.dart';
 import 'core/router/app_router.dart';
+import 'l10n/app_localizations.dart';
 import 'features/notifications/presentation/notifications_controller.dart';
 import 'features/realtime/presentation/realtime_controller.dart';
 
@@ -28,6 +30,9 @@ class ShopFlowApp extends ConsumerWidget {
     return MaterialApp.router(
       scaffoldMessengerKey: rootMessengerKey,
       title: 'ShopFlow',
+      locale: ref.watch(localeProvider),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       theme: ThemeData(colorSchemeSeed: Colors.indigo, useMaterial3: true),
       routerConfig: ref.watch(appRouterProvider),
     );

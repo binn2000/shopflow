@@ -1,4 +1,31 @@
+import '../../../l10n/app_localizations.dart';
 import '../../orders/domain/order.dart';
+
+/// Why a set of payments cannot be submitted. The screen turns it into text in the active language.
+enum PaymentIssue {
+  nothingToPay('Nothing to pay: the total is 0.'),
+  addPayment('Add a payment.'),
+  enterAmount('Enter an amount for every payment.'),
+  singleCash('Use a single cash payment.'),
+  nonCashTooHigh('Card and bank transfer payments cannot exceed the total.'),
+  notCovered('Payments do not cover the total.'),
+  noCashDue('No cash is due: remove the cash payment.');
+
+  const PaymentIssue(this.english);
+
+  /// The English wording, kept for logs and tests.
+  final String english;
+
+  String message(AppLocalizations l) => switch (this) {
+    nothingToPay => l.paymentIssueNothingToPay,
+    addPayment => l.paymentIssueAddPayment,
+    enterAmount => l.paymentIssueEnterAmount,
+    singleCash => l.paymentIssueSingleCash,
+    nonCashTooHigh => l.paymentIssueNonCashTooHigh,
+    notCovered => l.paymentIssueNotCovered,
+    noCashDue => l.paymentIssueNoCashDue,
+  };
+}
 
 /// Client-side check of the payments against the total, mirroring the server
 /// rules (ADR-020) so the cashier sees problems before submitting:
@@ -9,7 +36,7 @@ class PaymentPlan {
     required this.total,
     required this.paid,
     required this.change,
-    required this.error,
+    required this.issue,
   });
 
   factory PaymentPlan.of(int total, List<PaymentInput> payments) {
@@ -21,37 +48,40 @@ class PaymentPlan {
     final paid = nonCash + cashTendered;
     final due = total - nonCash;
 
-    String? error;
+    PaymentIssue? error;
     if (total == 0) {
-      if (payments.isNotEmpty) error = 'Nothing to pay: the total is 0.';
+      if (payments.isNotEmpty) error = PaymentIssue.nothingToPay;
     } else if (payments.isEmpty) {
-      error = 'Add a payment.';
+      error = PaymentIssue.addPayment;
     } else if (payments.any((p) => p.amount <= 0)) {
-      error = 'Enter an amount for every payment.';
+      error = PaymentIssue.enterAmount;
     } else if (cash.length > 1) {
-      error = 'Use a single cash payment.';
+      error = PaymentIssue.singleCash;
     } else if (nonCash > total) {
-      error = 'Card and bank transfer payments cannot exceed the total.';
+      error = PaymentIssue.nonCashTooHigh;
     } else if (cashTendered < due) {
-      error = 'Payments do not cover the total.';
+      error = PaymentIssue.notCovered;
     } else if (cash.isNotEmpty && due == 0) {
-      error = 'No cash is due: remove the cash payment.';
+      error = PaymentIssue.noCashDue;
     }
 
     return PaymentPlan._(
       total: total,
       paid: paid,
       change: error == null && cash.isNotEmpty ? cashTendered - due : 0,
-      error: error,
+      issue: error,
     );
   }
 
   final int total;
   final int paid;
   final int change;
-  final String? error;
+  final PaymentIssue? issue;
 
-  bool get isValid => error == null;
+  /// English text of the issue (tests, logs). The UI uses [issue] with the active language.
+  String? get error => issue?.english;
+
+  bool get isValid => issue == null;
   int get remaining => paid >= total ? 0 : total - paid;
 }
 

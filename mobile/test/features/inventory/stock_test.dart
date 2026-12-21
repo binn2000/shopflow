@@ -13,6 +13,9 @@ import 'package:mobile/features/inventory/presentation/stock_page.dart';
 
 import '../auth/fakes.dart';
 import 'fake_inventory_repository.dart';
+import 'package:mobile/features/inventory/domain/stock_transfer.dart';
+import 'package:mobile/l10n/app_localizations_vi.dart';
+import 'package:mobile/l10n/app_localizations.dart';
 
 StockLevel _level(
   int id,
@@ -39,6 +42,7 @@ Future<FakeInventoryRepository> _pump(
   List<UserStore> stores = const [_main, _branch],
   Set<String> permissions = const {'inventory.view', 'inventory.adjust'},
   void Function(FakeInventoryRepository)? setup,
+  Locale? locale,
 }) async {
   final repo = FakeInventoryRepository()
     ..levels = {
@@ -104,7 +108,12 @@ Future<FakeInventoryRepository> _pump(
           ),
         ),
       ],
-      child: MaterialApp.router(routerConfig: router),
+      child: MaterialApp.router(
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: router,
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -143,6 +152,44 @@ void main() {
     expect(m.typeLabel, 'Adjustment in');
     expect(m.userName, 'Owner');
   });
+
+  testWidgets('stock, ledger and the adjust dialog speak Vietnamese', (
+    tester,
+  ) async {
+    await _pump(tester, locale: const Locale('vi'));
+    expect(find.text('Tồn kho'), findsOneWidget);
+    expect(find.text('Sắp hết hàng'), findsWidgets);
+    expect(find.text('SKU-2 · Sắp hết hàng'), findsOneWidget);
+
+    await tester.tap(find.text('Coca-Cola · Can 330ml'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bán hàng'), findsOneWidget);
+    expect(find.text('Điều chỉnh tăng'), findsOneWidget);
+
+    await tester.tap(find.text('Điều chỉnh'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tồn kho: 48'), findsOneWidget);
+    expect(find.text('Kiểm đếm'), findsOneWidget);
+    expect(find.text('Áp dụng'), findsOneWidget);
+  });
+
+  test(
+    'adjustment reasons, transfer statuses and movement types translate',
+    () {
+      final vi = AppLocalizationsVi();
+      expect(AdjustmentReason.damage.localized(vi), 'Hư hỏng');
+      expect(TransferStatus.inTransit.localized(vi), 'Đang vận chuyển');
+      final m = StockMovement(
+        id: 1,
+        type: 'weird_type',
+        quantityChange: 1,
+        quantityBefore: 0,
+        quantityAfter: 1,
+        createdAt: DateTime(2026),
+      );
+      expect(m.localizedType(vi), 'Weird type'); // unknown types fall back
+    },
+  );
 
   testWidgets('shows stock of the first store with low-stock highlighting', (
     tester,

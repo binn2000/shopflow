@@ -14,6 +14,7 @@ import 'categories_controller.dart';
 import 'product_variants_section.dart';
 import 'products_controller.dart';
 import 'units_controller.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// Create (productId == null) or edit a product. [initial] avoids a reload
 /// when opened from the list; deep links load by id.
@@ -37,7 +38,9 @@ class ProductFormPage extends ConsumerWidget {
             appBar: AppBar(),
             body: StateMessage(
               icon: Icons.error_outline,
-              text: e is ApiException ? e.message : 'Something went wrong',
+              text: e is ApiException
+                  ? e.message
+                  : context.l10n.commonSomethingWentWrong,
             ),
           ),
           data: (p) => _ProductForm(product: p),
@@ -118,9 +121,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
       if (!mounted) return;
       setState(() {
         _fieldErrors = e.errors;
-        _error = e.isValidation
-            ? 'Please fix the highlighted fields.'
-            : e.message;
+        _error = e.isValidation ? context.l10n.prodFixFields : e.message;
       });
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -131,16 +132,16 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete product?'),
-        content: Text('"${_p!.name}" will be removed from the catalog.'),
+        title: Text(context.l10n.prodDeleteQ),
+        content: Text(context.l10n.prodDeleteBody(_p!.name)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: Text(context.l10n.commonDelete),
           ),
         ],
       ),
@@ -171,7 +172,10 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
         errorText: _apiError(field),
       ),
       items: [
-        const DropdownMenuItem<int?>(value: null, child: Text('None')),
+        DropdownMenuItem<int?>(
+          value: null,
+          child: Text(context.l10n.commonNone),
+        ),
         for (final o in options)
           DropdownMenuItem<int?>(value: o.id, child: Text(o.name)),
       ],
@@ -189,11 +193,13 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEdit ? 'Edit product' : 'New product'),
+        title: Text(
+          _isEdit ? context.l10n.prodEditTitle : context.l10n.prodNewTitle,
+        ),
         actions: [
           if (canDelete)
             IconButton(
-              tooltip: 'Delete',
+              tooltip: context.l10n.commonDeleteTooltip,
               icon: const Icon(Icons.delete_outline),
               onPressed: _saving ? null : _delete,
             ),
@@ -210,11 +216,12 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
               enabled: canSave,
               maxLength: 200,
               decoration: InputDecoration(
-                labelText: 'Name',
+                labelText: context.l10n.commonName,
                 errorText: _apiError('name'),
               ),
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'Name is required' : null,
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? context.l10n.nameRequired
+                  : null,
             ),
             TextFormField(
               key: const Key('product-sku'),
@@ -222,11 +229,12 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
               enabled: canSave,
               maxLength: 64,
               decoration: InputDecoration(
-                labelText: 'SKU (default variant)',
+                labelText: context.l10n.prodSku,
                 errorText: _apiError('sku'),
               ),
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'SKU is required' : null,
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? context.l10n.skuRequired
+                  : null,
             ),
             TextFormField(
               key: const Key('product-barcode'),
@@ -235,7 +243,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
               maxLength: 64,
               keyboardType: TextInputType.visiblePassword, // no autocorrect
               decoration: InputDecoration(
-                labelText: 'Barcode (EAN/UPC or internal, optional)',
+                labelText: context.l10n.prodBarcode,
                 errorText: _apiError('barcode'),
               ),
             ),
@@ -246,11 +254,11 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
               keyboardType: TextInputType.number,
               inputFormatters: digitsOnly,
               decoration: InputDecoration(
-                labelText: 'Price (VND, default variant)',
+                labelText: context.l10n.prodPrice,
                 errorText: _apiError('price'),
               ),
               validator: (v) =>
-                  parseVnd(v ?? '') == null ? 'Price is required' : null,
+                  parseVnd(v ?? '') == null ? context.l10n.priceRequired : null,
             ),
             TextFormField(
               key: const Key('product-cost'),
@@ -259,7 +267,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
               keyboardType: TextInputType.number,
               inputFormatters: digitsOnly,
               decoration: InputDecoration(
-                labelText: 'Cost price (VND, optional)',
+                labelText: context.l10n.prodCost,
                 errorText: _apiError('cost_price'),
               ),
             ),
@@ -268,7 +276,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
               key: const Key('product-vat'),
               initialValue: _vatRate,
               decoration: InputDecoration(
-                labelText: 'VAT (included in price)',
+                labelText: context.l10n.prodVat,
                 errorText: _apiError('vat_rate'),
               ),
               items: [
@@ -280,21 +288,21 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                   : null,
             ),
             _lookup(
-              label: 'Category',
+              label: context.l10n.prodCategory,
               field: 'category_id',
               items: ref.watch(categoriesControllerProvider).valueOrNull,
               value: _categoryId,
               onChanged: (v) => setState(() => _categoryId = v),
             ),
             _lookup(
-              label: 'Brand',
+              label: context.l10n.prodBrand,
               field: 'brand_id',
               items: ref.watch(brandsControllerProvider).valueOrNull,
               value: _brandId,
               onChanged: (v) => setState(() => _brandId = v),
             ),
             _lookup(
-              label: 'Unit',
+              label: context.l10n.prodUnit,
               field: 'unit_id',
               items: ref.watch(unitsControllerProvider).valueOrNull,
               value: _unitId,
@@ -305,13 +313,13 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
               enabled: canSave,
               maxLines: 3,
               decoration: InputDecoration(
-                labelText: 'Description',
+                labelText: context.l10n.commonDescription,
                 errorText: _apiError('description'),
               ),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Track inventory'),
+              title: Text(context.l10n.prodTrack),
               value: _trackInventory,
               onChanged: canSave
                   ? (v) => setState(() => _trackInventory = v)
@@ -319,7 +327,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Active'),
+              title: Text(context.l10n.supplierActive),
               value: _active,
               onChanged: canSave ? (v) => setState(() => _active = v) : null,
             ),
@@ -352,7 +360,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                           width: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Text('Save'),
+                      : Text(context.l10n.commonSave),
                 ),
               ),
             )

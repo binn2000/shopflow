@@ -23,12 +23,14 @@ class ExportReadyNotification extends ShopflowNotification
 
     public function title(): string
     {
-        return "{$this->typeLabel} export is ready";
+        return __(':type export is ready', ['type' => __($this->typeLabel)]);
     }
 
     public function body(): string
     {
-        return "{$this->fileName} ({$this->rows} rows) is ready to download in the app. It is kept for {$this->retentionDays} days.";
+        return __(':file (:rows rows) is ready to download in the app. It is kept for :days days.', [
+            'file' => $this->fileName, 'rows' => $this->rows, 'days' => $this->retentionDays,
+        ]);
     }
 
     public function payload(): array

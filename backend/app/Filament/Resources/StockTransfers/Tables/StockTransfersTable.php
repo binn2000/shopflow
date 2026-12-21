@@ -19,7 +19,7 @@ class StockTransfersTable
                 TextColumn::make('fromStore.name')->label('From'),
                 TextColumn::make('toStore.name')->label('To'),
                 TextColumn::make('status')->badge()
-                    ->formatStateUsing(fn (StockTransferStatus $state) => str_replace('_', ' ', $state->value))
+                    ->formatStateUsing(fn (StockTransferStatus $state) => __(str_replace('_', ' ', $state->value)))
                     ->color(fn (StockTransferStatus $state) => match ($state) {
                         StockTransferStatus::InTransit => 'warning',
                         StockTransferStatus::Received => 'success',
@@ -31,7 +31,7 @@ class StockTransfersTable
             ->defaultSort('id', 'desc')
             ->filters([
                 SelectFilter::make('status')->options(collect(StockTransferStatus::cases())
-                    ->mapWithKeys(fn (StockTransferStatus $s) => [$s->value => str_replace('_', ' ', $s->value)])->all()),
+                    ->mapWithKeys(fn (StockTransferStatus $s) => [$s->value => __(str_replace('_', ' ', $s->value))])->all()),
                 SelectFilter::make('fromStore')->relationship('fromStore', 'name')->label('From'),
                 SelectFilter::make('toStore')->relationship('toStore', 'name')->label('To'),
             ])

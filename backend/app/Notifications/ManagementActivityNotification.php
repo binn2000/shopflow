@@ -13,6 +13,8 @@ class ManagementActivityNotification extends ShopflowNotification
         private readonly string $activityTitle,
         private readonly string $activityBody,
         private readonly array $activityData,
+        /** @var array<string, int|string|null> */
+        private readonly array $activityParams = [],
     ) {}
 
     public function kind(): string
@@ -22,12 +24,12 @@ class ManagementActivityNotification extends ShopflowNotification
 
     public function title(): string
     {
-        return $this->activityTitle;
+        return __($this->activityTitle, $this->activityParams);
     }
 
     public function body(): string
     {
-        return $this->activityBody;
+        return __($this->activityBody, $this->activityParams);
     }
 
     public function payload(): array

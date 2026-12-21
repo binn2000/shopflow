@@ -5,6 +5,7 @@ import '../../../core/network/api_exception.dart';
 import '../../auth/domain/user.dart';
 import '../../auth/presentation/auth_controller.dart';
 import 'profile_controller.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// The signed-in user's own account (ADR-030): who they are, what they may do, edit name/email, change the
 /// password and sign out. Roles and stores are shown, not editable (an administrator does that).
@@ -17,7 +18,7 @@ class ProfilePage extends ConsumerWidget {
     if (user == null) return const Scaffold(body: SizedBox.shrink());
 
     return Scaffold(
-      appBar: AppBar(title: const Text('My account')),
+      appBar: AppBar(title: Text(context.l10n.navMyAccount)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -35,10 +36,16 @@ class ProfilePage extends ConsumerWidget {
                   Text(user.email, key: const Key('profile-email')),
                   const SizedBox(height: 12),
                   Text(
-                    'Roles: ${user.roles.isEmpty ? '—' : user.roles.join(', ')}',
+                    context.l10n.profileRoles(
+                      user.roles.isEmpty ? '—' : user.roles.join(', '),
+                    ),
                   ),
                   Text(
-                    'Stores: ${user.stores.isEmpty ? '—' : user.stores.map((s) => s.name).join(', ')}',
+                    context.l10n.profileStores(
+                      user.stores.isEmpty
+                          ? '—'
+                          : user.stores.map((s) => s.name).join(', '),
+                    ),
                   ),
                 ],
               ),
@@ -48,7 +55,7 @@ class ProfilePage extends ConsumerWidget {
           ListTile(
             key: const Key('profile-edit'),
             leading: const Icon(Icons.edit_outlined),
-            title: const Text('Edit name or email'),
+            title: Text(context.l10n.profileEditNameOrEmail),
             onTap: () => showDialog<void>(
               context: context,
               builder: (_) => _EditProfileDialog(user: user),
@@ -57,17 +64,18 @@ class ProfilePage extends ConsumerWidget {
           ListTile(
             key: const Key('profile-password'),
             leading: const Icon(Icons.lock_outline),
-            title: const Text('Change password'),
-            subtitle: const Text('Your other devices will be signed out'),
+            title: Text(context.l10n.profileChangePassword),
+            subtitle: Text(context.l10n.profileOtherDevicesSignedOut),
             onTap: () => showDialog<void>(
               context: context,
               builder: (_) => const _ChangePasswordDialog(),
             ),
           ),
+          const _LanguageTile(),
           ListTile(
             key: const Key('profile-logout'),
             leading: const Icon(Icons.logout),
-            title: const Text('Sign out'),
+            title: Text(context.l10n.profileSignOut),
             onTap: () => ref.read(authControllerProvider.notifier).logout(),
           ),
         ],
@@ -138,7 +146,7 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Edit account'),
+    title: Text(context.l10n.profileEditAccount),
     content: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -146,14 +154,16 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
           TextField(
             key: const Key('profile-name-field'),
             controller: _name,
-            decoration: const InputDecoration(labelText: 'Name'),
+            decoration: InputDecoration(labelText: context.l10n.commonName),
             onChanged: (_) => setState(() {}),
           ),
           TextField(
             key: const Key('profile-email-field'),
             controller: _email,
             keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(labelText: 'Email (login)'),
+            decoration: InputDecoration(
+              labelText: context.l10n.profileEmailLogin,
+            ),
             onChanged: (_) => setState(() {}),
           ),
           if (_emailChanged)
@@ -161,9 +171,9 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
               key: const Key('profile-current-field'),
               controller: _current,
               obscureText: true,
-              decoration: const InputDecoration(
-                labelText: 'Current password',
-                helperText: 'Needed to change your login email',
+              decoration: InputDecoration(
+                labelText: context.l10n.profileCurrentPassword,
+                helperText: context.l10n.profileCurrentPasswordHelper,
               ),
               onChanged: (_) => setState(() {}),
             ),
@@ -179,12 +189,12 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
     actions: [
       TextButton(
         onPressed: _busy ? null : () => Navigator.of(context).pop(),
-        child: const Text('Cancel'),
+        child: Text(context.l10n.commonCancel),
       ),
       FilledButton(
         key: const Key('profile-save'),
         onPressed: _busy || !_valid ? null : _save,
-        child: const Text('Save'),
+        child: Text(context.l10n.commonSave),
       ),
     ],
   );
@@ -215,11 +225,11 @@ class _ChangePasswordDialogState extends ConsumerState<_ChangePasswordDialog> {
 
   Future<void> _save() async {
     if (_next.text.length < 8) {
-      setState(() => _error = 'The new password needs at least 8 characters.');
+      setState(() => _error = context.l10n.profilePasswordTooShort);
       return;
     }
     if (_next.text != _confirm.text) {
-      setState(() => _error = 'The two new passwords do not match.');
+      setState(() => _error = context.l10n.profilePasswordMismatch);
       return;
     }
     setState(() {
@@ -236,9 +246,9 @@ class _ChangePasswordDialogState extends ConsumerState<_ChangePasswordDialog> {
           );
       if (!mounted) return;
       Navigator.of(context).pop();
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Password changed')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.profilePasswordChanged)),
+      );
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = _firstError(e));
     } finally {
@@ -248,7 +258,7 @@ class _ChangePasswordDialogState extends ConsumerState<_ChangePasswordDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Change password'),
+    title: Text(context.l10n.profileChangePassword),
     content: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -257,21 +267,27 @@ class _ChangePasswordDialogState extends ConsumerState<_ChangePasswordDialog> {
             key: const Key('password-current'),
             controller: _current,
             obscureText: true,
-            decoration: const InputDecoration(labelText: 'Current password'),
+            decoration: InputDecoration(
+              labelText: context.l10n.profileCurrentPassword,
+            ),
             onChanged: (_) => setState(() {}),
           ),
           TextField(
             key: const Key('password-new'),
             controller: _next,
             obscureText: true,
-            decoration: const InputDecoration(labelText: 'New password'),
+            decoration: InputDecoration(
+              labelText: context.l10n.profileNewPassword,
+            ),
             onChanged: (_) => setState(() {}),
           ),
           TextField(
             key: const Key('password-confirm'),
             controller: _confirm,
             obscureText: true,
-            decoration: const InputDecoration(labelText: 'Repeat new password'),
+            decoration: InputDecoration(
+              labelText: context.l10n.profileRepeatNewPassword,
+            ),
             onChanged: (_) => setState(() {}),
           ),
           if (_error != null)
@@ -286,15 +302,53 @@ class _ChangePasswordDialogState extends ConsumerState<_ChangePasswordDialog> {
     actions: [
       TextButton(
         onPressed: _busy ? null : () => Navigator.of(context).pop(),
-        child: const Text('Cancel'),
+        child: Text(context.l10n.commonCancel),
       ),
       FilledButton(
         key: const Key('password-save'),
         onPressed: _busy || _current.text.isEmpty || _next.text.isEmpty
             ? null
             : _save,
-        child: const Text('Change password'),
+        child: Text(context.l10n.profileChangePassword),
       ),
     ],
   );
+}
+
+/// Language picker (ADR-034): follow the device or force English / Vietnamese. Applies at once and
+/// is remembered; the choice is also sent to the API so server messages match.
+class _LanguageTile extends ConsumerWidget {
+  const _LanguageTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final chosen = ref.watch(localeProvider)?.languageCode;
+    return ListTile(
+      key: const Key('profile-language'),
+      leading: const Icon(Icons.language),
+      title: Text(context.l10n.languageTitle),
+      trailing: DropdownButton<String?>(
+        key: const Key('language-dropdown'),
+        value: chosen,
+        underline: const SizedBox.shrink(),
+        onChanged: (code) => ref
+            .read(localeProvider.notifier)
+            .select(code == null ? null : Locale(code)),
+        items: [
+          DropdownMenuItem(
+            value: null,
+            child: Text(context.l10n.languageDevice),
+          ),
+          DropdownMenuItem(
+            value: 'en',
+            child: Text(context.l10n.languageEnglish),
+          ),
+          DropdownMenuItem(
+            value: 'vi',
+            child: Text(context.l10n.languageVietnamese),
+          ),
+        ],
+      ),
+    );
+  }
 }

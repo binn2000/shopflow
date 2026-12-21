@@ -181,9 +181,10 @@ class CreateOrderReturn
                 $locked->company_id,
                 $locked->store_id,
                 'order_returned',
-                "Items returned for order {$locked->code}",
-                "{$return->code}: {$return->refund_amount} VND refunded at {$locked->store->name}.",
+                'Items returned for order :order',
+                ':code: :amount VND refunded at :store.',
                 ['store_id' => $locked->store_id, 'order_id' => $locked->id, 'order_return_id' => $return->id],
+                ['order' => $locked->code, 'code' => $return->code, 'amount' => $return->refund_amount, 'store' => $locked->store->name],
             );
 
             OrderReturned::dispatch($return); // after commit: dashboards reload

@@ -11,6 +11,7 @@ import 'package:mobile/features/cash/presentation/cash_controller.dart';
 import 'package:mobile/features/cash/presentation/cash_page.dart';
 
 import '../auth/fakes.dart';
+import 'package:mobile/l10n/app_localizations.dart';
 
 CashShift shiftFixture({
   int id = 1,
@@ -138,6 +139,7 @@ Future<FakeCash> _pump(
   WidgetTester tester, {
   Set<String> permissions = _cashierPerms,
   FakeCash? repo,
+  Locale? locale,
 }) async {
   tester.view.physicalSize = const Size(900, 1600);
   tester.view.devicePixelRatio = 1;
@@ -176,7 +178,12 @@ Future<FakeCash> _pump(
           ),
         ),
       ],
-      child: MaterialApp.router(routerConfig: router),
+      child: MaterialApp.router(
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: router,
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -184,6 +191,26 @@ Future<FakeCash> _pump(
 }
 
 void main() {
+  testWidgets('the drawer speaks Vietnamese, dialogs included', (tester) async {
+    await _pump(tester, locale: const Locale('vi'));
+    expect(find.text('Két đang đóng'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('cash-open')));
+    await tester.pumpAndSettle();
+    expect(find.text('Mở két tiền'), findsOneWidget);
+    expect(find.text('Mở'), findsOneWidget);
+  });
+
+  testWidgets('an open drawer is described in Vietnamese', (tester) async {
+    final repo = FakeCash()..currentShift = shiftFixture();
+    await _pump(tester, repo: repo, locale: const Locale('vi'));
+    expect(find.text('Tiền đầu ca'), findsOneWidget);
+    expect(find.text('Bán tiền mặt (tổng 3 đơn)'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('cash-close')));
+    await tester.pumpAndSettle();
+    expect(find.text('Đóng két tiền'), findsOneWidget);
+    expect(find.textContaining('Dự kiến trong két: '), findsOneWidget);
+  });
+
   testWidgets('a closed drawer is opened with the float', (tester) async {
     final cash = await _pump(tester);
     expect(find.byKey(const Key('cash-closed')), findsOneWidget);

@@ -1,3 +1,5 @@
+import '../../../l10n/app_localizations.dart';
+
 import '../../../core/network/paginated.dart';
 
 /// The cash drawer of a store (ADR-031). Money is integer VND; the server works out every figure.
@@ -8,6 +10,11 @@ enum CashMovementType {
   const CashMovementType(this.value, this.label);
   final String value;
   final String label;
+
+  String localized(AppLocalizations l) => switch (this) {
+    payIn => l.cashMovePayIn,
+    payOut => l.cashMovePayOut,
+  };
 
   static CashMovementType parse(String v) =>
       values.firstWhere((t) => t.value == v, orElse: () => payIn);

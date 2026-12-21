@@ -31,7 +31,7 @@ class StockAdjustmentForm
                         ->orderBy('name')->pluck('name', 'id'))
                     ->required(),
                 Select::make('reason')
-                    ->options(collect(StockAdjustmentReason::cases())->mapWithKeys(fn (StockAdjustmentReason $r) => [$r->value => $r->label()]))
+                    ->options(collect(StockAdjustmentReason::cases())->mapWithKeys(fn (StockAdjustmentReason $r) => [$r->value => __($r->label())]))
                     ->required(),
                 Textarea::make('note')->maxLength(500)->columnSpanFull(),
             ]),
@@ -43,7 +43,7 @@ class StockAdjustmentForm
                 ->schema([
                     VariantPicker::make(),
                     ToggleButtons::make('mode')
-                        ->options(['change' => 'Change (±)', 'count' => 'Counted'])
+                        ->options(['change' => __('Change (±)'), 'count' => __('Counted')])
                         ->default('change')
                         ->inline()
                         ->required()

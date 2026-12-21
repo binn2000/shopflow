@@ -10,6 +10,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../../orders/presentation/orders_page.dart' show formatDateTime;
 import '../domain/payables.dart';
 import 'purchasing_controller.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// What the company owes each supplier (`payables.view`). Tap a supplier for the account and to pay.
 class PayablesPage extends ConsumerWidget {
@@ -19,27 +20,29 @@ class PayablesPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final overview = ref.watch(payablesOverviewProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Supplier payables')),
+      appBar: AppBar(title: Text(context.l10n.supplierPayablesTooltip)),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(payablesOverviewProvider.future),
         child: overview.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => StateMessage(
             icon: Icons.error_outline,
-            text: e is ApiException ? e.message : 'Something went wrong',
-            actionLabel: 'Retry',
+            text: e is ApiException
+                ? e.message
+                : context.l10n.commonSomethingWentWrong,
+            actionLabel: context.l10n.commonRetry,
             onAction: () => ref.invalidate(payablesOverviewProvider),
           ),
           data: (o) => o.suppliers.isEmpty
-              ? const StateMessage(
+              ? StateMessage(
                   icon: Icons.account_balance_wallet_outlined,
-                  text: 'No goods have been received from suppliers yet',
+                  text: context.l10n.payablesEmpty,
                 )
               : ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   children: [
                     ListTile(
-                      title: const Text('Total owed'),
+                      title: Text(context.l10n.payablesTotalOwed),
                       trailing: Text(
                         formatVnd(o.totalOwed),
                         key: const Key('payables-total'),
@@ -52,8 +55,16 @@ class PayablesPage extends ConsumerWidget {
                         key: ValueKey('payable-${s.supplierId}'),
                         title: Text(s.name),
                         subtitle: Text(
-                          'Received ${formatVnd(s.received)} · paid ${formatVnd(s.paid)}'
-                          '${s.returned > 0 ? ' · returned ${formatVnd(s.returned)}' : ''}',
+                          s.returned > 0
+                              ? context.l10n.payablesSummaryReturned(
+                                  formatVnd(s.received),
+                                  formatVnd(s.paid),
+                                  formatVnd(s.returned),
+                                )
+                              : context.l10n.payablesSummary(
+                                  formatVnd(s.received),
+                                  formatVnd(s.paid),
+                                ),
                         ),
                         trailing: Text(
                           formatVnd(s.balance),
@@ -85,13 +96,17 @@ class SupplierAccountPage extends ConsumerWidget {
         false;
 
     return Scaffold(
-      appBar: AppBar(title: Text(account.valueOrNull?.name ?? 'Supplier')),
+      appBar: AppBar(
+        title: Text(account.valueOrNull?.name ?? context.l10n.poSupplier),
+      ),
       body: account.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => StateMessage(
           icon: Icons.error_outline,
-          text: e is ApiException ? e.message : 'Something went wrong',
-          actionLabel: 'Retry',
+          text: e is ApiException
+              ? e.message
+              : context.l10n.commonSomethingWentWrong,
+          actionLabel: context.l10n.commonRetry,
           onAction: () => ref.invalidate(supplierAccountProvider(supplierId)),
         ),
         data: (a) => ListView(
@@ -102,13 +117,17 @@ class SupplierAccountPage extends ConsumerWidget {
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   children: [
-                    _row(context, 'Goods received', a.received),
-                    _row(context, 'Goods returned', -a.returned),
-                    _row(context, 'Paid', -a.paid),
+                    _row(context, context.l10n.ledgerGoodsReceived, a.received),
+                    _row(
+                      context,
+                      context.l10n.ledgerGoodsReturned,
+                      -a.returned,
+                    ),
+                    _row(context, context.l10n.accountPaid, -a.paid),
                     const Divider(),
                     _row(
                       context,
-                      'Owed',
+                      context.l10n.accountOwed,
                       a.balance,
                       bold: true,
                       key: const Key('account-balance'),
@@ -123,7 +142,7 @@ class SupplierAccountPage extends ConsumerWidget {
                 child: FilledButton.icon(
                   key: const Key('account-pay'),
                   icon: const Icon(Icons.payments_outlined),
-                  label: const Text('Record payment'),
+                  label: Text(context.l10n.accountRecordPayment),
                   onPressed: () => showDialog<bool>(
                     context: context,
                     builder: (_) => PayDialog(
@@ -135,15 +154,18 @@ class SupplierAccountPage extends ConsumerWidget {
                 ),
               ),
             const SizedBox(height: 8),
-            Text('Ledger', style: Theme.of(context).textTheme.titleSmall),
-            if (a.ledger.isEmpty) const Text('Nothing yet'),
+            Text(
+              context.l10n.accountLedger,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            if (a.ledger.isEmpty) Text(context.l10n.accountNothingYet),
             for (final e in a.ledger)
               ListTile(
                 key: ValueKey('ledger-${e.type.value}-${e.id}'),
                 contentPadding: EdgeInsets.zero,
                 dense: true,
                 title: Text(
-                  '${e.type.label} · ${e.code}',
+                  '${e.type.localized(context.l10n)} · ${e.code}',
                   style: e.voided
                       ? const TextStyle(decoration: TextDecoration.lineThrough)
                       : null,
@@ -153,7 +175,7 @@ class SupplierAccountPage extends ConsumerWidget {
                     formatDateTime(e.date),
                     ?e.purchaseOrderCode,
                     if (e.voided)
-                      'voided: ${e.voidReason ?? ''}'
+                      context.l10n.accountVoided(e.voidReason ?? '')
                     else if (e.note != null && e.note!.isNotEmpty)
                       e.note!,
                   ].join(' · '),
@@ -177,9 +199,15 @@ class SupplierAccountPage extends ConsumerWidget {
                         onSelected: (v) => v == 'edit'
                             ? _edit(context, a, e)
                             : _void(context, ref, a, e),
-                        itemBuilder: (_) => const [
-                          PopupMenuItem(value: 'edit', child: Text('Edit')),
-                          PopupMenuItem(value: 'void', child: Text('Void')),
+                        itemBuilder: (_) => [
+                          PopupMenuItem(
+                            value: 'edit',
+                            child: Text(context.l10n.commonEdit),
+                          ),
+                          PopupMenuItem(
+                            value: 'void',
+                            child: Text(context.l10n.accountVoid),
+                          ),
                         ],
                       ),
                   ],
@@ -211,6 +239,7 @@ class SupplierAccountPage extends ConsumerWidget {
     LedgerEntry e,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     final reason = await showDialog<String>(
       context: context,
       builder: (_) => _VoidReasonDialog(code: e.code),
@@ -218,7 +247,7 @@ class SupplierAccountPage extends ConsumerWidget {
     if (reason == null) return;
     try {
       await voidSupplierPayment(ref, supplierId, e.id, reason);
-      messenger.showSnackBar(SnackBar(content: Text('${e.code} voided')));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.voidDone(e.code))));
     } on ApiException catch (err) {
       messenger.showSnackBar(SnackBar(content: Text(err.message)));
     }
@@ -296,7 +325,7 @@ class _PayDialogState extends ConsumerState<PayDialog> {
   Future<void> _submit() async {
     if (_value <= 0 || _value > widget.owed) {
       setState(
-        () => _error = 'Enter an amount up to ${formatVnd(widget.owed)}',
+        () => _error = context.l10n.payEnterAmount(formatVnd(widget.owed)),
       );
       return;
     }
@@ -340,8 +369,8 @@ class _PayDialogState extends ConsumerState<PayDialog> {
     return AlertDialog(
       title: Text(
         widget.editing == null
-            ? 'Pay ${widget.supplierName}'
-            : 'Edit payment ${widget.editing!.code}',
+            ? context.l10n.payTitle(widget.supplierName)
+            : context.l10n.payEditTitle(widget.editing!.code),
       ),
       content: SingleChildScrollView(
         child: Column(
@@ -353,21 +382,24 @@ class _PayDialogState extends ConsumerState<PayDialog> {
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               decoration: InputDecoration(
-                labelText: 'Amount',
+                labelText: context.l10n.commonAmount,
                 suffixText: '₫',
-                helperText: 'Owed ${formatVnd(widget.owed)}',
+                helperText: context.l10n.payOwed(formatVnd(widget.owed)),
               ),
             ),
             DropdownButtonFormField<String>(
               key: const Key('pay-method'),
               initialValue: _method,
-              decoration: const InputDecoration(labelText: 'Paid by'),
-              items: const [
+              decoration: InputDecoration(labelText: context.l10n.payPaidBy),
+              items: [
                 DropdownMenuItem(
                   value: 'bank_transfer',
-                  child: Text('Bank transfer'),
+                  child: Text(context.l10n.methodBankTransfer),
                 ),
-                DropdownMenuItem(value: 'cash', child: Text('Cash')),
+                DropdownMenuItem(
+                  value: 'cash',
+                  child: Text(context.l10n.methodCash),
+                ),
               ],
               onChanged: (v) => setState(() => _method = v ?? _method),
             ),
@@ -375,13 +407,15 @@ class _PayDialogState extends ConsumerState<PayDialog> {
               key: const Key('pay-reference'),
               controller: _reference,
               maxLength: 100,
-              decoration: const InputDecoration(labelText: 'Reference'),
+              decoration: InputDecoration(
+                labelText: context.l10n.paymentReference,
+              ),
             ),
             TextField(
               key: const Key('pay-note'),
               controller: _note,
               maxLength: 500,
-              decoration: const InputDecoration(labelText: 'Note'),
+              decoration: InputDecoration(labelText: context.l10n.commonNote),
             ),
             if (_error != null)
               Text(
@@ -395,12 +429,16 @@ class _PayDialogState extends ConsumerState<PayDialog> {
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.commonCancel),
         ),
         FilledButton(
           key: const Key('pay-confirm'),
           onPressed: _busy ? null : _submit,
-          child: Text(widget.editing == null ? 'Pay' : 'Save'),
+          child: Text(
+            widget.editing == null
+                ? context.l10n.payConfirm
+                : context.l10n.commonSave,
+          ),
         ),
       ],
     );
@@ -426,18 +464,16 @@ class _VoidReasonDialogState extends State<_VoidReasonDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text('Void ${widget.code}?'),
+    title: Text(context.l10n.voidTitle(widget.code)),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text(
-          'The payment stays in the ledger, struck out, and the amount counts as owed again.',
-        ),
+        Text(context.l10n.voidExplain),
         TextField(
           key: const Key('void-reason'),
           controller: _reason,
           maxLength: 500,
-          decoration: const InputDecoration(labelText: 'Reason'),
+          decoration: InputDecoration(labelText: context.l10n.commonReason),
           onChanged: (_) => setState(() {}),
         ),
       ],
@@ -445,14 +481,14 @@ class _VoidReasonDialogState extends State<_VoidReasonDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Back'),
+        child: Text(context.l10n.commonBack),
       ),
       FilledButton(
         key: const Key('void-confirm'),
         onPressed: _reason.text.trim().isEmpty
             ? null
             : () => Navigator.pop(context, _reason.text.trim()),
-        child: const Text('Void'),
+        child: Text(context.l10n.accountVoid),
       ),
     ],
   );

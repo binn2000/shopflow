@@ -28,7 +28,7 @@ class CancelStockTransfer
         return DB::transaction(function () use ($transfer, $user, $note) {
             $locked = StockTransfer::query()->whereKey($transfer->id)->lockForUpdate()->firstOrFail();
             if ($locked->status !== StockTransferStatus::InTransit) {
-                throw new ConflictHttpException("This transfer is already {$locked->status->value}.");
+                throw new ConflictHttpException(__('This transfer is already :status.', ['status' => __($locked->status->value)]));
             }
 
             $lines = $locked->items()->get()

@@ -8,6 +8,7 @@ import '../../../core/utils/money.dart';
 import '../../products/presentation/products_controller.dart';
 import '../domain/purchase_order.dart';
 import 'purchasing_controller.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 class _Line {
   _Line(this.variantId, this.label);
@@ -77,7 +78,7 @@ class _NewPurchaseOrderPageState extends ConsumerState<NewPurchaseOrderPage> {
     try {
       final hit = await ref.read(productRepositoryProvider).lookupByCode(code);
       if (!hit.trackInventory) {
-        setState(() => _error = '${hit.productName}: stock is not tracked');
+        setState(() => _error = context.l10n.poNotTracked(hit.productName));
         return;
       }
       setState(() {
@@ -101,8 +102,9 @@ class _NewPurchaseOrderPageState extends ConsumerState<NewPurchaseOrderPage> {
       });
     } on ApiException catch (e) {
       setState(
-        () =>
-            _error = e.statusCode == 404 ? 'No product for "$code"' : e.message,
+        () => _error = e.statusCode == 404
+            ? context.l10n.poNoProduct(code)
+            : e.message,
       );
     }
   }
@@ -113,11 +115,11 @@ class _NewPurchaseOrderPageState extends ConsumerState<NewPurchaseOrderPage> {
 
   Future<void> _save() async {
     if (_supplierId == null || _lines.isEmpty) {
-      setState(() => _error = 'Choose a supplier and add at least one line');
+      setState(() => _error = context.l10n.poChooseSupplier);
       return;
     }
     if (_lines.any((l) => l.quantity <= 0 || l.unitCost == null)) {
-      setState(() => _error = 'Every line needs a quantity and a unit cost');
+      setState(() => _error = context.l10n.poLineNeeds);
       return;
     }
     setState(() {
@@ -173,7 +175,9 @@ class _NewPurchaseOrderPageState extends ConsumerState<NewPurchaseOrderPage> {
     final suppliers = ref.watch(activeSuppliersProvider);
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEdit ? 'Edit purchase order' : 'New purchase order'),
+        title: Text(
+          _isEdit ? context.l10n.poEditTitle : context.l10n.poNewTitle,
+        ),
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(
@@ -183,8 +187,8 @@ class _NewPurchaseOrderPageState extends ConsumerState<NewPurchaseOrderPage> {
             onPressed: _busy ? null : _save,
             child: Text(
               _isEdit
-                  ? 'Save changes · ${formatVnd(_total)}'
-                  : 'Save draft · ${formatVnd(_total)}',
+                  ? context.l10n.poSaveChanges(formatVnd(_total))
+                  : context.l10n.poSaveDraftAmount(formatVnd(_total)),
             ),
           ),
         ),
@@ -194,12 +198,15 @@ class _NewPurchaseOrderPageState extends ConsumerState<NewPurchaseOrderPage> {
         children: [
           suppliers.when(
             loading: () => const LinearProgressIndicator(),
-            error: (e, _) =>
-                Text(e is ApiException ? e.message : 'Cannot load suppliers'),
+            error: (e, _) => Text(
+              e is ApiException
+                  ? e.message
+                  : context.l10n.poCannotLoadSuppliers,
+            ),
             data: (list) => DropdownButtonFormField<int>(
               key: const Key('po-supplier'),
               initialValue: _supplierId,
-              decoration: const InputDecoration(labelText: 'Supplier'),
+              decoration: InputDecoration(labelText: context.l10n.poSupplier),
               items: [
                 for (final s in list)
                   DropdownMenuItem(value: s.id, child: Text(s.name)),
@@ -218,8 +225,8 @@ class _NewPurchaseOrderPageState extends ConsumerState<NewPurchaseOrderPage> {
             leading: const Icon(Icons.event_outlined),
             title: Text(
               _expected == null
-                  ? 'Expected delivery (optional)'
-                  : 'Expected ${_date(_expected)}',
+                  ? context.l10n.poExpectedOptional
+                  : context.l10n.poExpected(_date(_expected)!),
             ),
             onTap: () async {
               final now = DateTime.now();
@@ -236,9 +243,9 @@ class _NewPurchaseOrderPageState extends ConsumerState<NewPurchaseOrderPage> {
             key: const Key('po-code'),
             controller: _code,
             decoration: InputDecoration(
-              labelText: 'SKU or barcode',
+              labelText: context.l10n.poSkuOrBarcode,
               suffixIcon: IconButton(
-                tooltip: 'Add',
+                tooltip: context.l10n.commonAdd,
                 icon: const Icon(Icons.add),
                 onPressed: _addByCode,
               ),
@@ -253,7 +260,7 @@ class _NewPurchaseOrderPageState extends ConsumerState<NewPurchaseOrderPage> {
               child: Row(
                 children: [
                   IconButton(
-                    tooltip: 'Remove line',
+                    tooltip: context.l10n.poRemoveLine,
                     icon: const Icon(Icons.close),
                     onPressed: () => setState(() => _lines.remove(line)),
                   ),
@@ -266,7 +273,9 @@ class _NewPurchaseOrderPageState extends ConsumerState<NewPurchaseOrderPage> {
                       keyboardType: TextInputType.number,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       textAlign: TextAlign.end,
-                      decoration: const InputDecoration(labelText: 'Qty'),
+                      decoration: InputDecoration(
+                        labelText: context.l10n.commonQty,
+                      ),
                       onChanged: (v) =>
                           setState(() => line.quantity = int.tryParse(v) ?? 0),
                     ),
@@ -280,8 +289,8 @@ class _NewPurchaseOrderPageState extends ConsumerState<NewPurchaseOrderPage> {
                       keyboardType: TextInputType.number,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       textAlign: TextAlign.end,
-                      decoration: const InputDecoration(
-                        labelText: 'Unit cost',
+                      decoration: InputDecoration(
+                        labelText: context.l10n.commonUnitCost,
                         suffixText: '₫',
                       ),
                       onChanged: (v) =>
@@ -294,7 +303,7 @@ class _NewPurchaseOrderPageState extends ConsumerState<NewPurchaseOrderPage> {
           TextField(
             controller: _note,
             maxLength: 500,
-            decoration: const InputDecoration(labelText: 'Note'),
+            decoration: InputDecoration(labelText: context.l10n.commonNote),
           ),
           if (_error != null)
             Text(
@@ -326,22 +335,24 @@ class EditPurchaseOrderPage extends ConsumerWidget {
     );
     return order.when(
       loading: () => Scaffold(
-        appBar: AppBar(title: const Text('Edit purchase order')),
+        appBar: AppBar(title: Text(context.l10n.poEditTitle)),
         body: const Center(child: CircularProgressIndicator()),
       ),
       error: (e, _) => Scaffold(
-        appBar: AppBar(title: const Text('Edit purchase order')),
+        appBar: AppBar(title: Text(context.l10n.poEditTitle)),
         body: Center(
-          child: Text(e is ApiException ? e.message : 'Something went wrong'),
+          child: Text(
+            e is ApiException
+                ? e.message
+                : context.l10n.commonSomethingWentWrong,
+          ),
         ),
       ),
       data: (po) => po.status == PurchaseOrderStatus.draft
           ? NewPurchaseOrderPage(storeId: storeId, editing: po)
           : Scaffold(
-              appBar: AppBar(title: const Text('Edit purchase order')),
-              body: const Center(
-                child: Text('Only draft purchase orders can be edited.'),
-              ),
+              appBar: AppBar(title: Text(context.l10n.poEditTitle)),
+              body: Center(child: Text(context.l10n.poOnlyDraft)),
             ),
     );
   }

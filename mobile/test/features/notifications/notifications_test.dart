@@ -10,6 +10,7 @@ import 'package:mobile/features/notifications/presentation/notifications_page.da
 
 import '../../support/fakes.dart';
 import '../auth/fakes.dart';
+import 'package:mobile/l10n/app_localizations.dart';
 
 Future<FakeNotificationRepository> _pumpPage(
   WidgetTester tester,
@@ -36,7 +37,11 @@ Future<FakeNotificationRepository> _pumpPage(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [notificationRepositoryProvider.overrideWithValue(repo)],
-      child: MaterialApp.router(routerConfig: router),
+      child: MaterialApp.router(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: router,
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -171,7 +176,11 @@ void main() {
             FakeAuthRepository(restored: testUser),
           ),
         ],
-        child: const MaterialApp(home: HomePage()),
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: HomePage(),
+        ),
       ),
     );
     await tester.pumpAndSettle();

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Stores;
 
+use App\Filament\Concerns\TranslatesResourceLabels;
 use App\Filament\Resources\Stores\Pages\EditStore;
 use App\Filament\Resources\Stores\Pages\ListStores;
 use App\Filament\Resources\Stores\Schemas\StoreForm;
@@ -20,6 +21,8 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class StoreResource extends Resource
 {
+    use TranslatesResourceLabels;
+
     protected static ?string $model = Store::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingStorefront;

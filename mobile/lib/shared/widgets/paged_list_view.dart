@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/network/paged_list.dart';
+import '../../core/l10n/locale_controller.dart';
 
 /// A list that loads the next page by itself when its end comes into view (also when the first page does
 /// not fill a tall window), and offers a retry when that fails.
@@ -35,7 +36,7 @@ class PagedListView<T> extends StatelessWidget {
               child: TextButton(
                 key: const Key('paged-retry'),
                 onPressed: onRetry,
-                child: const Text('Could not load more. Retry'),
+                child: Text(context.l10n.pagedLoadMoreFailed),
               ),
             ),
           );

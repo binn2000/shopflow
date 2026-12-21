@@ -13,6 +13,7 @@ import 'package:mobile/features/reports/presentation/reports_page.dart';
 import '../../support/fakes.dart';
 import '../auth/fakes.dart';
 import '../reports/report_fixtures.dart';
+import 'package:mobile/l10n/app_localizations.dart';
 
 class _Opened {
   final List<Uri> urls = [];
@@ -35,7 +36,11 @@ Future<(FakeExportRepository, _Opened)> _pumpExports(
         exportRepositoryProvider.overrideWithValue(repo),
         exportOpenerProvider.overrideWithValue(opened.call),
       ],
-      child: const MaterialApp(home: ExportsPage()),
+      child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: ExportsPage(),
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -163,7 +168,11 @@ void main() {
               ),
             ),
           ],
-          child: const MaterialApp(home: ReportsPage()),
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: ReportsPage(),
+          ),
         ),
       );
       await tester.pumpAndSettle();

@@ -1,0 +1,1420 @@
+{
+  "@@locale": "en",
+  "commonCancel": "Cancel",
+  "commonSave": "Save",
+  "commonRetry": "Retry",
+  "commonClose": "Close",
+  "commonDelete": "Delete",
+  "commonEdit": "Edit",
+  "commonAdd": "Add",
+  "commonConfirm": "Confirm",
+  "commonSearch": "Search",
+  "commonName": "Name",
+  "commonEmail": "Email",
+  "commonPassword": "Password",
+  "loginEnterEmail": "Enter a valid email",
+  "loginEnterPassword": "Enter your password",
+  "loginSignIn": "Sign in",
+  "navHome": "Home",
+  "navPos": "Point of sale",
+  "navOrders": "Orders",
+  "navCash": "Cash drawer",
+  "navCustomers": "Customers",
+  "navProducts": "Products",
+  "navStock": "Stock",
+  "navTransfers": "Transfers",
+  "navPurchaseOrders": "Purchase orders",
+  "navSuppliers": "Suppliers",
+  "navReports": "Reports",
+  "navExports": "Exports",
+  "navStaff": "Staff",
+  "navAuditLog": "Audit log",
+  "navNotifications": "Notifications",
+  "navMyAccount": "My account",
+  "shellSignOut": "Sign out ({name})",
+  "@shellSignOut": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pagedLoadMoreFailed": "Could not load more. Retry",
+  "profileRoles": "Roles: {value}",
+  "@profileRoles": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "profileStores": "Stores: {value}",
+  "@profileStores": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "profileEditNameOrEmail": "Edit name or email",
+  "profileChangePassword": "Change password",
+  "profileOtherDevicesSignedOut": "Your other devices will be signed out",
+  "profileSignOut": "Sign out",
+  "profileEditAccount": "Edit account",
+  "profileEmailLogin": "Email (login)",
+  "profileCurrentPassword": "Current password",
+  "profileCurrentPasswordHelper": "Needed to change your login email",
+  "profileNewPassword": "New password",
+  "profileRepeatNewPassword": "Repeat new password",
+  "profilePasswordTooShort": "The new password needs at least 8 characters.",
+  "profilePasswordMismatch": "The two new passwords do not match.",
+  "profilePasswordChanged": "Password changed",
+  "languageTitle": "Language",
+  "languageDevice": "Device language",
+  "languageEnglish": "English",
+  "languageVietnamese": "Tiếng Việt",
+  "commonAmount": "Amount",
+  "commonRemove": "Remove",
+  "commonApply": "Apply",
+  "commonBack": "Back",
+  "methodCash": "Cash",
+  "methodBankTransfer": "Bank transfer",
+  "methodCard": "Card",
+  "posNoSellableProduct": "No sellable product for \"{code}\"",
+  "@posNoSellableProduct": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "posScanHint": "Scan or type SKU / barcode",
+  "posNotAssigned": "You are not assigned to any store",
+  "posDrawerClosed": "The cash drawer is closed",
+  "posOpenDrawer": "Open it",
+  "posScanToStart": "Scan a product to start a sale",
+  "posLess": "Less",
+  "posMore": "More",
+  "posLineDiscountTitle": "Discount · {name}",
+  "@posLineDiscountTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "posWalkIn": "Walk-in customer",
+  "posItems": "Items",
+  "posLineDiscounts": "Line discounts",
+  "posSubtotal": "Subtotal",
+  "posOrderDiscount": "Order discount",
+  "posOrderDiscountPercent": "Order discount ({value}%)",
+  "@posOrderDiscountPercent": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "posTotal": "Total",
+  "posInclVat": "incl. VAT {rate}%: {amount}",
+  "@posInclVat": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "posDiscountApprovedBy": "Discount approved by {name}",
+  "@posDiscountApprovedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "posDiscountNeedsApproval": "Discount above {percent}% needs manager approval",
+  "@posDiscountNeedsApproval": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "posApprove": "Approve",
+  "posClear": "Clear",
+  "posCharge": "Charge",
+  "posChargeAmount": "Charge {amount}",
+  "@posChargeAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentNothingToPay": "Nothing to pay.",
+  "paymentSplit": "Split payment",
+  "paymentPaid": "Paid",
+  "paymentRemaining": "Remaining",
+  "paymentChange": "Change",
+  "paymentUpdatePrices": "Update prices",
+  "paymentConfirm": "Confirm payment",
+  "paymentCashReceived": "Cash received",
+  "paymentRemovePayment": "Remove payment",
+  "paymentReference": "Reference (optional)",
+  "paymentPricesUpdated": "Prices updated. Check the total and confirm again.",
+  "paymentStockLine": "{sku}: only {available} left",
+  "@paymentStockLine": {
+    "placeholders": {
+      "sku": {
+        "type": "String"
+      },
+      "available": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentNotEnoughStock": "Not enough stock. {lines}.",
+  "@paymentNotEnoughStock": {
+    "placeholders": {
+      "lines": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentPricesChanged": "Prices changed: the total is now {total}. Update the prices to continue.",
+  "@paymentPricesChanged": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentRetrySafe": "{message} Confirm again to retry — the sale will not be charged twice.",
+  "@paymentRetrySafe": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentIssueNothingToPay": "Nothing to pay: the total is 0.",
+  "paymentIssueAddPayment": "Add a payment.",
+  "paymentIssueEnterAmount": "Enter an amount for every payment.",
+  "paymentIssueSingleCash": "Use a single cash payment.",
+  "paymentIssueNonCashTooHigh": "Card and bank transfer payments cannot exceed the total.",
+  "paymentIssueNotCovered": "Payments do not cover the total.",
+  "paymentIssueNoCashDue": "No cash is due: remove the cash payment.",
+  "receiptPaid": "Paid · {code}",
+  "@receiptPaid": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptChange": "Change: {amount}",
+  "@receiptChange": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptPrint": "Print",
+  "receiptPrintFailed": "Could not print the receipt",
+  "receiptNewSale": "New sale",
+  "discountOn": "On {amount}",
+  "@discountOn": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "discountPercent": "Percent",
+  "discountOverLimit": "Above {percent}% — needs manager approval before checkout.",
+  "@discountOverLimit": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "approvalTitle": "Manager approval",
+  "approvalExplain": "A manager approves the discounts of this sale as it is now. Changing the cart afterwards needs a new approval.",
+  "approvalManagerEmail": "Manager email",
+  "customerTitle": "Customer",
+  "customerSearchHint": "Name or phone",
+  "customerNew": "New customer",
+  "commonReason": "Reason",
+  "commonStore": "Store",
+  "commonAll": "All",
+  "commonSomethingWentWrong": "Something went wrong",
+  "commonDash": "—",
+  "statusCompleted": "Completed",
+  "statusCancelled": "Cancelled",
+  "ordersSearchHint": "Order code, customer name or phone",
+  "ordersEmpty": "No orders",
+  "ordersWalkIn": "Walk-in",
+  "ordersLines": "{count} lines",
+  "@ordersLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "orderTitle": "Order",
+  "orderPrintReceipt": "Print receipt",
+  "orderCashier": "Cashier: {name}",
+  "@orderCashier": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "orderCancelledBy": "Cancelled by {name}: {reason}",
+  "@orderCancelledBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "orderReturnedQty": "returned {count}",
+  "@orderReturnedQty": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "orderInclVat": "incl. VAT {amount}",
+  "@orderInclVat": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "orderPaymentChange": "change {amount}",
+  "@orderPaymentChange": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "orderPaymentRefunded": "refunded",
+  "orderReturns": "Returns",
+  "orderWrittenOff": "written off",
+  "orderNetOfReturns": "Net of returns",
+  "orderReturnItems": "Return items",
+  "orderCancelOrder": "Cancel order",
+  "orderGiveBack": "{code}: give back {amount} ({method})",
+  "@orderGiveBack": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "orderCancelled": "Order cancelled",
+  "orderCancelQuestion": "Cancel order?",
+  "orderCancelExplain": "All items go back into stock and the payments are marked refunded. Return the money to the customer.",
+  "orderKeep": "Keep",
+  "returnTitle": "Return items",
+  "returnAlreadyReturned": "already returned {count}",
+  "@returnAlreadyReturned": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "returnRefundPaidBy": "Refund paid by",
+  "returnRestock": "Put the goods back on the shelf",
+  "returnRestockHint": "Turn off for damaged goods",
+  "returnRetrySafe": "{message} Confirm again to retry — nothing is refunded twice.",
+  "@returnRetrySafe": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "returnSubmit": "Return",
+  "pdfReceipt": "Receipt",
+  "pdfTel": "Tel {phone}",
+  "@pdfTel": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "pdfDate": "Date",
+  "pdfCashier": "Cashier",
+  "pdfCustomer": "Customer",
+  "pdfCancelled": "CANCELLED",
+  "pdfLineDiscount": "Line discount",
+  "pdfSubtotal": "Subtotal",
+  "pdfDiscounts": "Discounts",
+  "pdfTotal": "TOTAL",
+  "pdfInclVat": "incl. VAT",
+  "pdfReturned": "Returned {code}",
+  "@pdfReturned": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "pdfThanks": "Thank you!",
+  "commonNote": "Note",
+  "commonQty": "Qty",
+  "commonUnitCost": "Unit cost",
+  "poTitle": "Purchase order",
+  "poExpected": "Expected {date}",
+  "@poExpected": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "poNoteLine": "Note: {note}",
+  "@poNoteLine": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "poReasonLine": "Reason: {reason}",
+  "@poReasonLine": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "poTotalLine": "Total {amount}",
+  "@poTotalLine": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "poLineReceived": "Received {received}/{ordered}",
+  "@poLineReceived": {
+    "placeholders": {
+      "received": {
+        "type": "int"
+      },
+      "ordered": {
+        "type": "int"
+      }
+    }
+  },
+  "poLineReturned": "Returned {count}",
+  "@poLineReturned": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "poGoodsReceipts": "Goods receipts",
+  "poReturnedToSupplier": "Returned to supplier",
+  "poReturnGoods": "Return goods",
+  "poPlace": "Place order",
+  "poPlaced": "Purchase order placed",
+  "poReceiveGoods": "Receive goods",
+  "poCancelled": "Purchase order cancelled",
+  "poCloseOrder": "Close order",
+  "poCloseQuestion": "Close order? The rest will not be received.",
+  "poClosed": "Purchase order closed",
+  "receiveOnlyLeft": "{sku}: only {count} left to receive",
+  "@receiveOnlyLeft": {
+    "placeholders": {
+      "sku": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "receiveEnterOne": "Enter at least one received quantity",
+  "receiveExpected": "{name}\\n{count} expected",
+  "@receiveExpected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "receiveSubmit": "Receive",
+  "returnGoodsTitle": "Return goods to supplier",
+  "returnGoodsOnlyCan": "{sku}: only {count} can be returned",
+  "@returnGoodsOnlyCan": {
+    "placeholders": {
+      "sku": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "returnGoodsEnterOne": "Enter at least one quantity to return",
+  "returnGoodsSayWhy": "Say why the goods go back",
+  "returnGoodsCredited": "{code}: {amount} credited",
+  "@returnGoodsCredited": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "returnGoodsCanReturn": "{name}\\n{count} can be returned",
+  "@returnGoodsCanReturn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "poStatusDraft": "Draft",
+  "poStatusOrdered": "Ordered",
+  "poStatusPartiallyReceived": "Partially received",
+  "poStatusReceived": "Received",
+  "poStatusCancelled": "Cancelled",
+  "poStatusClosed": "Closed",
+  "ledgerGoodsReceived": "Goods received",
+  "ledgerGoodsReturned": "Goods returned",
+  "ledgerPayment": "Payment",
+  "commonSaveDraft": "Save draft",
+  "poReceivingStore": "Receiving store",
+  "poWaiting": "Waiting",
+  "poNew": "New order",
+  "poNoDeliveries": "No deliveries expected",
+  "poNoOrders": "No purchase orders",
+  "poNewTitle": "New purchase order",
+  "poEditTitle": "Edit purchase order",
+  "poNotTracked": "{name}: stock is not tracked",
+  "@poNotTracked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "poNoProduct": "No product for \"{code}\"",
+  "@poNoProduct": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "poChooseSupplier": "Choose a supplier and add at least one line",
+  "poLineNeeds": "Every line needs a quantity and a unit cost",
+  "poSaveChanges": "Save changes · {amount}",
+  "@poSaveChanges": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "poSaveDraftAmount": "Save draft · {amount}",
+  "@poSaveDraftAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "poCannotLoadSuppliers": "Cannot load suppliers",
+  "poSupplier": "Supplier",
+  "poExpectedOptional": "Expected delivery (optional)",
+  "poSkuOrBarcode": "SKU or barcode",
+  "poRemoveLine": "Remove line",
+  "poOnlyDraft": "Only draft purchase orders can be edited.",
+  "supplierSearchHint": "Name, contact, phone or tax code",
+  "supplierPayablesTooltip": "Supplier payables",
+  "supplierNewTooltip": "New supplier",
+  "supplierEmpty": "No suppliers found",
+  "supplierInactive": "Inactive",
+  "supplierAccount": "Account",
+  "supplierNewTitle": "New supplier",
+  "supplierEditTitle": "Edit supplier",
+  "supplierContact": "Contact person",
+  "supplierPhone": "Phone",
+  "supplierTaxCode": "Tax code",
+  "supplierAddress": "Address",
+  "supplierActive": "Active",
+  "supplierRequired": "{field} is required",
+  "@supplierRequired": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "payablesEmpty": "No goods have been received from suppliers yet",
+  "payablesTotalOwed": "Total owed",
+  "payablesSummary": "Received {received} · paid {paid}",
+  "@payablesSummary": {
+    "placeholders": {
+      "received": {
+        "type": "String"
+      },
+      "paid": {
+        "type": "String"
+      }
+    }
+  },
+  "payablesSummaryReturned": "Received {received} · paid {paid} · returned {returned}",
+  "@payablesSummaryReturned": {
+    "placeholders": {
+      "received": {
+        "type": "String"
+      },
+      "paid": {
+        "type": "String"
+      },
+      "returned": {
+        "type": "String"
+      }
+    }
+  },
+  "accountPaid": "Paid",
+  "accountOwed": "Owed",
+  "accountRecordPayment": "Record payment",
+  "accountLedger": "Ledger",
+  "accountNothingYet": "Nothing yet",
+  "accountVoided": "voided: {reason}",
+  "@accountVoided": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "accountVoid": "Void",
+  "payTitle": "Pay {name}",
+  "@payTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "payEditTitle": "Edit payment {code}",
+  "@payEditTitle": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "payEnterAmount": "Enter an amount up to {amount}",
+  "@payEnterAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payOwed": "Owed {amount}",
+  "@payOwed": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payPaidBy": "Paid by",
+  "payConfirm": "Pay",
+  "voidTitle": "Void {code}?",
+  "@voidTitle": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "voidExplain": "The payment stays in the ledger, struck out, and the amount counts as owed again.",
+  "voidDone": "{code} voided",
+  "@voidDone": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "commonApplyNow": "Apply",
+  "stockSearchHint": "Name, SKU or barcode",
+  "stockLowStock": "Low stock",
+  "stockEmpty": "No stock found",
+  "stockInactive": "Inactive",
+  "ledgerTitle": "Stock movements",
+  "ledgerAdjust": "Adjust",
+  "ledgerAdjustTitle": "Adjust stock",
+  "ledgerEmpty": "No stock movements yet",
+  "moveTypeOther": "{type}",
+  "@moveTypeOther": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "moveTypePurchase": "Purchase",
+  "moveTypeSale": "Sale",
+  "moveTypeSaleReturn": "Sale return",
+  "moveTypeAdjustmentIn": "Adjustment in",
+  "moveTypeAdjustmentOut": "Adjustment out",
+  "moveTypeTransferIn": "Transfer in",
+  "moveTypeTransferOut": "Transfer out",
+  "moveTypePurchaseReturn": "Purchase return",
+  "adjustInStock": "In stock: {count}",
+  "@adjustInStock": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adjustModeAdd": "Add",
+  "adjustModeRemove": "Remove",
+  "adjustModeCount": "Count",
+  "adjustCountedQty": "Counted quantity",
+  "adjustQuantity": "Quantity",
+  "adjustAfter": "After: {count}",
+  "@adjustAfter": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adjustEnterQty": "Enter a quantity",
+  "adjustGreaterThanZero": "Must be greater than 0",
+  "adjustSameAsCurrent": "Same as current stock",
+  "adjustOnlyInStock": "Only {count} in stock.",
+  "@adjustOnlyInStock": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reasonOpening": "Opening stock",
+  "reasonCount": "Stock count",
+  "reasonDamage": "Damaged",
+  "reasonLoss": "Lost / stolen",
+  "reasonFound": "Found",
+  "reasonOther": "Other",
+  "transferStatusInTransit": "In transit",
+  "transferStatusReceived": "Received",
+  "transferStatusCancelled": "Cancelled",
+  "transfersSendStock": "Send stock",
+  "transfersIncoming": "Incoming",
+  "transfersOutgoing": "Outgoing",
+  "transfersEmpty": "No transfers",
+  "transfersRoute": "{from} → {to} · {count} lines",
+  "@transfersRoute": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "transferTitle": "Transfer",
+  "transferSentBy": "Sent by {name}",
+  "@transferSentBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "transferReceivingNote": "Receiving note: {note}",
+  "@transferReceivingNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "transferLineSent": "Sent {count}",
+  "@transferLineSent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "transferLineReceived": "Received {received}/{sent}",
+  "@transferLineReceived": {
+    "placeholders": {
+      "received": {
+        "type": "int"
+      },
+      "sent": {
+        "type": "int"
+      }
+    }
+  },
+  "transferReceive": "Receive",
+  "transferCancel": "Cancel transfer",
+  "transferCancelQuestion": "Cancel transfer?",
+  "transferCancelExplain": "All sent quantities go back into this store.",
+  "transferCancelled": "Transfer cancelled",
+  "transferReceiveTitle": "Receive stock",
+  "transferCannotExceed": "Cannot exceed {count}",
+  "@transferCannotExceed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "transferConfirmReceipt": "Confirm receipt",
+  "sendTitle": "Send stock",
+  "sendSubmit": "Send",
+  "sendCannotLoadStores": "Cannot load stores",
+  "sendTo": "Send to",
+  "sendChooseDestination": "Choose a destination and add at least one line",
+  "sendOnlyInStock": "{sku}: only {count} in stock",
+  "@sendOnlyInStock": {
+    "placeholders": {
+      "sku": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cashMovePayIn": "Pay in",
+  "cashMovePayOut": "Pay out",
+  "cashClosedTitle": "The drawer is closed",
+  "cashClosedHint": "Open it with the cash you start with to track every sale in cash.",
+  "cashOpenDrawer": "Open the drawer",
+  "cashOpenedLine": "{code} · opened {time}",
+  "@cashOpenedLine": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "cashOpenedLineBy": "{code} · opened {time} by {name}",
+  "@cashOpenedLineBy": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cashExpectedInDrawer": "Expected in the drawer",
+  "cashInOut": "Cash in / out",
+  "cashCloseDrawer": "Close the drawer",
+  "cashInAndOut": "Cash in and out",
+  "cashOpeningFloat": "Opening float",
+  "cashSalesAll": "Cash sales ({count} sales in all)",
+  "@cashSalesAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cashGivenBackCancelled": "Given back for cancelled sales",
+  "cashRefundedReturns": "Refunded for returns",
+  "cashPaidIn": "Paid in",
+  "cashPaidOut": "Paid out",
+  "cashNotInDrawer": "Not in the drawer: card {card} · transfers {transfer}",
+  "@cashNotInDrawer": {
+    "placeholders": {
+      "card": {
+        "type": "String"
+      },
+      "transfer": {
+        "type": "String"
+      }
+    }
+  },
+  "cashNoClosed": "No closed shifts yet",
+  "cashClosedShifts": "Closed shifts",
+  "cashCounted": "counted {amount}",
+  "@cashCounted": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cashBalanced": "Balanced",
+  "cashShort": "Short {amount}",
+  "@cashShort": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cashOver": "Over {amount}",
+  "@cashOver": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cashShiftTitle": "Shift",
+  "cashOpenedAt": "Opened {time}",
+  "@cashOpenedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "cashOpenedAtBy": "Opened {time} by {name}",
+  "@cashOpenedAtBy": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cashClosedAt": "Closed {time}",
+  "@cashClosedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "cashClosedAtBy": "Closed {time} by {name}",
+  "@cashClosedAtBy": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cashCashSales": "Cash sales",
+  "cashGivenBackShort": "Given back (cancelled)",
+  "cashRefundedShort": "Refunded (returns)",
+  "cashExpected": "Expected",
+  "cashCountedLabel": "Counted",
+  "cashOpenDialogTitle": "Open the cash drawer",
+  "cashFloatLabel": "Cash in the drawer now (float)",
+  "cashNoteOptional": "Note (optional)",
+  "cashOpenSubmit": "Open",
+  "cashMovementTitle": "Cash in or out",
+  "cashMovementTooMuch": "The drawer should hold {amount}; you cannot take out more.",
+  "@cashMovementTooMuch": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cashMovementReasonHint": "e.g. bank deposit, extra change from the safe",
+  "cashCloseDialogTitle": "Close the cash drawer",
+  "cashExpectedInDrawerValue": "Expected in the drawer: {amount}",
+  "@cashExpectedInDrawerValue": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cashCountedCash": "Cash counted",
+  "cashShortBy": "Short by {amount}",
+  "@cashShortBy": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cashOverBy": "Over by {amount}",
+  "@cashOverBy": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cashWhyDifferent": "Why is it different?",
+  "cashCloseSubmit": "Close drawer",
+  "reportsExportCsv": "Export CSV",
+  "reportsMyExports": "My exports",
+  "reportsExportQueued": "Export queued. We will notify you when it is ready.",
+  "reportsView": "View",
+  "reportsTabSales": "Sales",
+  "reportsTabPurchases": "Purchases",
+  "reportsTabStock": "Stock",
+  "repRevenue": "Revenue",
+  "repNetOfVat": "Net of VAT",
+  "repGrossProfit": "Gross profit",
+  "repOrders": "Orders",
+  "repAverageOrder": "Average order",
+  "repDiscounts": "Discounts",
+  "repCancelled": "Cancelled",
+  "repReturned": "Returned",
+  "repRevenueAfterReturns": "Revenue after returns",
+  "repProfitAfterReturns": "Profit after returns",
+  "repCostMissing": "{count} lines were sold before a cost price was set: profit is overstated for them.",
+  "@repCostMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "repByDay": "By day",
+  "repBestSellers": "Best sellers",
+  "repNoSales": "No sales in this period",
+  "repSold": "{sku} · {count} sold",
+  "@repSold": {
+    "placeholders": {
+      "sku": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "repByCashier": "By cashier",
+  "repPayments": "Payments",
+  "repReceived": "Received",
+  "repReceipts": "Receipts",
+  "repOpenOrders": "Open orders",
+  "repStillExpected": "Still expected",
+  "repBySupplier": "By supplier",
+  "repNothingReceived": "Nothing received in this period",
+  "repReceiptsCount": "{count} receipts",
+  "@repReceiptsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "repStockValueCost": "Stock value (cost)",
+  "repUnits": "Units",
+  "repProducts": "Products",
+  "repOutOfStock": "Out of stock",
+  "repLowStock": "Low stock",
+  "repStockCostMissing": "{count} products in stock have no cost price and count as 0 in the value.",
+  "@repStockCostMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "repNothingBelow": "Nothing below its threshold",
+  "dashToday": "Today · {date}",
+  "@dashToday": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dashSoldReturned": "sold {sold} · returned {returned}",
+  "@dashSoldReturned": {
+    "placeholders": {
+      "sold": {
+        "type": "String"
+      },
+      "returned": {
+        "type": "String"
+      }
+    }
+  },
+  "dashAvg": "avg {amount}",
+  "@dashAvg": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dashStockValue": "Stock value",
+  "dashLast7": "Last 7 days",
+  "dashBestToday": "Best sellers today",
+  "dashNeedsAttention": "Needs attention",
+  "dashBarTooltip": "{date}: {amount} · {count} orders",
+  "@dashBarTooltip": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashNoSalesToday": "No sales yet today",
+  "dashLowOnStock": "{count} products low on stock",
+  "@dashLowOnStock": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashOutOfStock": "{count} products out of stock",
+  "@dashOutOfStock": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashDeliveriesWaiting": "{count} deliveries waiting",
+  "@dashDeliveriesWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashCancelledToday": "{count} orders cancelled today",
+  "@dashCancelledToday": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashNothingAttention": "Nothing needs attention",
+  "dashCannotLoad": "Cannot load the dashboard",
+  "dashCannotLoadToday": "Cannot load today’s sales",
+  "dashOrdersAvg": "{count} orders · average {amount}",
+  "@dashOrdersAvg": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dashSoldReturnedCap": "Sold {sold} · returned {returned}",
+  "@dashSoldReturnedCap": {
+    "placeholders": {
+      "sold": {
+        "type": "String"
+      },
+      "returned": {
+        "type": "String"
+      }
+    }
+  },
+  "dashGrossProfit": "Gross profit {amount}",
+  "@dashGrossProfit": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dashStockValueLine": "Stock value {amount}",
+  "@dashStockValueLine": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dashLowStockCount": "{count} low stock",
+  "@dashLowStockCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "commonDescription": "Description",
+  "commonNone": "None",
+  "commonDeleteTooltip": "Delete",
+  "nameRequired": "Name is required",
+  "skuRequired": "SKU is required",
+  "priceRequired": "Price is required",
+  "catTitleCategories": "Categories",
+  "catTitleBrands": "Brands",
+  "catTitleUnits": "Units",
+  "catNewCategory": "New category",
+  "catNewBrand": "New brand",
+  "catNewUnit": "New unit",
+  "catEditCategory": "Edit category",
+  "catEditBrand": "Edit brand",
+  "catEditUnit": "Edit unit",
+  "catSearchCategories": "Search categories",
+  "catSearchBrands": "Search brands",
+  "catSearchUnits": "Search units",
+  "catEmptyCategories": "No categories yet",
+  "catEmptyBrands": "No brands yet",
+  "catEmptyUnits": "No units yet",
+  "catDeleteCategory": "Delete category?",
+  "catDeleteBrand": "Delete brand?",
+  "catDeleteUnit": "Delete unit?",
+  "catWillBeRemoved": "\"{name}\" will be removed.",
+  "@catWillBeRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "prodFixFields": "Please fix the highlighted fields.",
+  "prodDeleteQ": "Delete product?",
+  "prodDeleteBody": "\"{name}\" will be removed from the catalog.",
+  "@prodDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "prodEditTitle": "Edit product",
+  "prodNewTitle": "New product",
+  "prodSku": "SKU (default variant)",
+  "prodBarcode": "Barcode (EAN/UPC or internal, optional)",
+  "prodPrice": "Price (VND, default variant)",
+  "prodCost": "Cost price (VND, optional)",
+  "prodVat": "VAT (included in price)",
+  "prodCategory": "Category",
+  "prodBrand": "Brand",
+  "prodUnit": "Unit",
+  "prodTrack": "Track inventory",
+  "prodNewTooltip": "New product",
+  "prodSearchHint": "Search by name or SKU",
+  "prodEmpty": "No products found",
+  "prodVariantsCount": "{count} variants",
+  "@prodVariantsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "prodVariants": "Variants",
+  "prodAddVariant": "Add variant",
+  "prodCannotLoadVariants": "Could not load variants",
+  "prodDefault": "Default",
+  "prodDeleteVariantTip": "Delete variant",
+  "prodDeleteVariantQ": "Delete variant?",
+  "prodDeleteVariantBody": "\"{name}\" ({sku}) will be removed.",
+  "@prodDeleteVariantBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "sku": {
+        "type": "String"
+      }
+    }
+  },
+  "varNewTitle": "New variant",
+  "varEditTitle": "Edit variant",
+  "varName": "Name (e.g. Bottle 1.5L)",
+  "varBarcode": "Barcode (optional)",
+  "varPrice": "Price (VND)",
+  "varDefault": "Default variant",
+  "varDefaultHint": "Mark another variant as default to change",
+  "custNewTooltip": "New customer",
+  "custNewTitle": "New customer",
+  "custEditTitle": "Edit customer",
+  "custSearchHint": "Name, phone or email",
+  "custEmpty": "No customers found",
+  "custHistoryTip": "Purchase history",
+  "custDeleteQ": "Delete customer?",
+  "custNoPurchases": "No purchases yet",
+  "custReturnedAmt": "returned {amount}",
+  "@custReturnedAmt": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "custSpent": "Spent",
+  "custAverage": "Average",
+  "custLastPurchase": "Last purchase {time}",
+  "@custLastPurchase": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "custReturnedCap": "Returned {amount}",
+  "@custReturnedCap": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "custCancelledCount": "{count} cancelled",
+  "@custCancelledCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "roleSuperAdmin": "Super Admin",
+  "roleOwner": "Owner",
+  "roleManager": "Manager",
+  "roleCashier": "Cashier",
+  "roleWarehouse": "Warehouse",
+  "staffEditTitle": "Edit {name}",
+  "@staffEditTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "staffNewTitle": "New user",
+  "staffEmailLogin": "Email (login)",
+  "staffNewPasswordOptional": "New password (optional)",
+  "staffPassword": "Password",
+  "staffPasswordKeep": "Leave blank to keep the current one. A new password signs the user out everywhere.",
+  "staffPasswordMin": "At least 8 characters",
+  "staffRoles": "Roles",
+  "staffStores": "Stores",
+  "staffOwnersAllStores": "Owners reach every store automatically.",
+  "staffInactiveHint": "Inactive users cannot sign in and are signed out everywhere.",
+  "staffNewTooltip": "New user",
+  "staffSearchHint": "Name or email",
+  "staffEmpty": "No users found",
+  "staffAllStores": "all stores",
+  "staffDeactivate": "Deactivate",
+  "staffActivate": "Activate",
+  "staffWasDeactivated": "{name} was deactivated",
+  "@staffWasDeactivated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "staffActiveAgain": "{name} is active again",
+  "@staffActiveAgain": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "staffDeleteQ": "Delete user?",
+  "staffDeleteBody": "\"{name}\" will be removed. A user with sales or documents cannot be deleted: deactivate the account instead.",
+  "@staffDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "auditSearchHint": "Search the description",
+  "auditEvent": "Event",
+  "auditAllEvents": "All events",
+  "auditEmpty": "No activity recorded",
+  "auditSystem": "System",
+  "auditIp": "IP {ip}",
+  "@auditIp": {
+    "placeholders": {
+      "ip": {
+        "type": "String"
+      }
+    }
+  },
+  "auditBefore": "Before",
+  "auditAfter": "After",
+  "auditContext": "Context",
+  "exportsEmpty": "No exports yet. Use the export button on Reports.",
+  "exportsRows": "{count} rows",
+  "@exportsRows": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportsCannotOpen": "Could not open the download",
+  "exportStatusPending": "Waiting",
+  "exportStatusProcessing": "Preparing",
+  "exportStatusReady": "Ready",
+  "exportStatusFailed": "Failed",
+  "exportKindOrders": "Orders",
+  "exportKindPurchaseOrders": "Purchase orders",
+  "exportKindStock": "Stock",
+  "notifMarkAllRead": "Mark all read",
+  "notifEmpty": "No notifications"
+}

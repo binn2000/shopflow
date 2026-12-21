@@ -24,14 +24,16 @@ class OrderCancelledNotification extends ShopflowNotification
 
     public function title(): string
     {
-        return "Order {$this->orderCode} cancelled";
+        return __('Order :code cancelled', ['code' => $this->orderCode]);
     }
 
     public function body(): string
     {
-        $reason = $this->reason !== null && $this->reason !== '' ? " Reason: {$this->reason}" : '';
+        $reason = $this->reason !== null && $this->reason !== '' ? ' '.__('Reason: :reason', ['reason' => $this->reason]) : '';
 
-        return "{$this->cancelledBy} cancelled {$this->orderCode} ({$this->amount()}) at {$this->storeName}.{$reason}";
+        return __(':user cancelled :code (:amount) at :store.', [
+            'user' => $this->cancelledBy, 'code' => $this->orderCode, 'amount' => $this->amount(), 'store' => $this->storeName,
+        ]).$reason;
     }
 
     public function payload(): array

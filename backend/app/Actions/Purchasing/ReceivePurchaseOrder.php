@@ -123,9 +123,10 @@ class ReceivePurchaseOrder
                     $locked->company_id,
                     $locked->store_id,
                     'purchase_order_received',
-                    "Purchase order {$locked->code} fully received",
-                    "{$receipt->code} completed receipt at {$locked->store->name}.",
+                    'Purchase order :code fully received',
+                    ':receipt completed receipt at :store.',
                     ['store_id' => $locked->store_id, 'purchase_order_id' => $locked->id, 'receipt_id' => $receipt->id],
+                    ['code' => $locked->code, 'receipt' => $receipt->code, 'store' => $locked->store->name],
                 );
             }
 

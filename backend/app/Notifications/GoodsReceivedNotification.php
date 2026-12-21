@@ -23,15 +23,17 @@ class GoodsReceivedNotification extends ShopflowNotification
     public function title(): string
     {
         return $this->status === 'received'
-            ? "Purchase order {$this->purchaseOrderCode} fully received"
-            : "Goods received for {$this->purchaseOrderCode}";
+            ? __('Purchase order :code fully received', ['code' => $this->purchaseOrderCode])
+            : __('Goods received for :code', ['code' => $this->purchaseOrderCode]);
     }
 
     public function body(): string
     {
-        $state = $this->status === 'received' ? 'The order is complete.' : 'More is still expected.';
+        $state = $this->status === 'received' ? __('The order is complete.') : __('More is still expected.');
 
-        return "{$this->receivedBy} received {$this->receiptCode} at {$this->storeName}. {$state}";
+        return __(':user received :receipt at :store.', [
+            'user' => $this->receivedBy, 'receipt' => $this->receiptCode, 'store' => $this->storeName,
+        ]).' '.$state;
     }
 
     public function payload(): array

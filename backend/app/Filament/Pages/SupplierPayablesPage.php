@@ -6,6 +6,7 @@ use App\Actions\Purchasing\RecordSupplierPayment;
 use App\Actions\Purchasing\UpdateSupplierPayment;
 use App\Actions\Purchasing\VoidSupplierPayment;
 use App\Enums\PaymentMethod;
+use App\Filament\Concerns\TranslatesPageLabels;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
 use App\Models\User;
@@ -32,6 +33,8 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  */
 class SupplierPayablesPage extends Page
 {
+    use TranslatesPageLabels;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBanknotes;
 
     protected static string|\UnitEnum|null $navigationGroup = 'Purchasing';
@@ -73,11 +76,11 @@ class SupplierPayablesPage extends Page
     {
         return Action::make('pay')
             ->label('Record payment')
-            ->modalHeading(fn (array $arguments) => 'Pay '.($this->supplier($arguments)->name ?? 'supplier'))
+            ->modalHeading(fn (array $arguments) => __('Pay :name', ['name' => $this->supplier($arguments)->name ?? __('supplier')]))
             ->visible(fn () => auth()->user()?->can('payables.pay') ?? false)
             ->schema([
                 TextInput::make('amount')->required()->integer()->minValue(1)->maxValue(Money::MAX)->suffix('₫'),
-                Select::make('method')->options(['cash' => 'Cash', 'bank_transfer' => 'Bank transfer'])->default('bank_transfer')->required(),
+                Select::make('method')->options(['cash' => __('Cash'), 'bank_transfer' => __('Bank transfer')])->default('bank_transfer')->required(),
                 DatePicker::make('paid_at')->default(ReportPeriod::today()->toDateString())->maxDate(ReportPeriod::today()->toDateString())->required(),
                 TextInput::make('reference')->maxLength(100),
                 Textarea::make('note')->maxLength(500),
@@ -103,12 +106,12 @@ class SupplierPayablesPage extends Page
                         $data['note'] ?? null,
                     );
                 } catch (ValidationException $e) {
-                    Notification::make()->danger()->title(collect($e->errors())->flatten()->first())->send();
+                    Notification::make()->danger()->title(__(collect($e->errors())->flatten()->first()))->send();
                     $action->halt();
 
                     return;
                 }
-                Notification::make()->success()->title('Payment recorded')->send();
+                Notification::make()->success()->title(__('Payment recorded'))->send();
             });
     }
 
@@ -116,7 +119,7 @@ class SupplierPayablesPage extends Page
     {
         return Action::make('editPayment')
             ->label('Edit payment')
-            ->modalHeading('Edit payment')
+            ->modalHeading(__('Edit payment'))
             ->visible(fn () => auth()->user()?->can('payables.pay') ?? false)
             ->fillForm(function (array $arguments) {
                 $p = $this->payment($arguments);
@@ -131,7 +134,7 @@ class SupplierPayablesPage extends Page
             })
             ->schema([
                 TextInput::make('amount')->required()->integer()->minValue(1)->maxValue(Money::MAX)->suffix('₫'),
-                Select::make('method')->options(['cash' => 'Cash', 'bank_transfer' => 'Bank transfer'])->required(),
+                Select::make('method')->options(['cash' => __('Cash'), 'bank_transfer' => __('Bank transfer')])->required(),
                 DatePicker::make('paid_at')->maxDate(ReportPeriod::today()->toDateString())->required(),
                 TextInput::make('reference')->maxLength(100),
                 Textarea::make('note')->maxLength(500),
@@ -155,12 +158,12 @@ class SupplierPayablesPage extends Page
                     ]);
                 } catch (ValidationException|ConflictHttpException $e) {
                     $message = $e instanceof ValidationException ? collect($e->errors())->flatten()->first() : $e->getMessage();
-                    Notification::make()->danger()->title((string) $message)->send();
+                    Notification::make()->danger()->title(__((string) $message))->send();
                     $action->halt();
 
                     return;
                 }
-                Notification::make()->success()->title('Payment updated')->send();
+                Notification::make()->success()->title(__('Payment updated'))->send();
             });
     }
 
@@ -170,7 +173,7 @@ class SupplierPayablesPage extends Page
             ->label('Void payment')
             ->color('danger')
             ->requiresConfirmation()
-            ->modalDescription('The payment stays in the ledger, struck out, and the amount counts as owed again.')
+            ->modalDescription(__('The payment stays in the ledger, struck out, and the amount counts as owed again.'))
             ->visible(fn () => auth()->user()?->can('payables.pay') ?? false)
             ->schema([Textarea::make('reason')->required()->maxLength(500)])
             ->action(function (array $data, array $arguments, Action $action) {
@@ -185,12 +188,12 @@ class SupplierPayablesPage extends Page
                 try {
                     app(VoidSupplierPayment::class)->execute($payment, $user, $data['reason']);
                 } catch (ConflictHttpException $e) {
-                    Notification::make()->danger()->title($e->getMessage())->send();
+                    Notification::make()->danger()->title(__($e->getMessage()))->send();
                     $action->halt();
 
                     return;
                 }
-                Notification::make()->success()->title('Payment voided')->send();
+                Notification::make()->success()->title(__('Payment voided'))->send();
             });
     }
 

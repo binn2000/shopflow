@@ -8,6 +8,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../domain/staff.dart';
 import 'staff_controller.dart';
 import 'staff_form_dialog.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// The company's staff (users.view to look, users.manage to add, edit, deactivate and delete).
 class StaffPage extends ConsumerStatefulWidget {
@@ -37,11 +38,11 @@ class _StaffPageState extends ConsumerState<StaffPage> {
     final roles = ref.watch(staffRolesProvider).valueOrNull ?? const [];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Staff')),
+      appBar: AppBar(title: Text(context.l10n.navStaff)),
       floatingActionButton: canManage
           ? FloatingActionButton(
               key: const Key('staff-new'),
-              tooltip: 'New user',
+              tooltip: context.l10n.staffNewTooltip,
               onPressed: () => showDialog<StaffMember>(
                 context: context,
                 builder: (_) => const StaffFormDialog(),
@@ -56,9 +57,9 @@ class _StaffPageState extends ConsumerState<StaffPage> {
             child: TextField(
               key: const Key('staff-search'),
               controller: _search,
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Name or email',
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: context.l10n.staffSearchHint,
               ),
               textInputAction: TextInputAction.search,
               onSubmitted: (v) => setState(() => _query = v.trim()),
@@ -71,14 +72,14 @@ class _StaffPageState extends ConsumerState<StaffPage> {
                 spacing: 8,
                 children: [
                   ChoiceChip(
-                    label: const Text('All'),
+                    label: Text(context.l10n.commonAll),
                     selected: _role == null,
                     onSelected: (_) => setState(() => _role = null),
                   ),
                   for (final r in roles)
                     ChoiceChip(
                       key: ValueKey('staff-filter-${r.name}'),
-                      label: Text(r.label),
+                      label: Text(r.localized(context.l10n)),
                       selected: _role == r.name,
                       onSelected: (_) => setState(() => _role = r.name),
                     ),
@@ -92,14 +93,16 @@ class _StaffPageState extends ConsumerState<StaffPage> {
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (e, _) => StateMessage(
                   icon: Icons.error_outline,
-                  text: e is ApiException ? e.message : 'Something went wrong',
-                  actionLabel: 'Retry',
+                  text: e is ApiException
+                      ? e.message
+                      : context.l10n.commonSomethingWentWrong,
+                  actionLabel: context.l10n.commonRetry,
                   onAction: () => ref.invalidate(staffListProvider(filter)),
                 ),
                 data: (page) => page.items.isEmpty
-                    ? const StateMessage(
+                    ? StateMessage(
                         icon: Icons.people_outline,
-                        text: 'No users found',
+                        text: context.l10n.staffEmpty,
                       )
                     : PagedListView<StaffMember>(
                         list: page,
@@ -130,9 +133,9 @@ class _StaffPageState extends ConsumerState<StaffPage> {
           Flexible(child: Text(m.name)),
           if (!m.isActive) ...[
             const SizedBox(width: 8),
-            const Chip(
-              key: Key('staff-inactive'),
-              label: Text('Inactive'),
+            Chip(
+              key: const Key('staff-inactive'),
+              label: Text(context.l10n.stockInactive),
               visualDensity: VisualDensity.compact,
             ),
           ],
@@ -141,9 +144,9 @@ class _StaffPageState extends ConsumerState<StaffPage> {
       subtitle: Text(
         [
           m.email,
-          m.roles.map((r) => r.label).join(', '),
+          m.roles.map((r) => r.localized(context.l10n)).join(', '),
           if (m.accessAll)
-            'all stores'
+            context.l10n.staffAllStores
           else if (m.stores.isNotEmpty)
             m.stores.map((s) => s.name).join(', '),
         ].join(' · '),
@@ -157,12 +160,22 @@ class _StaffPageState extends ConsumerState<StaffPage> {
                 _ => _delete(context, m),
               },
               itemBuilder: (_) => [
-                const PopupMenuItem(value: 'edit', child: Text('Edit')),
+                PopupMenuItem(
+                  value: 'edit',
+                  child: Text(context.l10n.commonEdit),
+                ),
                 PopupMenuItem(
                   value: 'toggle',
-                  child: Text(m.isActive ? 'Deactivate' : 'Activate'),
+                  child: Text(
+                    m.isActive
+                        ? context.l10n.staffDeactivate
+                        : context.l10n.staffActivate,
+                  ),
                 ),
-                const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                PopupMenuItem(
+                  value: 'delete',
+                  child: Text(context.l10n.commonDelete),
+                ),
               ],
             )
           : null,
@@ -178,6 +191,7 @@ class _StaffPageState extends ConsumerState<StaffPage> {
 
   Future<void> _toggle(BuildContext context, StaffMember m) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     try {
       await ref
           .read(staffActionsProvider)
@@ -195,8 +209,8 @@ class _StaffPageState extends ConsumerState<StaffPage> {
         SnackBar(
           content: Text(
             m.isActive
-                ? '${m.name} was deactivated'
-                : '${m.name} is active again',
+                ? l10n.staffWasDeactivated(m.name)
+                : l10n.staffActiveAgain(m.name),
           ),
         ),
       );
@@ -210,20 +224,17 @@ class _StaffPageState extends ConsumerState<StaffPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete user?'),
-        content: Text(
-          '"${m.name}" will be removed. A user with sales or documents '
-          'cannot be deleted: deactivate the account instead.',
-        ),
+        title: Text(ctx.l10n.staffDeleteQ),
+        content: Text(ctx.l10n.staffDeleteBody(m.name)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(ctx.l10n.commonCancel),
           ),
           FilledButton(
             key: const Key('staff-delete-confirm'),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: Text(ctx.l10n.commonDelete),
           ),
         ],
       ),

@@ -9,6 +9,7 @@ use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasTenants;
 use Filament\Panel;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,9 +22,9 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['name', 'email', 'password', 'is_active'])]
+#[Fillable(['name', 'email', 'password', 'is_active', 'locale'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable implements FilamentUser, HasTenants
+class User extends Authenticatable implements FilamentUser, HasLocalePreference, HasTenants
 {
     /** @use HasFactory<UserFactory> */
     use Audited, HasApiTokens, HasFactory, Notifiable;
@@ -40,6 +41,12 @@ class User extends Authenticatable implements FilamentUser, HasTenants
             'is_active' => 'boolean',
             'password' => 'hashed',
         ];
+    }
+
+    /** Language of queued notifications and mail for this user (the app's own `locale` is the fallback). */
+    public function preferredLocale(): ?string
+    {
+        return $this->locale;
     }
 
     /** @return BelongsTo<Company, $this> */

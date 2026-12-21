@@ -44,12 +44,12 @@ class RecordSupplierPayment
 
             $owed = Payables::forSupplier($supplier->id)['balance'];
             if ($amount > $owed) {
-                throw ValidationException::withMessages(['amount' => 'Only '.Money::format(max(0, $owed)).' is owed to this supplier.']);
+                throw ValidationException::withMessages(['amount' => __('Only :amount is owed to this supplier.', ['amount' => Money::format(max(0, $owed))])]);
             }
             if ($order !== null) {
                 $orderOwed = Payables::forPurchaseOrder($order->id)['balance'];
                 if ($amount > $orderOwed) {
-                    throw ValidationException::withMessages(['amount' => 'Only '.Money::format(max(0, $orderOwed))." is owed on {$order->code}."]);
+                    throw ValidationException::withMessages(['amount' => __('Only :amount is owed on :code.', ['amount' => Money::format(max(0, $orderOwed)), 'code' => $order->code])]);
                 }
             }
 
@@ -81,9 +81,10 @@ class RecordSupplierPayment
                 $supplier->company_id,
                 $order?->store_id,
                 'supplier_paid',
-                "Payment recorded to {$supplier->name}",
-                "{$payment->code}: {$amount} VND by {$method->value}.",
+                'Payment recorded to :supplier',
+                ':code: :amount VND by :method.',
                 ['store_id' => $order?->store_id, 'supplier_id' => $supplier->id, 'supplier_payment_id' => $payment->id, 'purchase_order_id' => $order?->id],
+                ['supplier' => $supplier->name, 'code' => $payment->code, 'amount' => $amount, 'method' => $method->value],
             );
 
             return $payment;

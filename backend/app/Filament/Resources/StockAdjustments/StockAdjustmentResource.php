@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\StockAdjustments;
 
+use App\Filament\Concerns\TranslatesResourceLabels;
 use App\Filament\Resources\StockAdjustments\Pages\CreateStockAdjustment;
 use App\Filament\Resources\StockAdjustments\Pages\ListStockAdjustments;
 use App\Filament\Resources\StockAdjustments\Pages\ViewStockAdjustment;
@@ -24,6 +25,8 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class StockAdjustmentResource extends Resource
 {
+    use TranslatesResourceLabels;
+
     protected static ?string $model = StockAdjustment::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAdjustmentsHorizontal;

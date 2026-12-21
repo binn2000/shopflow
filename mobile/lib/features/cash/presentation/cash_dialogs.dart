@@ -6,6 +6,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/utils/money.dart';
 import '../domain/cash_shift.dart';
 import 'cash_controller.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 String _firstError(ApiException e) =>
     e.errors.values
@@ -56,7 +57,7 @@ class _OpenShiftDialogState extends ConsumerState<OpenShiftDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Open the cash drawer'),
+    title: Text(context.l10n.cashOpenDialogTitle),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -65,8 +66,8 @@ class _OpenShiftDialogState extends ConsumerState<OpenShiftDialog> {
           controller: _float,
           keyboardType: TextInputType.number,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: const InputDecoration(
-            labelText: 'Cash in the drawer now (float)',
+          decoration: InputDecoration(
+            labelText: context.l10n.cashFloatLabel,
             suffixText: '₫',
           ),
           onChanged: (_) => setState(() {}),
@@ -75,7 +76,7 @@ class _OpenShiftDialogState extends ConsumerState<OpenShiftDialog> {
           key: const Key('open-note'),
           controller: _note,
           maxLength: 255,
-          decoration: const InputDecoration(labelText: 'Note (optional)'),
+          decoration: InputDecoration(labelText: context.l10n.cashNoteOptional),
         ),
         if (_error != null)
           Text(
@@ -88,12 +89,12 @@ class _OpenShiftDialogState extends ConsumerState<OpenShiftDialog> {
     actions: [
       TextButton(
         onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-        child: const Text('Cancel'),
+        child: Text(context.l10n.commonCancel),
       ),
       FilledButton(
         key: const Key('open-confirm'),
         onPressed: _busy || int.tryParse(_float.text) == null ? null : _open,
-        child: const Text('Open'),
+        child: Text(context.l10n.cashOpenSubmit),
       ),
     ],
   );
@@ -136,8 +137,9 @@ class _MovementDialogState extends ConsumerState<MovementDialog> {
   Future<void> _save() async {
     if (_type == CashMovementType.payOut && _value > widget.expectedCash) {
       setState(
-        () => _error =
-            'The drawer should hold ${formatVnd(widget.expectedCash)}; you cannot take out more.',
+        () => _error = context.l10n.cashMovementTooMuch(
+          formatVnd(widget.expectedCash),
+        ),
       );
       return;
     }
@@ -165,7 +167,7 @@ class _MovementDialogState extends ConsumerState<MovementDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Cash in or out'),
+    title: Text(context.l10n.cashMovementTitle),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -173,7 +175,7 @@ class _MovementDialogState extends ConsumerState<MovementDialog> {
           key: const Key('movement-type'),
           segments: [
             for (final t in CashMovementType.values)
-              ButtonSegment(value: t, label: Text(t.label)),
+              ButtonSegment(value: t, label: Text(t.localized(context.l10n))),
           ],
           selected: {_type},
           onSelectionChanged: (s) => setState(() => _type = s.first),
@@ -183,8 +185,8 @@ class _MovementDialogState extends ConsumerState<MovementDialog> {
           controller: _amount,
           keyboardType: TextInputType.number,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: const InputDecoration(
-            labelText: 'Amount',
+          decoration: InputDecoration(
+            labelText: context.l10n.commonAmount,
             suffixText: '₫',
           ),
           onChanged: (_) => setState(() {}),
@@ -193,9 +195,9 @@ class _MovementDialogState extends ConsumerState<MovementDialog> {
           key: const Key('movement-reason'),
           controller: _reason,
           maxLength: 255,
-          decoration: const InputDecoration(
-            labelText: 'Reason',
-            helperText: 'e.g. bank deposit, extra change from the safe',
+          decoration: InputDecoration(
+            labelText: context.l10n.commonReason,
+            helperText: context.l10n.cashMovementReasonHint,
           ),
           onChanged: (_) => setState(() {}),
         ),
@@ -210,12 +212,12 @@ class _MovementDialogState extends ConsumerState<MovementDialog> {
     actions: [
       TextButton(
         onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-        child: const Text('Cancel'),
+        child: Text(context.l10n.commonCancel),
       ),
       FilledButton(
         key: const Key('movement-save'),
         onPressed: _busy || !_valid ? null : _save,
-        child: const Text('Save'),
+        child: Text(context.l10n.commonSave),
       ),
     ],
   );
@@ -277,12 +279,12 @@ class _CloseShiftDialogState extends ConsumerState<CloseShiftDialog> {
   Widget build(BuildContext context) {
     final diff = _difference;
     return AlertDialog(
-      title: const Text('Close the cash drawer'),
+      title: Text(context.l10n.cashCloseDialogTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'Expected in the drawer: ${formatVnd(_expected)}',
+            context.l10n.cashExpectedInDrawerValue(formatVnd(_expected)),
             key: const Key('close-expected'),
           ),
           TextField(
@@ -290,8 +292,8 @@ class _CloseShiftDialogState extends ConsumerState<CloseShiftDialog> {
             controller: _counted,
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: const InputDecoration(
-              labelText: 'Cash counted',
+            decoration: InputDecoration(
+              labelText: context.l10n.cashCountedCash,
               suffixText: '₫',
             ),
             onChanged: (_) => setState(() {}),
@@ -301,8 +303,8 @@ class _CloseShiftDialogState extends ConsumerState<CloseShiftDialog> {
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 diff < 0
-                    ? 'Short by ${formatVnd(-diff)}'
-                    : 'Over by ${formatVnd(diff)}',
+                    ? context.l10n.cashShortBy(formatVnd(-diff))
+                    : context.l10n.cashOverBy(formatVnd(diff)),
                 key: const Key('close-difference'),
                 style: TextStyle(
                   color: diff < 0
@@ -317,8 +319,8 @@ class _CloseShiftDialogState extends ConsumerState<CloseShiftDialog> {
               key: const Key('close-note'),
               controller: _note,
               maxLength: 500,
-              decoration: const InputDecoration(
-                labelText: 'Why is it different?',
+              decoration: InputDecoration(
+                labelText: context.l10n.cashWhyDifferent,
               ),
               onChanged: (_) => setState(() {}),
             ),
@@ -333,12 +335,12 @@ class _CloseShiftDialogState extends ConsumerState<CloseShiftDialog> {
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.commonCancel),
         ),
         FilledButton(
           key: const Key('close-confirm'),
           onPressed: _busy || !_valid ? null : _close,
-          child: const Text('Close drawer'),
+          child: Text(context.l10n.cashCloseSubmit),
         ),
       ],
     );

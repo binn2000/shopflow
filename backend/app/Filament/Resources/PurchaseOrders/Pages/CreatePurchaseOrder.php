@@ -34,7 +34,7 @@ class CreatePurchaseOrder extends CreateRecord
         $supplier = Supplier::query()->where('company_id', $tenant)->find($data['supplier_id']);
         // Server-side: the user must work in the receiving store.
         if ($store === null || $supplier === null || ! $user->canAccessStore($store)) {
-            Notification::make()->danger()->title('You cannot order for this store.')->send();
+            Notification::make()->danger()->title(__('You cannot order for this store.'))->send();
 
             throw new Halt;
         }

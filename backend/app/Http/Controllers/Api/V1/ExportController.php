@@ -45,7 +45,7 @@ class ExportController extends Controller
 
         $max = (int) config('exports.max_pending_per_user');
         if (Export::query()->where('user_id', $user->id)->whereIn('status', [ExportStatus::Pending->value, ExportStatus::Processing->value])->count() >= $max) {
-            throw ValidationException::withMessages(['type' => "You already have {$max} exports in progress. Wait for one to finish."]);
+            throw ValidationException::withMessages(['type' => __('You already have :max exports in progress. Wait for one to finish.', ['max' => $max])]);
         }
 
         $export = new Export;

@@ -7,6 +7,7 @@ import '../../../shared/widgets/state_message.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/stock_transfer.dart';
 import 'transfers_controller.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 class TransfersPage extends ConsumerStatefulWidget {
   const TransfersPage({super.key});
@@ -27,10 +28,10 @@ class _TransfersPageState extends ConsumerState<TransfersPage> {
 
     if (storeId == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Transfers')),
-        body: const StateMessage(
+        appBar: AppBar(title: Text(context.l10n.navTransfers)),
+        body: StateMessage(
           icon: Icons.store_outlined,
-          text: 'You are not assigned to any store',
+          text: context.l10n.posNotAssigned,
         ),
       );
     }
@@ -38,11 +39,11 @@ class _TransfersPageState extends ConsumerState<TransfersPage> {
     final list = ref.watch(transferListProvider(key));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Transfers')),
+      appBar: AppBar(title: Text(context.l10n.navTransfers)),
       floatingActionButton: canAdjust
           ? FloatingActionButton.extended(
               icon: const Icon(Icons.local_shipping_outlined),
-              label: const Text('Send stock'),
+              label: Text(context.l10n.transfersSendStock),
               onPressed: () => context.push('/transfers/$storeId/new'),
             )
           : null,
@@ -54,7 +55,9 @@ class _TransfersPageState extends ConsumerState<TransfersPage> {
               child: DropdownButtonFormField<int>(
                 key: const Key('transfer-store'),
                 initialValue: storeId,
-                decoration: const InputDecoration(labelText: 'Store'),
+                decoration: InputDecoration(
+                  labelText: context.l10n.commonStore,
+                ),
                 items: [
                   for (final s in stores)
                     DropdownMenuItem(value: s.id, child: Text(s.name)),
@@ -66,14 +69,14 @@ class _TransfersPageState extends ConsumerState<TransfersPage> {
           Padding(
             padding: const EdgeInsets.all(12),
             child: SegmentedButton<TransferDirection>(
-              segments: const [
+              segments: [
                 ButtonSegment(
                   value: TransferDirection.incoming,
-                  label: Text('Incoming'),
+                  label: Text(context.l10n.transfersIncoming),
                 ),
                 ButtonSegment(
                   value: TransferDirection.outgoing,
-                  label: Text('Outgoing'),
+                  label: Text(context.l10n.transfersOutgoing),
                 ),
               ],
               selected: {_direction},
@@ -87,14 +90,16 @@ class _TransfersPageState extends ConsumerState<TransfersPage> {
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (e, _) => StateMessage(
                   icon: Icons.error_outline,
-                  text: e is ApiException ? e.message : 'Something went wrong',
-                  actionLabel: 'Retry',
+                  text: e is ApiException
+                      ? e.message
+                      : context.l10n.commonSomethingWentWrong,
+                  actionLabel: context.l10n.commonRetry,
                   onAction: () => ref.invalidate(transferListProvider(key)),
                 ),
                 data: (items) => items.isEmpty
-                    ? const StateMessage(
+                    ? StateMessage(
                         icon: Icons.local_shipping_outlined,
-                        text: 'No transfers',
+                        text: context.l10n.transfersEmpty,
                       )
                     : ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
@@ -105,7 +110,11 @@ class _TransfersPageState extends ConsumerState<TransfersPage> {
                           return ListTile(
                             title: Text(t.code),
                             subtitle: Text(
-                              '${t.from.name} → ${t.to.name} · ${t.itemsCount} lines',
+                              context.l10n.transfersRoute(
+                                t.from.name,
+                                t.to.name,
+                                t.itemsCount,
+                              ),
                             ),
                             trailing: TransferStatusChip(t.status),
                             onTap: () =>
@@ -134,7 +143,7 @@ class TransferStatusChip extends StatelessWidget {
       TransferStatus.cancelled => Colors.grey,
     };
     return Chip(
-      label: Text(status.label),
+      label: Text(status.localized(context.l10n)),
       side: BorderSide(color: color),
       labelStyle: TextStyle(color: color.shade800),
       visualDensity: VisualDensity.compact,

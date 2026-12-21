@@ -8,6 +8,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../domain/stock_transfer.dart';
 import 'transfers_controller.dart';
 import 'transfers_page.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// Transfer detail seen from [storeId]. Destination can receive, source can cancel
 /// (the API enforces the same rules).
@@ -33,12 +34,16 @@ class TransferDetailPage extends ConsumerWidget {
         false;
 
     return Scaffold(
-      appBar: AppBar(title: Text(detail.valueOrNull?.code ?? 'Transfer')),
+      appBar: AppBar(
+        title: Text(detail.valueOrNull?.code ?? context.l10n.transferTitle),
+      ),
       body: detail.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => StateMessage(
           icon: Icons.error_outline,
-          text: e is ApiException ? e.message : 'Something went wrong',
+          text: e is ApiException
+              ? e.message
+              : context.l10n.commonSomethingWentWrong,
         ),
         data: (t) {
           final open = t.status == TransferStatus.inTransit && canAdjust;
@@ -56,10 +61,11 @@ class TransferDetailPage extends ConsumerWidget {
                   TransferStatusChip(t.status),
                 ],
               ),
-              if (t.sentBy != null) Text('Sent by ${t.sentBy}'),
-              if (t.note != null) Text('Note: ${t.note}'),
+              if (t.sentBy != null)
+                Text(context.l10n.transferSentBy(t.sentBy!)),
+              if (t.note != null) Text(context.l10n.poNoteLine(t.note!)),
               if (t.receiveNote != null)
-                Text('Receiving note: ${t.receiveNote}'),
+                Text(context.l10n.transferReceivingNote(t.receiveNote!)),
               const Divider(height: 24),
               for (final item in t.items)
                 ListTile(
@@ -68,8 +74,11 @@ class TransferDetailPage extends ConsumerWidget {
                   subtitle: Text(item.sku),
                   trailing: Text(
                     item.quantityReceived == null
-                        ? 'Sent ${item.quantitySent}'
-                        : 'Received ${item.quantityReceived}/${item.quantitySent}',
+                        ? context.l10n.transferLineSent(item.quantitySent)
+                        : context.l10n.transferLineReceived(
+                            item.quantityReceived!,
+                            item.quantitySent,
+                          ),
                     style: TextStyle(
                       color: (item.shortage ?? 0) > 0 ? Colors.red : null,
                     ),
@@ -79,7 +88,7 @@ class TransferDetailPage extends ConsumerWidget {
               if (open && t.to.id == storeId)
                 FilledButton.icon(
                   icon: const Icon(Icons.inventory),
-                  label: const Text('Receive'),
+                  label: Text(context.l10n.transferReceive),
                   onPressed: () => showDialog<void>(
                     context: context,
                     builder: (_) =>
@@ -89,7 +98,7 @@ class TransferDetailPage extends ConsumerWidget {
               if (open && t.from.id == storeId)
                 OutlinedButton.icon(
                   icon: const Icon(Icons.cancel_outlined),
-                  label: const Text('Cancel transfer'),
+                  label: Text(context.l10n.transferCancel),
                   onPressed: () => _cancel(context, ref, t),
                 ),
             ],
@@ -105,19 +114,20 @@ class TransferDetailPage extends ConsumerWidget {
     StockTransfer t,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Cancel transfer?'),
-        content: const Text('All sent quantities go back into this store.'),
+        title: Text(ctx.l10n.transferCancelQuestion),
+        content: Text(ctx.l10n.transferCancelExplain),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Keep'),
+            child: Text(ctx.l10n.orderKeep),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Cancel transfer'),
+            child: Text(ctx.l10n.transferCancel),
           ),
         ],
       ),
@@ -125,9 +135,7 @@ class TransferDetailPage extends ConsumerWidget {
     if (ok != true) return;
     try {
       await ref.read(transferActionsProvider).cancel(storeId, t.id);
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Transfer cancelled')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(l10n.transferCancelled)));
     } on ApiException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
     }
@@ -189,7 +197,7 @@ class _ReceiveDialogState extends ConsumerState<_ReceiveDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Receive stock'),
+      title: Text(context.l10n.transferReceiveTitle),
       content: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -204,13 +212,17 @@ class _ReceiveDialogState extends ConsumerState<_ReceiveDialog> {
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   decoration: InputDecoration(
                     labelText: item.name,
-                    helperText: 'Sent ${item.quantitySent}',
+                    helperText: context.l10n.transferLineSent(
+                      item.quantitySent,
+                    ),
                   ),
                   validator: (v) {
                     final n = int.tryParse(v ?? '');
-                    if (n == null) return 'Enter a quantity';
+                    if (n == null) return context.l10n.adjustEnterQty;
                     if (n > item.quantitySent) {
-                      return 'Cannot exceed ${item.quantitySent}';
+                      return context.l10n.transferCannotExceed(
+                        item.quantitySent,
+                      );
                     }
                     return null;
                   },
@@ -218,7 +230,7 @@ class _ReceiveDialogState extends ConsumerState<_ReceiveDialog> {
               TextField(
                 controller: _note,
                 maxLength: 500,
-                decoration: const InputDecoration(labelText: 'Note'),
+                decoration: InputDecoration(labelText: context.l10n.commonNote),
               ),
               if (_error != null)
                 Text(
@@ -232,11 +244,11 @@ class _ReceiveDialogState extends ConsumerState<_ReceiveDialog> {
       actions: [
         TextButton(
           onPressed: _saving ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.commonCancel),
         ),
         FilledButton(
           onPressed: _saving ? null : _submit,
-          child: const Text('Confirm receipt'),
+          child: Text(context.l10n.transferConfirmReceipt),
         ),
       ],
     );

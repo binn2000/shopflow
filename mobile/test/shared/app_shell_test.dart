@@ -13,6 +13,8 @@ import 'package:mobile/shared/layout/nav_destinations.dart';
 import '../features/auth/fakes.dart';
 import '../features/reports/report_fixtures.dart';
 import '../support/fakes.dart';
+import 'package:mobile/l10n/app_localizations.dart';
+import 'package:mobile/l10n/app_localizations_en.dart';
 
 const _store = UserStore(id: 1, name: 'Main', code: 'MAIN');
 
@@ -93,7 +95,11 @@ Future<FakeAuthRepository> _pump(
           notifications ?? FakeNotificationRepository(),
         ),
       ],
-      child: MaterialApp.router(routerConfig: router),
+      child: MaterialApp.router(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: router,
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -109,8 +115,9 @@ List<String> _railLabels(WidgetTester tester) => tester
 void main() {
   group('navigation destinations', () {
     test('each user sees only the sections their permissions open', () {
-      List<String> labels(Set<String> p) =>
-          destinationsFor(_user(p)).map((d) => d.label).toList();
+      List<String> labels(Set<String> p) => destinationsFor(
+        _user(p),
+      ).map((d) => d.label(AppLocalizationsEn())).toList();
 
       expect(labels(const {}), ['Home', 'Notifications', 'My account']);
       expect(labels(_cashier), [
@@ -424,7 +431,11 @@ void main() {
         overrides: [
           authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
         ],
-        child: MaterialApp.router(routerConfig: router),
+        child: MaterialApp.router(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: router,
+        ),
       ),
     );
     await tester.pumpAndSettle();

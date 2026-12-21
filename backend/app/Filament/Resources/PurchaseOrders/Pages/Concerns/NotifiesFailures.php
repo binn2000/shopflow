@@ -23,7 +23,7 @@ trait NotifiesFailures
             return $callback();
         } catch (ValidationException|ConflictHttpException $e) {
             $message = $e instanceof ValidationException ? collect($e->errors())->flatten()->first() : $e->getMessage();
-            Notification::make()->danger()->title((string) $message)->persistent()->send();
+            Notification::make()->danger()->title(__((string) $message))->persistent()->send();
 
             throw new Halt;
         }

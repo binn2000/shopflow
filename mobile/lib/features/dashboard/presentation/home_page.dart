@@ -10,6 +10,7 @@ import '../../notifications/presentation/notifications_controller.dart';
 import '../../reports/presentation/dashboard_card.dart';
 import '../../reports/presentation/dashboard_panel.dart';
 import '../../reports/presentation/reports_controller.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// Landing page after login. Phones: today's numbers, then the menu. Wide screens (the navigation rail is
 /// the menu): the full dashboard for managers, shortcuts for everyone else.
@@ -85,7 +86,7 @@ class _PhoneHome extends StatelessWidget {
         for (final d in destinations) ...[
           ListTile(
             leading: Icon(d.icon),
-            title: Text(d.label),
+            title: Text(d.label(context.l10n)),
             onTap: () => context.push(d.path),
           ),
           if (d.path == '/products')
@@ -159,7 +160,7 @@ class _WideHome extends ConsumerWidget {
                           children: [
                             Icon(d.icon),
                             const SizedBox(width: 12),
-                            Expanded(child: Text(d.label)),
+                            Expanded(child: Text(d.label(context.l10n))),
                           ],
                         ),
                       ),

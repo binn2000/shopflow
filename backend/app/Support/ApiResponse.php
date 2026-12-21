@@ -19,7 +19,7 @@ final class ApiResponse
     {
         return response()->json([
             'success' => true,
-            'message' => $message,
+            'message' => __($message),
             'data' => $data ?? (object) [],
         ], $status);
     }
@@ -51,6 +51,21 @@ final class ApiResponse
     }
 
     /**
+     * Static English messages are looked up in lang/<locale>.json (ADR-034); anything without an entry (already
+     * translated validator messages, interpolated texts) passes through unchanged.
+     *
+     * @param  array<array-key, mixed>  $errors
+     * @return array<array-key, mixed>
+     */
+    private static function translate(array $errors): array
+    {
+        return array_map(
+            fn ($v) => is_array($v) ? self::translate($v) : (is_string($v) ? __($v) : $v),
+            $errors,
+        );
+    }
+
+    /**
      * @param  array<string, mixed>  $errors
      * @param  array<string, string>  $headers
      */
@@ -58,8 +73,8 @@ final class ApiResponse
     {
         return response()->json([
             'success' => false,
-            'message' => $message,
-            'errors' => (object) $errors,
+            'message' => __($message),
+            'errors' => (object) self::translate($errors),
         ], $status, $headers);
     }
 }

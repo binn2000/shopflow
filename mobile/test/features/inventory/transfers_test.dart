@@ -16,6 +16,7 @@ import 'package:mobile/features/products/presentation/products_controller.dart';
 
 import '../auth/fakes.dart';
 import 'fake_inventory_repository.dart';
+import 'package:mobile/l10n/app_localizations.dart';
 
 const _main = StoreRef(id: 1, name: 'Main Store', code: 'MAIN');
 const _branch = StoreRef(id: 2, name: 'Branch 1', code: 'BR01');
@@ -128,7 +129,11 @@ Future<FakeInventoryRepository> _pump(
           ),
         ),
       ],
-      child: MaterialApp.router(routerConfig: router),
+      child: MaterialApp.router(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: router,
+      ),
     ),
   );
   await tester.pumpAndSettle();
