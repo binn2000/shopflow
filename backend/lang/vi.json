@@ -542,5 +542,13 @@
   "Cash paid in or out": "Thu chi tiền mặt",
   "User roles / stores changed": "Đã đổi vai trò / cửa hàng của người dùng",
   "User signed out everywhere": "Đã đăng xuất người dùng khỏi mọi thiết bị",
-  "Return :code: refund :amount": "Trả hàng :code: hoàn :amount"
+  "Return :code: refund :amount": "Trả hàng :code: hoàn :amount",
+  "Receipt": "Hóa đơn",
+  "Tel": "ĐT",
+  "CANCELLED": "ĐÃ HỦY",
+  "Discounts": "Giảm giá",
+  "TOTAL": "TỔNG CỘNG",
+  "incl. VAT": "đã gồm VAT",
+  "Change due": "Tiền thừa",
+  "Thank you!": "Cảm ơn quý khách!"
 }

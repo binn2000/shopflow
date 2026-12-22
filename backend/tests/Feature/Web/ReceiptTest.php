@@ -58,4 +58,28 @@ class ReceiptTest extends TestCase
         $this->actingAs($this->userWithRole(P::MANAGER, Company::factory()->create(), []))->get("/receipts/{$order->id}")->assertNotFound();
         $this->actingAs($this->userWithRole(P::MANAGER, $company, []))->get("/receipts/{$order->id}")->assertForbidden();
     }
+
+    public function test_the_receipt_follows_the_language_of_the_user(): void
+    {
+        $this->seedRoles();
+        $company = Company::factory()->create();
+        $store = Store::factory()->for($company)->create();
+        $order = $this->sale($company, $store);
+        $this->app['auth']->forgetGuards();
+
+        $manager = $this->userWithRole(P::MANAGER, $company, [$store]);
+
+        $this->actingAs($manager)->get("/receipts/{$order->id}")
+            ->assertOk()->assertSee('Thank you!')->assertSee('Cash')->assertSee('lang="en"', false);
+
+        $manager->forceFill(['locale' => 'vi'])->save();
+        $this->actingAs($manager)->get("/receipts/{$order->id}")
+            ->assertOk()
+            ->assertSee('Cảm ơn quý khách!')
+            ->assertSee('Tiền mặt')
+            ->assertSee('Tiền thừa')
+            ->assertSee('TỔNG CỘNG')
+            ->assertSee('lang="vi"', false)
+            ->assertDontSee('Thank you!');
+    }
 }

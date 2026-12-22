@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Receipt {{ $order->code }}</title>
+    <title>{{ __('Receipt') }} {{ $order->code }}</title>
     <style>
         :root { color-scheme: light; }
         * { box-sizing: border-box; }
@@ -32,18 +32,18 @@
 @php
     $vnd = fn (int $v) => number_format($v, 0, ',', '.').' ₫';
     $local = $order->created_at->copy()->setTimezone(config('reports.timezone'));
-    $methods = ['cash' => 'Cash', 'bank_transfer' => 'Bank transfer', 'card' => 'Card'];
+    $methods = ['cash' => __('Cash'), 'bank_transfer' => __('Bank transfer'), 'card' => __('Card')];
 @endphp
 <div class="receipt">
     <h1>{{ $order->store->name }}</h1>
     @if ($order->store->address)<div class="center muted">{{ $order->store->address }}</div>@endif
-    @if ($order->store->phone)<div class="center muted">Tel {{ $order->store->phone }}</div>@endif
+    @if ($order->store->phone)<div class="center muted">{{ __('Tel') }} {{ $order->store->phone }}</div>@endif
     <hr>
-    <div>Receipt: <strong>{{ $order->code }}</strong></div>
+    <div>{{ __('Receipt') }}: <strong>{{ $order->code }}</strong></div>
     <div>{{ $local->format('d/m/Y H:i') }}</div>
-    <div>Cashier: {{ $order->cashier?->name ?? '—' }}</div>
-    @if ($order->customer)<div>Customer: {{ $order->customer->name }}@if ($order->customer->phone) · {{ $order->customer->phone }}@endif</div>@endif
-    @if ($order->status->value === 'cancelled')<div class="cancelled">CANCELLED</div>@endif
+    <div>{{ __('Cashier') }}: {{ $order->cashier?->name ?? '—' }}</div>
+    @if ($order->customer)<div>{{ __('Customer') }}: {{ $order->customer->name }}@if ($order->customer->phone) · {{ $order->customer->phone }}@endif</div>@endif
+    @if ($order->status->value === 'cancelled')<div class="cancelled">{{ __('CANCELLED') }}</div>@endif
     <hr>
     <table>
         @foreach ($order->items as $item)
@@ -55,18 +55,18 @@
                 <td class="num">{{ $vnd($item->gross) }}</td>
             </tr>
             @if ($item->line_discount > 0)
-                <tr><td class="muted">Line discount</td><td class="num">−{{ $vnd($item->line_discount) }}</td></tr>
+                <tr><td class="muted">{{ __('Line discount') }}</td><td class="num">−{{ $vnd($item->line_discount) }}</td></tr>
             @endif
         @endforeach
     </table>
     <hr>
     <table>
-        <tr><td>Subtotal</td><td class="num">{{ $vnd($order->gross_total) }}</td></tr>
+        <tr><td>{{ __('Subtotal') }}</td><td class="num">{{ $vnd($order->gross_total) }}</td></tr>
         @if ($order->line_discount_total + $order->order_discount > 0)
-            <tr><td>Discounts</td><td class="num">−{{ $vnd($order->line_discount_total + $order->order_discount) }}</td></tr>
+            <tr><td>{{ __('Discounts') }}</td><td class="num">−{{ $vnd($order->line_discount_total + $order->order_discount) }}</td></tr>
         @endif
-        <tr class="total"><td>TOTAL</td><td class="num">{{ $vnd($order->total) }}</td></tr>
-        <tr class="muted"><td>incl. VAT</td><td class="num">{{ $vnd($order->vat_total) }}</td></tr>
+        <tr class="total"><td>{{ __('TOTAL') }}</td><td class="num">{{ $vnd($order->total) }}</td></tr>
+        <tr class="muted"><td>{{ __('incl. VAT') }}</td><td class="num">{{ $vnd($order->vat_total) }}</td></tr>
     </table>
     <hr>
     <table>
@@ -77,12 +77,12 @@
             </tr>
         @endforeach
         @if ($order->change_due > 0)
-            <tr><td>Change</td><td class="num">{{ $vnd($order->change_due) }}</td></tr>
+            <tr><td>{{ __('Change due') }}</td><td class="num">{{ $vnd($order->change_due) }}</td></tr>
         @endif
     </table>
     @if ($order->returns->isNotEmpty())
         <hr>
-        <div>Returned:</div>
+        <div>{{ __('Returned') }}:</div>
         <table>
             @foreach ($order->returns as $return)
                 <tr><td>{{ $return->code }}</td><td class="num">−{{ $vnd($return->refund_amount) }}</td></tr>
@@ -90,8 +90,8 @@
         </table>
     @endif
     <hr>
-    <div class="center">Thank you!</div>
-    <div class="actions"><button onclick="window.print()">Print</button></div>
+    <div class="center">{{ __('Thank you!') }}</div>
+    <div class="actions"><button onclick="window.print()">{{ __('Print') }}</button></div>
 </div>
 </body>
 </html>
