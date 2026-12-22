@@ -14,6 +14,7 @@ import '../../../core/l10n/locale_controller.dart';
 IconData _icon(String kind) => switch (kind) {
   'low_stock' => Icons.inventory_2_outlined,
   'order_cancelled' => Icons.cancel_outlined,
+  'order_needs_review' => Icons.flag_outlined,
   'goods_received' => Icons.local_shipping_outlined,
   'export_ready' => Icons.download_done_outlined,
   _ => Icons.notifications_none,

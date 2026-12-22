@@ -567,5 +567,20 @@
   "offlineDiscardBody": "Khách đã thanh toán. Chỉ bỏ đơn sau khi bạn đã xử lý bằng cách khác.",
   "offlineSoldAt": "Bán lúc {time}",
   "offlineCatalogSize": "{count} sản phẩm lưu sẵn để bán offline",
-  "offlineOfflineScanMiss": "\"{code}\" không có trong danh mục offline của máy này"
+  "offlineOfflineScanMiss": "\"{code}\" không có trong danh mục offline của máy này",
+  "navReviews": "Cần kiểm tra",
+  "reviewsEmpty": "Không có đơn nào cần kiểm tra",
+  "customerOfflineList": "Đang offline: danh sách khách lưu trên máy",
+  "orderSoldOffline": "Bán offline, đồng bộ lúc {time}",
+  "orderReviewedBy": "{user} đã kiểm tra lúc {time}",
+  "orderMarkReviewed": "Đánh dấu đã kiểm tra",
+  "orderReviewNote": "Ghi chú (không bắt buộc)",
+  "orderReviewed": "Đã kiểm tra đơn",
+  "flagNegativeStock": "Tồn kho bị âm",
+  "flagPriceChanged": "Giá đã đổi sau khi bán",
+  "flagItemUnavailable": "Mặt hàng đã ngừng bán",
+  "flagCustomerUnavailable": "Khách hàng không còn hoạt động",
+  "flagClockAhead": "Đồng hồ máy bán chạy nhanh",
+  "flagClockSkewMinor": "Đồng hồ máy bán lệch",
+  "flagClockSkewMajor": "Đồng hồ máy bán lệch nhiều"
 }

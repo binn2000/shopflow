@@ -6,6 +6,7 @@ import '../../../core/utils/money.dart';
 import '../../../shared/widgets/state_message.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/order.dart';
+import '../domain/review_flag.dart';
 import 'orders_controller.dart';
 import 'orders_page.dart';
 import 'receipt_printer_provider.dart';
@@ -89,6 +90,50 @@ class OrderDetailPage extends ConsumerWidget {
                   ),
                   style: TextStyle(color: Colors.grey.shade700),
                 ),
+              if (o.isOffline) ...[
+                const SizedBox(height: 8),
+                Card(
+                  key: const Key('order-offline'),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.l10n.orderSoldOffline(
+                            o.syncedAt == null
+                                ? '—'
+                                : formatDateTime(o.syncedAt!),
+                          ),
+                        ),
+                        for (final f in o.reviewFlags)
+                          Text('• ${reviewFlagLabel(context.l10n, f)}'),
+                        if (o.reviewedAt != null)
+                          Text(
+                            [
+                              context.l10n.orderReviewedBy(
+                                o.reviewedBy ?? '—',
+                                formatDateTime(o.reviewedAt!),
+                              ),
+                              if (o.reviewNote != null) o.reviewNote!,
+                            ].join(' · '),
+                          ),
+                        if (o.needsReview &&
+                            (user?.can('orders.review') ?? false))
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: FilledButton.icon(
+                              key: const Key('order-review'),
+                              icon: const Icon(Icons.task_alt),
+                              label: Text(context.l10n.orderMarkReviewed),
+                              onPressed: () => _review(context, ref, o),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
               const Divider(height: 24),
               for (final i in o.items)
                 ListTile(
@@ -208,6 +253,24 @@ class OrderDetailPage extends ConsumerWidget {
     );
   }
 
+  Future<void> _review(BuildContext context, WidgetRef ref, Order o) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    final note = await showDialog<String>(
+      context: context,
+      builder: (_) => const _ReviewDialog(),
+    );
+    if (note == null) return;
+    try {
+      await ref
+          .read(orderActionsProvider)
+          .review(storeId, o.id, note.isEmpty ? null : note);
+      messenger.showSnackBar(SnackBar(content: Text(l10n.orderReviewed)));
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
   Future<void> _cancel(BuildContext context, WidgetRef ref, Order o) async {
     final messenger = ScaffoldMessenger.of(context);
     final l10n = context.l10n;
@@ -273,4 +336,43 @@ class _CancelDialogState extends State<_CancelDialog> {
       ],
     );
   }
+}
+
+class _ReviewDialog extends StatefulWidget {
+  const _ReviewDialog();
+
+  @override
+  State<_ReviewDialog> createState() => _ReviewDialogState();
+}
+
+class _ReviewDialogState extends State<_ReviewDialog> {
+  final _note = TextEditingController();
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(context.l10n.orderMarkReviewed),
+    content: TextField(
+      key: const Key('review-note'),
+      controller: _note,
+      maxLength: 500,
+      decoration: InputDecoration(labelText: context.l10n.orderReviewNote),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(context.l10n.commonClose),
+      ),
+      FilledButton(
+        key: const Key('review-confirm'),
+        onPressed: () => Navigator.pop(context, _note.text.trim()),
+        child: Text(context.l10n.orderMarkReviewed),
+      ),
+    ],
+  );
 }

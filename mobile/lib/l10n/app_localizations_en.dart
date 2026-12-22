@@ -1973,4 +1973,53 @@ class AppLocalizationsEn extends AppLocalizations {
   String offlineOfflineScanMiss(String code) {
     return '\"$code\" is not in this device\'s offline catalog';
   }
+
+  @override
+  String get navReviews => 'To review';
+
+  @override
+  String get reviewsEmpty => 'Nothing waiting for review';
+
+  @override
+  String get customerOfflineList => 'Offline: customers saved on this device';
+
+  @override
+  String orderSoldOffline(String time) {
+    return 'Sold offline, synced $time';
+  }
+
+  @override
+  String orderReviewedBy(String user, String time) {
+    return 'Reviewed by $user at $time';
+  }
+
+  @override
+  String get orderMarkReviewed => 'Mark as reviewed';
+
+  @override
+  String get orderReviewNote => 'Note (optional)';
+
+  @override
+  String get orderReviewed => 'Order reviewed';
+
+  @override
+  String get flagNegativeStock => 'Stock went below zero';
+
+  @override
+  String get flagPriceChanged => 'Price changed after the sale';
+
+  @override
+  String get flagItemUnavailable => 'Item no longer on sale';
+
+  @override
+  String get flagCustomerUnavailable => 'Customer no longer active';
+
+  @override
+  String get flagClockAhead => 'Till clock ahead';
+
+  @override
+  String get flagClockSkewMinor => 'Till clock off';
+
+  @override
+  String get flagClockSkewMajor => 'Till clock far off';
 }

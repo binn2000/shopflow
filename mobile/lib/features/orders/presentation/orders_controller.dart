@@ -39,6 +39,24 @@ class OrderListNotifier
       .list(arg.storeId, query: arg.query, status: arg.status, page: page);
 }
 
+/// Flagged offline sales of a store waiting for a manager, newest first.
+final reviewQueueProvider = AsyncNotifierProvider.autoDispose
+    .family<ReviewQueueNotifier, PagedList<Order>, int>(
+      ReviewQueueNotifier.new,
+    );
+
+class ReviewQueueNotifier
+    extends AutoDisposeFamilyAsyncNotifier<PagedList<Order>, int>
+    with PagedLoading<Order> {
+  @override
+  Future<PagedList<Order>> build(int arg) => loadFirstPage();
+
+  @override
+  Future<Paginated<Order>> fetchPage(int page) => ref
+      .read(orderRepositoryProvider)
+      .list(arg, needsReview: true, page: page);
+}
+
 final orderDetailProvider = FutureProvider.autoDispose.family<Order, OrderKey>(
   (ref, key) => ref.watch(orderRepositoryProvider).get(key.storeId, key.id),
 );
@@ -73,6 +91,15 @@ class OrderActions {
     _ref.invalidate(orderListProvider);
     _ref.invalidate(orderDetailProvider);
     return result;
+  }
+
+  Future<Order> review(int storeId, int id, String? note) async {
+    final order = await _ref
+        .read(orderRepositoryProvider)
+        .review(storeId, id, note);
+    _ref.invalidate(reviewQueueProvider);
+    _ref.invalidate(orderDetailProvider);
+    return order;
   }
 
   Future<Order> cancel(int storeId, int id, String reason) async {

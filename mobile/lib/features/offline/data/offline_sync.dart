@@ -96,6 +96,25 @@ class OfflineSync {
     return all.length;
   }
 
+  /// Downloads the active customers for picking at the till while offline.
+  Future<void> refreshCustomers() async {
+    final all = <Map<String, dynamic>>[];
+    var page = 1;
+    int last;
+    do {
+      final data = await apiRequest<Map<String, dynamic>>(
+        () => _dio.get<dynamic>(
+          '/customers',
+          queryParameters: {'page': page, 'per_page': 100, 'is_active': 1},
+        ),
+      );
+      all.addAll((data['items'] as List<dynamic>).cast<Map<String, dynamic>>());
+      last = (data['meta'] as Map<String, dynamic>)['last_page'] as int;
+      page++;
+    } while (page <= last);
+    await _store.replaceCustomers(all);
+  }
+
   /// No answer from the server, a server-side hiccup, throttling, or a lost session: try again later.
   static bool _isTransient(ApiException e) {
     final code = e.statusCode;

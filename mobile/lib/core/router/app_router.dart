@@ -12,6 +12,7 @@ import '../../features/customers/presentation/customers_page.dart';
 import '../../features/dashboard/presentation/home_page.dart';
 import '../../features/orders/presentation/order_detail_page.dart';
 import '../../features/orders/presentation/orders_page.dart';
+import '../../features/orders/presentation/review_queue_page.dart';
 import '../../features/pos/presentation/pos_page.dart';
 import '../../features/reports/presentation/reports_page.dart';
 import '../../features/purchases/presentation/new_purchase_order_page.dart';
@@ -144,6 +145,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: '/offline-sales',
             builder: (_, _) => const OfflineSalesPage(),
           ),
+          GoRoute(path: '/reviews', builder: (_, _) => const ReviewQueuePage()),
           GoRoute(
             path: '/orders',
             builder: (_, _) => const OrdersPage(),

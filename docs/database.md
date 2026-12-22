@@ -1,5 +1,7 @@
 # Database
 
+`orders.reviewed_at`, `reviewed_by` (nullable FK users), `review_note` (2026-12-22): who cleared a flagged offline sale.
+
 Engine: MariaDB 10.11 via Homebrew on :3307 (ADR-010). DB `shopflow`; tests use `shopflow_testing`. No Docker MySQL.
 
 ## Rules

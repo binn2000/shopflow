@@ -37,6 +37,12 @@ class OrderInfolist
                 TextEntry::make('cancelled_at')->dateTime()->placeholder(__('—')),
                 TextEntry::make('cancel_reason')->placeholder(__('—'))->columnSpan(2),
             ]),
+            Section::make()->columns(4)->visible(fn ($record) => ! empty($record->review_flags))->schema([
+                TextEntry::make('review_flags')->label(__('Flags'))->badge()->color('warning'),
+                TextEntry::make('reviewer.name')->label(__('Reviewed by'))->placeholder(__('—')),
+                TextEntry::make('reviewed_at')->label(__('Reviewed at'))->dateTime()->placeholder(__('—')),
+                TextEntry::make('review_note')->label(__('Review note'))->placeholder(__('—')),
+            ]),
             RepeatableEntry::make('items')
                 ->columns(6)
                 ->columnSpanFull()

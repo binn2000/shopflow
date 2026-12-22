@@ -4,17 +4,20 @@ namespace Tests\Feature\Api\V1\Orders;
 
 use App\Enums\InventoryTransactionType as T;
 use App\Models\Company;
+use App\Models\Customer;
 use App\Models\Inventory;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Store;
+use App\Notifications\OrderNeedsReviewNotification;
 use App\Services\InventoryService;
 use App\Services\StockLine;
 use App\Support\Authorization\PermissionCatalog as P;
 use App\Support\OfflineClock;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesUsersWithRoles;
@@ -175,6 +178,54 @@ class OfflineSaleTest extends TestCase
         $this->assertFalse($flags(7200)['review']);
         $this->assertSame(['clock_skew_major'], $flags(90000)['flags']);
         $this->assertTrue($flags(90000)['review']);
+    }
+
+    public function test_a_flagged_sale_notifies_only_those_who_can_review(): void
+    {
+        Notification::fake();
+        $company = $this->store->company;
+        $manager = $this->userWithRole(P::MANAGER, $company, [$this->store]);
+        $elsewhere = $this->userWithRole(P::MANAGER, $company, []);
+        $cashier = $this->userWithRole(P::CASHIER, $company, [$this->store]);
+        Sanctum::actingAs($cashier);
+
+        $this->postSale($this->sale())->assertCreated();
+        Notification::assertNothingSent();
+
+        $this->postSale($this->sale(qty: 5))->assertCreated()->assertJsonPath('data.needs_review', true);
+        Notification::assertSentTo($manager, OrderNeedsReviewNotification::class, fn ($n) => in_array('negative_stock', $n->flags, true));
+        Notification::assertNotSentTo($elsewhere, OrderNeedsReviewNotification::class);
+        Notification::assertNotSentTo($cashier, OrderNeedsReviewNotification::class);
+    }
+
+    public function test_a_manager_marks_a_flagged_sale_as_reviewed_once(): void
+    {
+        $company = $this->store->company;
+        $id = $this->postSale($this->sale(qty: 5))->assertCreated()->json('data.id');
+        $url = "/api/v1/stores/{$this->store->id}/orders/{$id}/review";
+
+        $this->postJson($url)->assertForbidden();   // the cashier
+
+        $manager = $this->userWithRole(P::MANAGER, $company, [$this->store]);
+        Sanctum::actingAs($manager);
+        $this->getJson("/api/v1/stores/{$this->store->id}/orders?needs_review=1")->assertOk()->assertJsonPath('data.meta.total', 1);
+        $this->postJson($url, ['note' => 'Counted the shelf'])->assertOk()
+            ->assertJsonPath('data.needs_review', false)
+            ->assertJsonPath('data.review_note', 'Counted the shelf')
+            ->assertJsonPath('data.reviewed_by.id', $manager->id)
+            ->assertJsonPath('data.review_flags', ['negative_stock']);
+        $this->getJson("/api/v1/stores/{$this->store->id}/orders?needs_review=1")->assertJsonPath('data.meta.total', 0);
+        $this->postJson($url)->assertStatus(409);
+    }
+
+    public function test_an_offline_sale_stands_when_its_customer_was_deactivated_meanwhile(): void
+    {
+        $customer = Customer::factory()->for($this->store->company)->create(['is_active' => false]);
+
+        $this->postSale($this->sale(['customer_id' => $customer->id]))->assertCreated()
+            ->assertJsonPath('data.customer.id', $customer->id)
+            ->assertJsonPath('data.review_flags', ['customer_unavailable'])
+            ->assertJsonPath('data.needs_review', false);
     }
 
     public function test_pos_config_tells_the_till_its_offline_limits(): void

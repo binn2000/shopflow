@@ -208,6 +208,14 @@ class Order {
     this.storePhone,
     this.returnedTotal = 0,
     this.returns = const [],
+    this.isOffline = false,
+    this.needsReview = false,
+    this.reviewFlags = const [],
+    this.deviceSoldAt,
+    this.syncedAt,
+    this.reviewedAt,
+    this.reviewedBy,
+    this.reviewNote,
   });
 
   final int id;
@@ -236,12 +244,24 @@ class Order {
   final int returnedTotal;
   final List<OrderReturn> returns;
 
+  /// Offline sale details (ADR-035).
+  final bool isOffline;
+  final bool needsReview;
+  final List<String> reviewFlags;
+  final DateTime? deviceSoldAt;
+  final DateTime? syncedAt;
+  final DateTime? reviewedAt;
+  final String? reviewedBy;
+  final String? reviewNote;
+
   /// Whether at least one unit can still be returned.
   bool get hasReturnableItems =>
       status == OrderStatus.completed && items.any((i) => i.returnable > 0);
 
   factory Order.fromJson(Map<String, dynamic> j) {
     String? name(Object? o) => (o as Map<String, dynamic>?)?['name'] as String?;
+    DateTime? time(Object? v) =>
+        v == null ? null : DateTime.parse(v as String).toLocal();
     final store = j['store'] as Map<String, dynamic>;
     return Order(
       id: j['id'] as int,
@@ -276,6 +296,15 @@ class Order {
       ],
       cancelReason: j['cancel_reason'] as String?,
       cancelledBy: name(j['cancelled_by']),
+      isOffline: j['is_offline'] as bool? ?? false,
+      needsReview: j['needs_review'] as bool? ?? false,
+      reviewFlags: (j['review_flags'] as List<dynamic>? ?? const [])
+          .cast<String>(),
+      deviceSoldAt: time(j['device_sold_at']),
+      syncedAt: time(j['synced_at']),
+      reviewedAt: time(j['reviewed_at']),
+      reviewedBy: name(j['reviewed_by']),
+      reviewNote: j['review_note'] as String?,
     );
   }
 }

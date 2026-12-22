@@ -14,6 +14,7 @@ class OrderRepositoryImpl implements OrderRepository {
     int storeId, {
     String? query,
     OrderStatus? status,
+    bool? needsReview,
     int page = 1,
   }) async => Paginated.fromJson(
     await apiRequest<Map<String, dynamic>>(
@@ -23,6 +24,7 @@ class OrderRepositoryImpl implements OrderRepository {
           'page': page,
           if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
           if (status != null) 'status': status.name,
+          if (needsReview != null) 'needs_review': needsReview ? 1 : 0,
         },
       ),
     ),
@@ -35,6 +37,17 @@ class OrderRepositoryImpl implements OrderRepository {
       () => _dio.get<dynamic>('/stores/$storeId/orders/$id'),
     ),
   );
+
+  @override
+  Future<Order> review(int storeId, int id, String? note) async =>
+      Order.fromJson(
+        await apiRequest<Map<String, dynamic>>(
+          () => _dio.post<dynamic>(
+            '/stores/$storeId/orders/$id/review',
+            data: {'note': note},
+          ),
+        ),
+      );
 
   @override
   Future<OrderReturn> returnItems(

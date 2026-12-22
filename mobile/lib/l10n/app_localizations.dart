@@ -3505,6 +3505,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'\"{code}\" is not in this device\'s offline catalog'**
   String offlineOfflineScanMiss(String code);
+
+  /// No description provided for @navReviews.
+  ///
+  /// In en, this message translates to:
+  /// **'To review'**
+  String get navReviews;
+
+  /// No description provided for @reviewsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing waiting for review'**
+  String get reviewsEmpty;
+
+  /// No description provided for @customerOfflineList.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline: customers saved on this device'**
+  String get customerOfflineList;
+
+  /// No description provided for @orderSoldOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold offline, synced {time}'**
+  String orderSoldOffline(String time);
+
+  /// No description provided for @orderReviewedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviewed by {user} at {time}'**
+  String orderReviewedBy(String user, String time);
+
+  /// No description provided for @orderMarkReviewed.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as reviewed'**
+  String get orderMarkReviewed;
+
+  /// No description provided for @orderReviewNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get orderReviewNote;
+
+  /// No description provided for @orderReviewed.
+  ///
+  /// In en, this message translates to:
+  /// **'Order reviewed'**
+  String get orderReviewed;
+
+  /// No description provided for @flagNegativeStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock went below zero'**
+  String get flagNegativeStock;
+
+  /// No description provided for @flagPriceChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Price changed after the sale'**
+  String get flagPriceChanged;
+
+  /// No description provided for @flagItemUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Item no longer on sale'**
+  String get flagItemUnavailable;
+
+  /// No description provided for @flagCustomerUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer no longer active'**
+  String get flagCustomerUnavailable;
+
+  /// No description provided for @flagClockAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'Till clock ahead'**
+  String get flagClockAhead;
+
+  /// No description provided for @flagClockSkewMinor.
+  ///
+  /// In en, this message translates to:
+  /// **'Till clock off'**
+  String get flagClockSkewMinor;
+
+  /// No description provided for @flagClockSkewMajor.
+  ///
+  /// In en, this message translates to:
+  /// **'Till clock far off'**
+  String get flagClockSkewMajor;
 }
 
 class _AppLocalizationsDelegate

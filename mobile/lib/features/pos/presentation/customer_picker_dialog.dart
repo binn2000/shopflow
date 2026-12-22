@@ -6,6 +6,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../../customers/domain/customer.dart';
 import '../../customers/presentation/customer_form_dialog.dart';
 import '../../customers/presentation/customers_controller.dart';
+import '../../offline/presentation/offline_controller.dart';
 import '../../../core/l10n/locale_controller.dart';
 
 /// Find a customer by name / phone, or create one at the till (customers.create).
@@ -21,6 +22,7 @@ class _CustomerPickerDialogState extends ConsumerState<CustomerPickerDialog> {
   final _query = TextEditingController();
   List<Customer> _results = const [];
   bool _loading = false;
+  bool _offline = false;
   String? _error;
 
   @override
@@ -38,9 +40,25 @@ class _CustomerPickerDialogState extends ConsumerState<CustomerPickerDialog> {
       final page = await ref
           .read(customerRepositoryProvider)
           .list(query: _query.text);
-      setState(() => _results = page.items);
+      if (!mounted) return;
+      setState(() {
+        _results = page.items;
+        _offline = false;
+      });
     } on ApiException catch (e) {
-      setState(() => _error = e.message);
+      // No answer from the server: search the copy kept on this device (ADR-035).
+      if (e.statusCode == null) {
+        final local = await ref
+            .read(offlineControllerProvider.notifier)
+            .searchCustomersLocally(_query.text);
+        if (!mounted) return;
+        setState(() {
+          _results = local;
+          _offline = true;
+        });
+      } else if (mounted) {
+        setState(() => _error = e.message);
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -87,6 +105,12 @@ class _CustomerPickerDialogState extends ConsumerState<CustomerPickerDialog> {
             ),
             if (_loading) const LinearProgressIndicator(),
             if (_error != null) Text(_error!),
+            if (_offline)
+              Text(
+                context.l10n.customerOfflineList,
+                key: const Key('customer-offline-note'),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             for (final c in _results)
               ListTile(
                 title: Text(c.name),

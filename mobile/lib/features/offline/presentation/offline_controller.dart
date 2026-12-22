@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../customers/domain/customer.dart';
 import '../../orders/domain/order.dart';
 import '../../orders/presentation/orders_controller.dart';
 import '../../pos/domain/cart.dart';
@@ -222,7 +223,10 @@ class OfflineController extends Notifier<OfflineState> {
           await store.catalogSize() > 0) {
         return;
       }
-      await (await ref.read(offlineSyncProvider.future)).refreshCatalog();
+      final sync = await ref.read(offlineSyncProvider.future);
+      await sync.refreshCatalog();
+      final user = ref.read(authControllerProvider).valueOrNull;
+      if (user?.can('customers.view') ?? false) await sync.refreshCustomers();
       await _reload();
     } on Object {
       // Best effort: offline now, or an answer we cannot read — keep the copy we have.
@@ -252,6 +256,9 @@ class OfflineController extends Notifier<OfflineState> {
   /// Local copy of the catalog for scanning while the server cannot be reached.
   Future<VariantLookup?> lookupLocally(String code) async =>
       (await ref.read(offlineStoreProvider.future)).findByCode(code);
+
+  Future<List<Customer>> searchCustomersLocally(String query) async =>
+      (await ref.read(offlineStoreProvider.future)).searchCustomers(query);
 
   Future<PosConfig> _config() async {
     try {

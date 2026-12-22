@@ -8,6 +8,7 @@ enum NavLabel {
   home,
   pos,
   orders,
+  reviews,
   cash,
   customers,
   products,
@@ -26,6 +27,7 @@ enum NavLabel {
     home => l.navHome,
     pos => l.navPos,
     orders => l.navOrders,
+    reviews => l.navReviews,
     cash => l.navCash,
     customers => l.navCustomers,
     products => l.navProducts,
@@ -82,6 +84,12 @@ const staffDestinations = <NavDestination>[
     icon: Icons.receipt_long_outlined,
     path: '/orders',
     permission: 'orders.view',
+  ),
+  NavDestination(
+    labelKey: NavLabel.reviews,
+    icon: Icons.flag_outlined,
+    path: '/reviews',
+    permission: 'orders.review',
   ),
   NavDestination(
     labelKey: NavLabel.cash,

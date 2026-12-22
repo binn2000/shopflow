@@ -47,6 +47,7 @@ class _PagedOrders implements OrderRepository {
     int storeId, {
     String? query,
     OrderStatus? status,
+    bool? needsReview,
     int page = 1,
   }) async {
     requested.add(page);

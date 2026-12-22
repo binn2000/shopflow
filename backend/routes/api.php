@@ -131,6 +131,7 @@ Route::prefix('v1')->group(function () {
             Route::post('orders', [OrderController::class, 'store']);
             Route::get('orders/{order}', [OrderController::class, 'show']);
             Route::post('orders/{order}/cancel', [OrderController::class, 'cancel']);
+            Route::post('orders/{order}/review', [OrderController::class, 'review']);
             // Partial return of a completed order (ADR-027): orders.refund; Idempotency-Key optional.
             Route::post('orders/{order}/returns', [OrderController::class, 'refund']);
 

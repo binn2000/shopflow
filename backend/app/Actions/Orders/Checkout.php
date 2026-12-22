@@ -90,7 +90,9 @@ class Checkout
         $variants = $offline === null
             ? $this->sellableVariants($store, $lines)
             : $this->offlineVariants($store, $lines, $offline, $flags);
-        $customer = $this->customer($store, $data['customer_id'] ?? null);
+        $customer = $offline === null
+            ? $this->customer($store, $data['customer_id'] ?? null)
+            : $this->offlineCustomer($store, $data['customer_id'] ?? null, $flags);
 
         $orderDiscount = Discount::fromArray($orderDiscountInput);
         $pricing = $this->calculator->calculate(
@@ -371,6 +373,24 @@ class Checkout
 
         if ($customer === null) {
             throw ValidationException::withMessages(['customer_id' => 'This customer does not exist or is inactive.']);
+        }
+
+        return $customer;
+    }
+
+    /**
+     * Offline: the sale stands even if the customer was deactivated or removed meanwhile (ADR-035).
+     *
+     * @param  list<string>  $flags
+     */
+    private function offlineCustomer(Store $store, ?int $customerId, array &$flags): ?Customer
+    {
+        if ($customerId === null) {
+            return null;
+        }
+        $customer = Customer::query()->withTrashed()->where('company_id', $store->company_id)->find($customerId);
+        if ($customer === null || $customer->trashed() || ! $customer->is_active) {
+            $flags[] = 'customer_unavailable';
         }
 
         return $customer;

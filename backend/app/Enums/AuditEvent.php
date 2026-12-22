@@ -18,6 +18,7 @@ enum AuditEvent: string
     case OrderCancelled = 'order.cancelled';
     case OrderReturned = 'order.returned';
     case OfflineSaleReview = 'order.offline_review';
+    case OrderReviewed = 'order.reviewed';
     case StockAdjusted = 'stock_adjustment.created';
     case TransferSent = 'stock_transfer.sent';
     case TransferReceived = 'stock_transfer.received';
@@ -52,6 +53,7 @@ enum AuditEvent: string
             self::OrderCancelled => 'Order cancelled',
             self::OrderReturned => 'Items returned by a customer',
             self::OfflineSaleReview => 'Offline sale needs review',
+            self::OrderReviewed => 'Flagged order reviewed',
             self::StockAdjusted => 'Stock adjusted',
             self::TransferSent => 'Stock transfer sent',
             self::TransferReceived => 'Stock transfer received',

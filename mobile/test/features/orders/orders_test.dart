@@ -150,9 +150,11 @@ class _Orders implements OrderRepository {
     int storeId, {
     String? query,
     OrderStatus? status,
+    bool? needsReview,
     int page = 1,
   }) async {
     lastQuery = query;
+    askedNeedsReview = needsReview;
     final items =
         (query == null || query.isEmpty || order.code.contains(query)) &&
             (status == null || status == order.status)
@@ -169,6 +171,23 @@ class _Orders implements OrderRepository {
 
   @override
   Future<Order> get(int storeId, int id) async => order;
+
+  bool? askedNeedsReview;
+  String? reviewNote;
+
+  @override
+  Future<Order> review(int storeId, int id, String? note) async {
+    reviewNote = note;
+    return order = Order.fromJson({
+      ..._orderJson(),
+      'is_offline': true,
+      'needs_review': false,
+      'review_flags': ['negative_stock'],
+      'reviewed_at': '2026-10-09T10:00:00+07:00',
+      'reviewed_by': {'id': 3, 'name': 'Lan'},
+      'review_note': note,
+    });
+  }
 
   @override
   Future<Order> cancel(int storeId, int id, String reason) async {
@@ -468,5 +487,34 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repo.returned.single.method, PaymentMethod.card);
+  });
+
+  testWidgets('a manager sees why an offline sale was flagged and clears it', (
+    tester,
+  ) async {
+    final repo = await _pump(
+      tester,
+      permissions: {'orders.view', 'orders.review'},
+    );
+    repo.order = Order.fromJson({
+      ..._orderJson(),
+      'is_offline': true,
+      'needs_review': true,
+      'review_flags': ['negative_stock'],
+      'synced_at': '2026-10-08T10:00:00+07:00',
+    });
+    await tester.tap(find.text('ORD-000005'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Stock went below zero'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('order-review')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('review-note')), 'Counted');
+    await tester.tap(find.byKey(const Key('review-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(repo.reviewNote, 'Counted');
+    expect(find.byKey(const Key('order-review')), findsNothing);
+    expect(find.textContaining('Reviewed by Lan'), findsOneWidget);
   });
 }

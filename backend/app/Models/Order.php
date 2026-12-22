@@ -20,6 +20,10 @@ use LogicException;
  * @property Carbon|null $cancelled_at
  * @property Carbon|null $device_sold_at
  * @property Carbon|null $synced_at
+ * @property list<string>|null $review_flags
+ * @property bool $needs_review
+ * @property Carbon|null $reviewed_at
+ * @property User|null $reviewer
  * @property User|null $canceller null when the user was deleted
  */
 class Order extends Model
@@ -52,6 +56,7 @@ class Order extends Model
             'cancelled_at' => 'datetime',
             'is_offline' => 'boolean',
             'needs_review' => 'boolean',
+            'reviewed_at' => 'datetime',
             'device_sold_at' => 'datetime',
             'synced_at' => 'datetime',
             'clock_skew_seconds' => 'integer',
@@ -93,6 +98,12 @@ class Order extends Model
     public function canceller(): BelongsTo
     {
         return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
     }
 
     /** @return HasMany<OrderItem, $this> */

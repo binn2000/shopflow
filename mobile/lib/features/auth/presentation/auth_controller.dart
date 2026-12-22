@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/storage/session_cache.dart';
 import '../../../core/storage/token_storage.dart';
+import '../../offline/presentation/offline_providers.dart';
 import '../data/auth_remote_data_source.dart';
 import '../data/auth_repository_impl.dart';
 import '../domain/auth_repository.dart';
@@ -52,7 +55,18 @@ class AuthController extends AsyncNotifier<User?> {
   void updateUser(User user) => state = AsyncData(user);
 
   Future<void> logout() async {
+    // Not awaited: signing out must never wait for (or fail on) local storage.
+    unawaited(_forgetCustomers());
     await LogoutUseCase(_repo)();
     state = const AsyncData(null);
+  }
+
+  /// Customer names and phones kept for offline selling do not outlive the session.
+  Future<void> _forgetCustomers() async {
+    try {
+      await (await ref.read(offlineStoreProvider.future)).clearCustomers();
+    } on Object {
+      // Local storage unavailable: nothing was kept.
+    }
   }
 }

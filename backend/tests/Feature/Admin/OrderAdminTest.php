@@ -127,4 +127,18 @@ class OrderAdminTest extends AdminTestCase
 
         $this->assertSame('completed', $order->fresh()->status->value);
     }
+
+    public function test_manager_marks_a_flagged_order_as_reviewed(): void
+    {
+        $order = $this->sell($this->main);
+        $order->forceFill(['is_offline' => true, 'needs_review' => true, 'review_flags' => ['negative_stock']])->save();
+        $this->loginToPanel($this->userWithRole(P::MANAGER, $this->company, [$this->main]));
+
+        Livewire::test(ViewOrder::class, ['record' => $order->getRouteKey()])
+            ->callAction('review', ['note' => 'Checked'])
+            ->assertActionHidden('review');
+
+        $this->assertFalse($order->refresh()->needs_review);
+        $this->assertSame('Checked', $order->review_note);
+    }
 }

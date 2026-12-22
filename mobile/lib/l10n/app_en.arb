@@ -1486,5 +1486,37 @@
         "type": "String"
       }
     }
-  }
+  },
+  "navReviews": "To review",
+  "reviewsEmpty": "Nothing waiting for review",
+  "customerOfflineList": "Offline: customers saved on this device",
+  "orderSoldOffline": "Sold offline, synced {time}",
+  "@orderSoldOffline": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "orderReviewedBy": "Reviewed by {user} at {time}",
+  "@orderReviewedBy": {
+    "placeholders": {
+      "user": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "orderMarkReviewed": "Mark as reviewed",
+  "orderReviewNote": "Note (optional)",
+  "orderReviewed": "Order reviewed",
+  "flagNegativeStock": "Stock went below zero",
+  "flagPriceChanged": "Price changed after the sale",
+  "flagItemUnavailable": "Item no longer on sale",
+  "flagCustomerUnavailable": "Customer no longer active",
+  "flagClockAhead": "Till clock ahead",
+  "flagClockSkewMinor": "Till clock off",
+  "flagClockSkewMajor": "Till clock far off"
 }

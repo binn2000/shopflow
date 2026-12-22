@@ -1978,4 +1978,54 @@ class AppLocalizationsVi extends AppLocalizations {
   String offlineOfflineScanMiss(String code) {
     return '\"$code\" không có trong danh mục offline của máy này';
   }
+
+  @override
+  String get navReviews => 'Cần kiểm tra';
+
+  @override
+  String get reviewsEmpty => 'Không có đơn nào cần kiểm tra';
+
+  @override
+  String get customerOfflineList =>
+      'Đang offline: danh sách khách lưu trên máy';
+
+  @override
+  String orderSoldOffline(String time) {
+    return 'Bán offline, đồng bộ lúc $time';
+  }
+
+  @override
+  String orderReviewedBy(String user, String time) {
+    return '$user đã kiểm tra lúc $time';
+  }
+
+  @override
+  String get orderMarkReviewed => 'Đánh dấu đã kiểm tra';
+
+  @override
+  String get orderReviewNote => 'Ghi chú (không bắt buộc)';
+
+  @override
+  String get orderReviewed => 'Đã kiểm tra đơn';
+
+  @override
+  String get flagNegativeStock => 'Tồn kho bị âm';
+
+  @override
+  String get flagPriceChanged => 'Giá đã đổi sau khi bán';
+
+  @override
+  String get flagItemUnavailable => 'Mặt hàng đã ngừng bán';
+
+  @override
+  String get flagCustomerUnavailable => 'Khách hàng không còn hoạt động';
+
+  @override
+  String get flagClockAhead => 'Đồng hồ máy bán chạy nhanh';
+
+  @override
+  String get flagClockSkewMinor => 'Đồng hồ máy bán lệch';
+
+  @override
+  String get flagClockSkewMajor => 'Đồng hồ máy bán lệch nhiều';
 }

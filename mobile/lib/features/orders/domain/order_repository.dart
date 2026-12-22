@@ -6,10 +6,14 @@ abstract class OrderRepository {
     int storeId, {
     String? query,
     OrderStatus? status,
+    bool? needsReview,
     int page = 1,
   });
 
   Future<Order> get(int storeId, int id);
+
+  /// A manager has checked a flagged offline sale.
+  Future<Order> review(int storeId, int id, String? note);
 
   /// Whole-order cancel (Manager/Owner): stock returned, payments refunded.
   Future<Order> cancel(int storeId, int id, String reason);

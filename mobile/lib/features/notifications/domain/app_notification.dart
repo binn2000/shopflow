@@ -55,7 +55,8 @@ class AppNotification {
     final store = id('store_id');
     return switch (kind) {
       'low_stock' => '/inventory',
-      'order_cancelled' when store != null && id('order_id') != null =>
+      'order_cancelled' || 'order_needs_review'
+          when store != null && id('order_id') != null =>
         '/orders/$store/${id('order_id')}',
       'goods_received' when store != null && id('purchase_order_id') != null =>
         '/purchase-orders/$store/${id('purchase_order_id')}',

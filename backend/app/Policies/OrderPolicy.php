@@ -40,6 +40,13 @@ class OrderPolicy
             && $user->canAccessStore($order->store);
     }
 
+    public function review(User $user, Order $order): bool
+    {
+        return $order->company_id === $user->company_id
+            && $user->hasPermission('orders.review')
+            && $user->canAccessStore($order->store);
+    }
+
     public function cancel(User $user, Order $order): bool
     {
         return $order->company_id === $user->company_id

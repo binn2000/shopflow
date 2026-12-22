@@ -1,5 +1,6 @@
 import 'package:sembast/sembast.dart';
 
+import '../../customers/domain/customer.dart';
 import '../../products/domain/product_variant.dart';
 import '../domain/pending_sale.dart';
 
@@ -11,6 +12,13 @@ abstract class OfflineStore {
 
   /// Barcode first, then SKU (case-insensitive) — same order as the server's lookup.
   Future<VariantLookup?> findByCode(String code);
+
+  /// The customers the till may pick while offline: name, code and phone only.
+  Future<void> replaceCustomers(List<Map<String, dynamic>> customers);
+
+  /// Name, code or phone containing [query] (any case); an empty query lists the first ones by name.
+  Future<List<Customer>> searchCustomers(String query, {int limit = 20});
+  Future<void> clearCustomers();
 
   Future<void> addSale(PendingSale sale);
   Future<void> updateSale(PendingSale sale);
@@ -26,6 +34,7 @@ class SembastOfflineStore implements OfflineStore {
   final Database _db;
 
   final _catalog = intMapStoreFactory.store('catalog');
+  final _customers = intMapStoreFactory.store('customers');
   final _queue = stringMapStoreFactory.store('pending_sales');
   final _settings = stringMapStoreFactory.store('settings');
 
@@ -62,6 +71,38 @@ class SembastOfflineStore implements OfflineStore {
         );
     return hit == null ? null : VariantLookup.fromJson(hit.value);
   }
+
+  @override
+  Future<void> replaceCustomers(List<Map<String, dynamic>> customers) =>
+      _db.transaction((txn) async {
+        await _customers.delete(txn);
+        for (final c in customers) {
+          await _customers.record(c['id'] as int).put(txn, {
+            'id': c['id'],
+            'code': c['code'],
+            'name': c['name'],
+            'phone': c['phone'],
+          });
+        }
+      });
+
+  @override
+  Future<List<Customer>> searchCustomers(String query, {int limit = 20}) async {
+    final q = query.trim().toLowerCase();
+    final rows = await _customers.find(_db);
+    final hits = [
+      for (final r in rows)
+        if (q.isEmpty ||
+            ['name', 'code', 'phone'].any(
+              (f) => (r.value[f] as String? ?? '').toLowerCase().contains(q),
+            ))
+          Customer.fromJson(r.value),
+    ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return hits.take(limit).toList();
+  }
+
+  @override
+  Future<void> clearCustomers() => _customers.delete(_db);
 
   @override
   Future<void> addSale(PendingSale sale) =>

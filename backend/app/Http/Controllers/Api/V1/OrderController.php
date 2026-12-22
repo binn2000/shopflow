@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Actions\Orders\CancelOrder;
 use App\Actions\Orders\Checkout;
 use App\Actions\Orders\CreateOrderReturn;
+use App\Actions\Orders\ReviewOrder;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Http\Controllers\Controller;
@@ -96,6 +97,18 @@ class OrderController extends Controller
         return ApiResponse::success(new OrderResource($this->detail($order)), 'Order cancelled');
     }
 
+    /** A manager marks a flagged offline sale as checked (ADR-035). 409 when nothing is waiting. */
+    public function review(Request $request, Store $store, Order $order, ReviewOrder $review): JsonResponse
+    {
+        Gate::authorize('orders.review');
+        $this->assertInStore($store, $order);
+        $data = $request->validate(['note' => ['nullable', 'string', 'max:500']]);
+
+        $order = $review->execute($order, $this->user($request), $data['note'] ?? null);
+
+        return ApiResponse::success(new OrderResource($this->detail($order)), 'Order reviewed');
+    }
+
     /**
      * Partial return (ADR-027). 201 for a new return; 200 with Idempotent-Replayed: true when the
      * Idempotency-Key was already used for it (a retry).
@@ -140,6 +153,6 @@ class OrderController extends Controller
 
     private function detail(Order $order): Order
     {
-        return $order->refresh()->load(['store', 'customer', 'cashier:id,name', 'discountApprover:id,name', 'canceller:id,name', 'items', 'payments', 'returns.items', 'returns.creator:id,name']);
+        return $order->refresh()->load(['store', 'customer', 'cashier:id,name', 'discountApprover:id,name', 'canceller:id,name', 'reviewer:id,name', 'items', 'payments', 'returns.items', 'returns.creator:id,name']);
     }
 }

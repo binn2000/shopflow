@@ -220,6 +220,35 @@ void main() {
     });
   });
 
+  test(
+    'the till keeps only what it needs to pick a customer offline',
+    () async {
+      final store = await _store();
+      await store.replaceCustomers([
+        {
+          'id': 1,
+          'code': 'CUS-000001',
+          'name': 'Bình',
+          'phone': '0987000111',
+          'email': 'b@x.vn',
+          'address': 'secret',
+        },
+        {'id': 2, 'code': 'CUS-000002', 'name': 'An', 'phone': null},
+      ]);
+
+      expect((await store.searchCustomers('')).map((c) => c.name), [
+        'An',
+        'Bình',
+      ]);
+      final hit = (await store.searchCustomers('0987')).single;
+      expect((hit.name, hit.email, hit.address), ('Bình', null, null));
+      expect((await store.searchCustomers('bìn')).single.id, 1);
+
+      await store.clearCustomers();
+      expect(await store.searchCustomers(''), isEmpty);
+    },
+  );
+
   group('limits', () {
     final now = DateTime(2026, 12, 21, 12);
     const limits = OfflineLimits(maxHours: 72, maxOrders: 2);
