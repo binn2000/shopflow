@@ -57,3 +57,6 @@ The Flutter app builds the receipt as a PDF (`pdf` + `printing` packages, Roboto
 - Mail uses the `log` mailer in development: emails appear in `storage/logs/laravel.log`. Set `MAIL_*` to a real SMTP service for production.
 - Running the API with `php artisan serve` ignores exported shell variables (it reads `.env` only); for a one-off run against another database use `php -S 127.0.0.1:8010 -t public ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php` from `backend/public`.
 - `backend-laravel8-old/` is the previous skeleton (git-ignored); delete when the user agrees.
+
+## Public shop
+Set `STOREFRONT_STORE_ID=<store id>` in `backend/.env`, run `npm run build` in `backend/` (styles) and open `/shop`. Staff handle orders in the admin under Sales → Online orders; product pictures are uploaded on the product form.

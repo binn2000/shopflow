@@ -82,3 +82,6 @@ erDiagram
     users }o--o{ stores : store_user
     users ||--o{ personal_access_tokens : tokens
 ```
+
+## Public shop (2026-12-22, ADR-036)
+`products.image_path` (private disk). `online_orders`: company, store, `uuid` (public reference, also the sale's Idempotency-Key), `code` WEB-000001, `status` pending/completed/cancelled, customer name/phone/address/note, `total`, `order_id` (the sale), `handled_by/at`, `cancel_reason`. `online_order_items`: variant, name snapshots, promised `unit_price` and `vat_rate`, quantity, total.

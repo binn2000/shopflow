@@ -69,10 +69,11 @@ class Checkout
      *     note?: string|null,
      *     discount_approval_token?: string|null,
      * }  $data
+     * @param  array<int, array{unit_price: int, vat_rate: int}>|null  $agreedPrices  what a web order promised (never from a request)
      *
      * @throws ValidationException|InsufficientStockException|PriceChangedException|ConflictHttpException
      */
-    public function execute(Store $store, User $cashier, string $idempotencyKey, array $data, ?OfflineSale $offline = null, bool $retried = false): CheckoutResult
+    public function execute(Store $store, User $cashier, string $idempotencyKey, array $data, ?OfflineSale $offline = null, bool $retried = false, ?array $agreedPrices = null): CheckoutResult
     {
         // The offline extras (till clock, till prices) are not part of what makes two requests "the same sale": an
         // online attempt that timed out and is later queued offline under the same key must replay, not conflict.
@@ -100,11 +101,13 @@ class Checkout
         };
 
         $orderDiscount = Discount::fromArray($orderDiscountInput);
+        // Prices the customer was already told: by the till while offline, or by the web shop.
+        $promised = $offline->items ?? $agreedPrices;
         $pricing = $this->calculator->calculate(
             array_map(fn (array $l) => new PricingLine(
-                $offline?->items[$l['product_variant_id']]['unit_price'] ?? $variants[$l['product_variant_id']]->price,
+                $promised[$l['product_variant_id']]['unit_price'] ?? $variants[$l['product_variant_id']]->price,
                 (int) $l['quantity'],
-                $offline?->items[$l['product_variant_id']]['vat_rate'] ?? $variants[$l['product_variant_id']]->product->vat_rate,
+                $promised[$l['product_variant_id']]['vat_rate'] ?? $variants[$l['product_variant_id']]->product->vat_rate,
                 Discount::fromArray($l['discount'] ?? null),
             ), $lines),
             $orderDiscount,
@@ -131,7 +134,7 @@ class Checkout
         $flags = [...$flags, ...$clock['flags']];
 
         try {
-            $order = DB::transaction(function () use ($newCustomer, $store, $cashier, $customer, $idempotencyKey, $requestHash, $data, $lines, $variants, $pricing, $orderDiscount, $approvedBy, $nonce, $payments, $offline, $clock, $received, $flags) {
+            $order = DB::transaction(function () use ($promised, $newCustomer, $store, $cashier, $customer, $idempotencyKey, $requestHash, $data, $lines, $variants, $pricing, $orderDiscount, $approvedBy, $nonce, $payments, $offline, $clock, $received, $flags) {
                 if ($newCustomer !== null) {
                     $customer = $this->newCustomer($store, $cashier, $newCustomer, $offline !== null, $flags);
                 }
@@ -178,9 +181,9 @@ class Checkout
                         'product_name' => $variant->product->name,
                         'variant_name' => $variant->name,
                         'sku' => $variant->sku,
-                        'unit_price' => $offline?->items[$variant->id]['unit_price'] ?? $variant->price,
+                        'unit_price' => $promised[$variant->id]['unit_price'] ?? $variant->price,
                         'cost_price' => $variant->cost_price,
-                        'vat_rate' => $offline?->items[$variant->id]['vat_rate'] ?? $variant->product->vat_rate,
+                        'vat_rate' => $promised[$variant->id]['vat_rate'] ?? $variant->product->vat_rate,
                         'quantity' => (int) $line['quantity'],
                         'gross' => $priced->gross,
                         'discount_type' => $line['discount']['type'] ?? null,
@@ -243,7 +246,7 @@ class Checkout
             }
             // Another till saved the same new phone number at the same moment: run again, it will be found.
             if ($newCustomer !== null && ! $retried && str_contains($e->getMessage(), 'customers_company_id_phone_unique')) {
-                return $this->execute($store, $cashier, $idempotencyKey, $data, $offline, retried: true);
+                return $this->execute($store, $cashier, $idempotencyKey, $data, $offline, retried: true, agreedPrices: $agreedPrices);
             }
             if ($nonce !== null && Order::where('discount_approval_nonce', $nonce)->exists()) {
                 throw ValidationException::withMessages(['discount_approval_token' => 'This approval was already used for another sale.']);

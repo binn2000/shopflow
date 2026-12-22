@@ -13,12 +13,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Product = shared catalog data. SKU / price live on variants (ADR-014);
  * every product has exactly one default variant (simple products have only that one).
  */
-#[Fillable(['category_id', 'brand_id', 'unit_id', 'name', 'description', 'vat_rate', 'track_inventory', 'is_active'])]
+#[Fillable(['category_id', 'brand_id', 'unit_id', 'name', 'description', 'vat_rate', 'track_inventory', 'is_active', 'image_path'])]
 class Product extends Model
 {
     /** @use HasFactory<ProductFactory> */
@@ -27,10 +28,21 @@ class Product extends Model
     use BelongsToCompanyCatalog;
 
     /** Product-level attributes accepted from input (variant shortcut fields excluded). */
-    public const PRODUCT_FIELDS = ['category_id', 'brand_id', 'unit_id', 'name', 'description', 'vat_rate', 'track_inventory', 'is_active'];
+    public const PRODUCT_FIELDS = ['category_id', 'brand_id', 'unit_id', 'name', 'description', 'vat_rate', 'track_inventory', 'is_active', 'image_path'];
 
     /** Shortcut fields on the product API that read/write the default variant. */
     public const DEFAULT_VARIANT_FIELDS = ['sku', 'barcode', 'price', 'cost_price'];
+
+    protected static function booted(): void
+    {
+        // A replaced or removed picture is not kept on disk (soft delete keeps it).
+        static::updated(function (Product $product) {
+            $old = $product->getOriginal('image_path');
+            if ($product->wasChanged('image_path') && is_string($old)) {
+                Storage::disk('local')->delete($old);
+            }
+        });
+    }
 
     /**
      * @return array<string, string>

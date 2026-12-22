@@ -61,4 +61,4 @@ CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the same checks o
 [Architecture](docs/architecture.md) · [ERD](docs/erd.md) · [Database](docs/database.md) · [API contract](docs/api.md) · [Decisions (ADRs)](docs/decisions.md) · [Environment](docs/environment.md) · [Demo](docs/demo.md) · [Deployment](docs/deployment.md) · [Known issues](docs/known-issues.md) · [CLAUDE.md](CLAUDE.md) (backlog and project log)
 
 ## Status
-Online and offline POS, inventory, purchasing, reporting, realtime, audit, CI and security review are done. Not built: offline sync beyond sales, FCM push (needs a Firebase project), a verified first production run (deployment files and runbook exist, untested on a real host), public storefront.
+Online and offline POS, a small public shop (pay on receipt), inventory, purchasing, reporting, realtime, audit, CI and security review are done. Not built: offline sync beyond sales, FCM push (needs a Firebase project), a verified first production run (deployment files and runbook exist, untested on a real host).

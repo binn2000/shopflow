@@ -9,6 +9,7 @@ use App\Models\Unit;
 use App\Rules\Barcode;
 use App\Support\Money;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -68,6 +69,17 @@ class ProductForm
                 $lookup('brand', Brand::class),
                 $lookup('unit', Unit::class),
                 Textarea::make('description')->maxLength(5000)->columnSpanFull(),
+                // Stored privately; the shop serves it through ShopController::image.
+                FileUpload::make('image_path')
+                    ->label(__('Product picture'))
+                    ->helperText(__('Shown in the online shop. JPG, PNG or WebP, at most 2 MB.'))
+                    ->image()
+                    ->disk('local')
+                    ->directory(fn () => 'products/'.Filament::getTenant()?->getKey())
+                    ->visibility('private')
+                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                    ->maxSize(2048)
+                    ->columnSpanFull(),
                 Toggle::make('track_inventory')->default(true),
                 Toggle::make('is_active')->default(true),
             ]),

@@ -18,6 +18,7 @@ The backlog is built except the items under Remaining. CI (GitHub Actions) is gr
 - 031–033, 035: end-to-end tests, security audit, CI, portfolio docs.
 - 039–041: returns, receipts, payables, profile, staff, cash drawer, English/Vietnamese.
 - 029 offline POS (ADR-035): offline sales with sync, saved catalog and customers, review queue and manager notification, new customers typed in offline (closes 030), web reload without internet. Not tried on a physical phone.
+- 038 public shop (ADR-036): catalog, cart, pay-on-receipt orders, product pictures, admin handling.
 - 034 deployment: files and runbook written, never run.
 
 ## Remaining
@@ -25,7 +26,6 @@ The backlog is built except the items under Remaining. CI (GitHub Actions) is gr
 - 029: trial on a physical phone.
 - 034: first real run on a staging host.
 - FCM push (needs a Firebase project), thermal printers, cash-difference notification, audit retention.
-- 038 public storefront: ON HOLD (needs user confirmation).
 - Smaller gaps: known-issues.md.
 
 ## Applications
@@ -33,7 +33,7 @@ The backlog is built except the items under Remaining. CI (GitHub Actions) is gr
 - API: Laravel 13 (`backend/`), `/api/v1`.
 - Admin (web): Filament 5.9 at `/admin` inside the same Laravel app.
 - Mobile/staff app: Flutter 3.41 (`mobile/`), Riverpod + Dio + GoRouter. Web build works and reloads offline (docs/environment.md); hosting is prepared in `deploy/` but never run.
-- Public web/storefront: none (only Laravel's default `/` welcome view).
+- Public shop: Blade + Tailwind at `/shop` (off until `STOREFRONT_STORE_ID` is set).
 
 ## Shared Packages
 

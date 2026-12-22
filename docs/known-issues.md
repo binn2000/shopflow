@@ -14,6 +14,12 @@ _Checked against the code on 2026-12-22. Only open items are listed; resolved on
 - Web offline reload (`mobile/web/sw.js`) needs one earlier visit with a connection, and HTTPS or localhost. Checked in desktop Chrome with a local static server, not behind the deployment nginx. The browser may evict the saved files and data when storage is low.
 - Flutter web: `API_BASE_URL` is fixed at build time (`--dart-define`).
 
+## Public shop
+- Stock is not reserved: two web orders can both claim the last item; completing the second fails for lack of stock.
+- A web order is handled in the admin panel only (not in the app); no e-mail or SMS to the customer, no delivery fee, no online payment, one picture per product.
+- A sold web order is booked as cash at the moment staff complete it.
+- Not tried behind the deployment nginx.
+
 ## Missing features
 - FCM push (needs a Firebase project and a service-account key that must never be committed).
 - The admin panel has no notification bell and no exports page.

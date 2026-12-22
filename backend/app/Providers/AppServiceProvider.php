@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Export;
 use App\Models\GoodsReceipt;
+use App\Models\OnlineOrder;
 use App\Models\Order;
 use App\Models\OrderReturn;
 use App\Models\Product;
@@ -72,6 +73,7 @@ class AppServiceProvider extends ServiceProvider
             'stock_adjustment' => StockAdjustment::class,
             'stock_transfer' => StockTransfer::class,
             'order' => Order::class,
+            'online_order' => OnlineOrder::class,
             'goods_receipt' => GoodsReceipt::class,
             'order_return' => OrderReturn::class,
             'cash_shift' => CashShift::class,

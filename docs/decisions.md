@@ -179,3 +179,8 @@ Decision: two languages, English (default) and Vietnamese. The app owns the choi
 Reason: user request; staff in Vietnam, portfolio audience in English.
 Alternatives: translating on the client by message text (breaks when wording changes), storing translated notifications per language (duplicates rows), per-store language (users share devices), a translation package (extra dependency for ~150 sentences).
 Evidence: `app/Http/Middleware/SetLocale.php`, `lang/`, `app/Support/ApiResponse.php`, `mobile/lib/l10n/`, `mobile/lib/core/l10n/`, tests `Api/V1/LocaleTest`, `core/l10n_test`. Details and status: docs/i18n.md.
+
+## Decision 036 — Public shop (ADR-036, 2026-12-22)
+Status: Active
+Decision: user chose "order, pay on receipt", one online store (`STOREFRONT_STORE_ID`, off when empty) and one picture per product. A web order is its own table (`online_orders`), not a sale: no stock or money moves until staff press "Sell and take cash" in the admin, which runs `Checkout` (cash, at the prices the customer was shown, idempotency key = the order's uuid, customer matched by phone). Stock is checked when ordering but not reserved. Blade + Tailwind, no JavaScript needed (Alpine from ADR-015 was not necessary). Pictures are on the private disk and served only for products on sale. Spam brakes: CSRF, rate limit, honeypot, 3 waiting orders per phone.
+Alternatives: a pending state on `orders` (every report and stock rule would need to learn it), stock reservation (needs expiry), online payment (needs a merchant account), public disk with `storage:link` (not served by the nginx image).

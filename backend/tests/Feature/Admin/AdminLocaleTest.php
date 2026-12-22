@@ -81,4 +81,35 @@ class AdminLocaleTest extends AdminTestCase
         $this->assertContains('Nhà cung cấp', $items);
         $this->assertContains('Báo cáo bán hàng', $items);
     }
+
+    public function test_signed_in_users_switch_language_from_the_panel(): void
+    {
+        $main = Store::factory()->for($this->company)->create();
+        $owner = $this->userWithRole(P::OWNER, $this->company, [$main]);
+        $owner->forceFill(['locale' => 'en'])->save();
+        $this->actingAs($owner);
+        $url = "/admin/{$this->company->getRouteKey()}";
+
+        $this->get($url)->assertOk()->assertSee(route('language', 'vi'));
+        $this->from($url)->get('/language/vi')->assertRedirect($url);
+        $this->assertSame('vi', $owner->refresh()->locale);
+        $this->get($url)->assertOk()->assertSee('Bán hàng');
+
+        $this->get('/language/fr')->assertNotFound();
+        $this->assertSame('vi', $owner->refresh()->locale);
+    }
+
+    public function test_the_sign_in_page_choice_is_kept_after_signing_in(): void
+    {
+        $owner = $this->userWithRole(P::OWNER, $this->company, []);
+        $owner->forceFill(['locale' => 'en'])->save();
+
+        $this->get('/admin/login')->assertOk()->assertSee(route('language', 'vi'));
+        $this->from('/admin/login')->get('/language/vi')->assertRedirect('/admin/login');
+        $this->get('/admin/login')->assertSee('lang="vi"', false)->assertSee('Đăng nhập');
+
+        auth()->login($owner);
+
+        $this->assertSame('vi', $owner->refresh()->locale);
+    }
 }

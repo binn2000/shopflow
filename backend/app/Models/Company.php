@@ -83,6 +83,12 @@ class Company extends Model
         return $this->hasMany(Customer::class);
     }
 
+    /** @return HasMany<OnlineOrder, $this> */
+    public function onlineOrders(): HasMany
+    {
+        return $this->hasMany(OnlineOrder::class);
+    }
+
     /** @return HasMany<Order, $this> */
     public function orders(): HasMany
     {

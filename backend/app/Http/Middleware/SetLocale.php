@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * API: the app sends `Accept-Language`; a supported choice is also remembered on the user so that queued
  * notifications and the admin panel speak the same language. Without a header the user's saved language is used.
- * Web (admin panel): the signed-in user's saved language. Anything unsupported falls back to the default.
+ * Web (admin panel): the signed-in user's saved language, or the sign-in page's pick. Anything unsupported falls back to the default.
  */
 class SetLocale
 {
@@ -27,7 +27,10 @@ class SetLocale
             $user->forceFill(['locale' => $requested])->saveQuietly();
         }
 
-        app()->setLocale($requested ?? self::supported($user?->locale) ?? config('app.locale'));
+        // Before sign-in the admin panel only has what was picked on its sign-in page.
+        $picked = ! $request->is('api/*') && $request->hasSession() ? self::supported($request->session()->get('locale')) : null;
+
+        app()->setLocale($requested ?? self::supported($user?->locale) ?? $picked ?? config('app.locale'));
 
         return $next($request);
     }
