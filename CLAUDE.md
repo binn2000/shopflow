@@ -148,7 +148,7 @@ Backend
 - Foundation (TASK-001): DONE — Laravel 13, `/api/v1/health`, JSON envelope + exception rendering, Pint, Larastan, 3 tests green
 - Authentication (TASK-002): DONE — login/logout/me with Sanctum Bearer tokens (30-day expiry), login throttle 5/min per email+IP, 12 tests green
 - Authorization (TASK-003): DONE — companies/stores/roles/permissions, Gate per permission + Super Admin `Gate::before`, `store.access` middleware, StorePolicy, `/stores` index/show/update; 30 backend tests green
-- Products: IN_PROGRESS — Categories (004), Brands (005), Units + Products (006), Variants (007), Barcode (008) DONE: default-variant model, nested `/products/{id}/variants`, barcode with GTIN check digit, POS lookup `/variants/lookup`; 120 backend tests green
+- Products: DONE — Categories (004), Brands (005), Units + Products (006), Variants (007), Barcode (008) DONE: default-variant model, nested `/products/{id}/variants`, barcode with GTIN check digit, POS lookup `/variants/lookup`; 120 backend tests green
 - Inventory: DONE — Inventory + Inventory Transactions (TASK-009/010) DONE: `InventoryService` (only writer, row locks, no negative stock, append-only ledger), store stock/ledger API, threshold settings; Stock Adjustment (011) DONE; Stock Transfer (012) DONE: two-step send → receive/cancel with in-transit state and shortage tracking; 176 backend tests green
 - Customers (TASK-013): DONE — company-scoped CRUD `/customers`, phone normalisation + uniqueness, soft delete; Cashier view+create; 191 backend tests green
 - POS pricing (TASK-014 backend part): DONE — `App\Pricing` calculator (shared vectors), products.vat_rate, `/pos/config`, manager discount approval tokens, `orders.discount_override`; 212 backend tests green
@@ -170,7 +170,7 @@ Flutter
 - Returns, printing, history, payables (ADR-027): DONE — Return items dialog on the order page (steppers, reason, refund method, restock switch, one Idempotency-Key per dialog), returns shown on orders and on the PDF receipt, Print button (order page and POS receipt; PDF with Roboto, 80 mm roll, system print dialog), customer purchase history page with totals, Supplier payables (overview, account ledger, Pay dialog), Return goods dialog on purchase orders, returns lines in the Sales report; 204 Flutter tests green
 - Web layout + Audit (TASK-037/027): DONE — `AppShell` with permission-driven navigation rail on windows ≥ 900 px, wide home with full dashboard + store switcher, Audit log page (search, event filter, detail), paged lists, draft PO editing, POS "Update prices"; `flutter build web` verified; 191 Flutter tests green
 - Dashboard + Reports: DONE — today's card on the home page (Manager, Owner), Reports page with Sales / Purchases / Stock tabs and a date range (default last 7 days); 132 Flutter tests green
-- Products: IN_PROGRESS — Products list (search incl. variant SKU/barcode, category chips, infinite scroll, VND, variant count) + product form with barcode + Variants section (add/edit/set default/delete); `lookupByCode` data layer for POS; Categories/Brands/Units via generic catalog page; 51 Flutter tests green
+- Products: DONE — Products list (search incl. variant SKU/barcode, category chips, infinite scroll, VND, variant count) + product form with barcode + Variants section (add/edit/set default/delete); `lookupByCode` data layer for POS; Categories/Brands/Units via generic catalog page; 51 Flutter tests green
 - Customers: DONE — Customers page (search name/phone, create for cashier, edit/delete for managers); `CustomerFormDialog` returns the saved customer (reusable in POS); 78 Flutter tests green
 - POS: DONE (online) — TASK-014 Cart (scan, quantities, discounts, approval, customer, VAT, wide layout) + checkout: sale key (UUID) per cart = Idempotency-Key, payment dialog (cash quick amounts, split card/transfer/cash, change), safe retry on errors, receipt, new sale; approval dropped when the cart changes; 122 Flutter tests green
 - Orders: DONE — Orders page (store, search, status chips) + detail (items, payments) with Cancel for `orders.cancel`
@@ -380,9 +380,11 @@ Format: ID — Decision — Reason — Alternatives — Date. Never reverse with
 
 ## 9. Portfolio Quality Gate (before release)
 
-Architecture: [ ] documented [ ] ERD [ ] API docs
-Backend: [ ] Auth [ ] AuthZ [ ] Validation [ ] Transactions [ ] Cache [ ] Queue [ ] WebSocket
-Flutter: [ ] Riverpod [ ] API layer [ ] Error handling [ ] Loading state [ ] Empty state [ ] Offline (if implemented)
-Testing: [ ] Backend [ ] Flutter [ ] Critical flows
-DevOps: [ ] Env config [ ] Docker where appropriate (Redis/others, never MySQL) [ ] CI/CD [ ] Logging [ ] Backup strategy
-Docs: [ ] README [ ] Setup guide [ ] Architecture [ ] ERD [ ] API docs [ ] Demo instructions
+Checked 2026-12-22.
+
+Architecture: [x] documented [x] ERD [x] API docs
+Backend: [x] Auth [x] AuthZ [x] Validation [x] Transactions [x] Cache [x] Queue [x] WebSocket
+Flutter: [x] Riverpod [x] API layer [x] Error handling [x] Loading state [x] Empty state [x] Offline (not tried on a physical phone)
+Testing: [x] Backend [x] Flutter [x] Critical flows
+DevOps: [x] Env config [ ] Docker where appropriate (Redis/others, never MySQL; written in `deploy/`, never built) [x] CI/CD [x] Logging [ ] Backup strategy (`deploy/backup.sh` written, never run)
+Docs: [x] README [x] Setup guide [x] Architecture [x] ERD [x] API docs [x] Demo instructions
