@@ -36,6 +36,8 @@ class PosController extends Controller
             'can_override_discount' => DiscountPolicy::canOverride($user),
             'discount_approval_ttl_minutes' => (int) config('pos.discount_approval_ttl_minutes'),
             'shift_required' => (bool) config('pos.require_open_shift'),
+            'offline_max_hours' => (int) config('pos.offline_max_hours'),
+            'offline_max_orders' => (int) config('pos.offline_max_orders'),
         ]);
     }
 

@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\PayableController;
+use App\Http\Controllers\Api\V1\PosCatalogController;
 use App\Http\Controllers\Api\V1\PosController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProductVariantController;
@@ -72,6 +73,7 @@ Route::prefix('v1')->group(function () {
 
         // POS pricing rules + manager approval for discounts above the cashier limit (ADR-019).
         Route::get('pos/config', [PosController::class, 'config']);
+        Route::get('pos/catalog', PosCatalogController::class); // the till's offline copy (ADR-035)
         Route::post('pos/discount-approvals', [PosController::class, 'approveDiscount'])->middleware('throttle:login');
 
         // Company-scoped catalog (CompanyContext).

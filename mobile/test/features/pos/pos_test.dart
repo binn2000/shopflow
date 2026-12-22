@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../support/offline_support.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/network/api_exception.dart';
@@ -176,6 +177,7 @@ class _Customers implements CustomerRepository {
 
 ProviderContainer _container({bool canOverride = false}) => ProviderContainer(
   overrides: [
+    memoryOfflineStore(),
     posRepositoryProvider.overrideWithValue(_Pos(canOverride: canOverride)),
     authRepositoryProvider.overrideWithValue(
       FakeAuthRepository(
@@ -206,6 +208,7 @@ Future<_Pos> _pump(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        memoryOfflineStore(),
         posRepositoryProvider.overrideWithValue(pos),
         productRepositoryProvider.overrideWithValue(pos.products),
         customerRepositoryProvider.overrideWithValue(_Customers()),
@@ -623,7 +626,7 @@ void main() {
   });
 
   testWidgets(
-    'a failed checkout keeps the cart and retries with the same key',
+    'a checkout that cannot reach the server is saved on the device and shown as offline',
     (tester) async {
       final pos = await _pump(tester);
       await _scan(tester, 'COKE-330');
@@ -635,16 +638,18 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('payment-confirm')));
       await tester.pumpAndSettle();
+
+      expect(pos.checkouts, hasLength(1));
+      expect(find.byKey(const Key('receipt-offline-note')), findsOneWidget);
+      expect(find.textContaining('Paid · OFF-'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('receipt-new-sale')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('offline-banner')), findsOneWidget);
       expect(
-        find.textContaining('the sale will not be charged twice'),
+        find.textContaining('1 sale(s) saved on this device'),
         findsOneWidget,
       );
-
-      await tester.tap(find.byKey(const Key('payment-confirm')));
-      await tester.pumpAndSettle();
-      expect(pos.checkouts, hasLength(2));
-      expect(pos.checkouts[1].$1.saleKey, pos.checkouts[0].$1.saleKey);
-      expect(find.text('Paid · ORD-000099'), findsOneWidget);
     },
   );
 

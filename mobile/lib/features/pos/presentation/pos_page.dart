@@ -13,6 +13,9 @@ import '../../inventory/presentation/inventory_controller.dart';
 import '../../products/presentation/products_controller.dart';
 import '../domain/cart.dart';
 import '../domain/pricing.dart';
+import '../../offline/presentation/offline_banner.dart';
+import '../../offline/presentation/offline_controller.dart';
+import '../../products/domain/product_variant.dart';
 import 'approval_dialog.dart';
 import 'cart_controller.dart';
 import 'customer_picker_dialog.dart';
@@ -47,7 +50,7 @@ class _PosPageState extends ConsumerState<PosPage> {
     if (code.isEmpty) return;
     setState(() => _scanError = null);
     try {
-      final hit = await ref.read(productRepositoryProvider).lookupByCode(code);
+      final hit = await _lookup(code);
       ref.read(cartControllerProvider.notifier).add(hit);
       _code.clear();
     } on ApiException catch (e) {
@@ -60,26 +63,48 @@ class _PosPageState extends ConsumerState<PosPage> {
     _codeFocus.requestFocus(); // ready for the next scan
   }
 
+  /// Asks the server; when it cannot be reached, the copy of the catalog kept on this device answers (ADR-035).
+  Future<VariantLookup> _lookup(String code) async {
+    final miss = context.l10n.offlineOfflineScanMiss(code);
+    try {
+      return await ref.read(productRepositoryProvider).lookupByCode(code);
+    } on ApiException catch (e) {
+      if (e.statusCode != null) rethrow;
+      final local = await ref
+          .read(offlineControllerProvider.notifier)
+          .lookupLocally(code);
+      if (local == null) {
+        throw ApiException(message: miss, statusCode: 404);
+      }
+      return local;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final cart = ref.watch(cartControllerProvider);
     final stores = ref.watch(authControllerProvider).valueOrNull?.stores ?? [];
 
-    final scanner = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      child: TextField(
-        key: const Key('pos-code'),
-        controller: _code,
-        focusNode: _codeFocus,
-        autofocus: true,
-        decoration: InputDecoration(
-          prefixIcon: const Icon(Icons.qr_code_scanner),
-          hintText: context.l10n.posScanHint,
-          errorText: _scanError,
+    final scanner = Column(
+      children: [
+        const OfflineBanner(),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: TextField(
+            key: const Key('pos-code'),
+            controller: _code,
+            focusNode: _codeFocus,
+            autofocus: true,
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.qr_code_scanner),
+              hintText: context.l10n.posScanHint,
+              errorText: _scanError,
+            ),
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _scan(),
+          ),
         ),
-        textInputAction: TextInputAction.done,
-        onSubmitted: (_) => _scan(),
-      ),
+      ],
     );
 
     return Scaffold(

@@ -35,6 +35,7 @@ class OrderController extends Controller
         $request->validate([
             'status' => ['sometimes', Rule::enum(OrderStatus::class)],
             'q' => ['sometimes', 'nullable', 'string', 'max:64'],
+            'needs_review' => ['sometimes', 'boolean'],
             'date_from' => ['sometimes', 'date_format:Y-m-d'],
             'date_to' => ['sometimes', 'date_format:Y-m-d', 'after_or_equal:date_from'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
@@ -50,6 +51,7 @@ class OrderController extends Controller
                 ->orWhereHas('customer', fn (Builder $c) => $c->withTrashed()->where(fn (Builder $n) => $n
                     ->where('name', 'like', "%{$q}%")
                     ->when($digits !== '', fn (Builder $p) => $p->orWhere('phone', 'like', "%{$digits}%"))))))
+            ->when($request->has('needs_review'), fn (Builder $b) => $b->where('needs_review', $request->boolean('needs_review')))
             ->when($request->has('date_from'), fn (Builder $b) => $b->where('created_at', '>=', $request->date('date_from')?->startOfDay()))
             ->when($request->has('date_to'), fn (Builder $b) => $b->where('created_at', '<=', $request->date('date_to')?->endOfDay()))
             ->with(['store', 'customer', 'cashier:id,name'])
@@ -67,7 +69,7 @@ class OrderController extends Controller
      */
     public function store(StoreOrderRequest $request, Store $store, Checkout $checkout): JsonResponse
     {
-        $result = $checkout->execute($store, $this->user($request), $request->idempotencyKey(), $request->validated());
+        $result = $checkout->execute($store, $this->user($request), $request->idempotencyKey(), $request->validated(), $request->offlineSale());
         $resource = new OrderResource($this->detail($result->order));
 
         return $result->replayed

@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests\Orders;
 
+use App\Actions\Orders\OfflineSale;
 use App\Enums\PaymentMethod;
 use App\Support\Money;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -34,6 +36,12 @@ class StoreOrderRequest extends FormRequest
             'note' => ['nullable', 'string', 'max:500'],
             'expected_total' => ['required', 'integer', 'min:0', 'max:'.Money::MAX],
             'discount_approval_token' => ['nullable', 'string', 'max:2000'],
+            // Offline sale (ADR-035): the till's clock and the price and VAT the customer was shown.
+            'offline' => ['sometimes', 'boolean'],
+            'sold_at' => ['required_if_accepted:offline', 'nullable', 'date'],
+            'sent_at' => ['required_if_accepted:offline', 'nullable', 'date'],
+            'lines.*.unit_price' => ['required_if_accepted:offline', 'nullable', 'integer', 'min:0', 'max:'.Money::MAX],
+            'lines.*.vat_rate' => ['required_if_accepted:offline', 'nullable', 'integer', Rule::in(config('pos.vat_rates'))],
             'payments' => ['present', 'array', 'max:5'],
             'payments.*.method' => ['required', Rule::enum(PaymentMethod::class)],
             'payments.*.amount' => ['required', 'integer', 'min:1', 'max:'.Money::MAX],
@@ -52,10 +60,30 @@ class StoreOrderRequest extends FormRequest
     public function after(): array
     {
         return [function ($validator) {
+            if ($this->boolean('offline') && $this->has('sold_at') && ! $validator->errors()->has('sold_at')) {
+                $soldAt = CarbonImmutable::parse((string) $this->input('sold_at'));
+                if ($soldAt->lessThan(now()->subDays((int) config('pos.offline_max_age_days')))) {
+                    $validator->errors()->add('sold_at', 'This sale is too old to be accepted.');
+                }
+            }
             if (! $this->hasValidIdempotencyKey()) {
                 $validator->errors()->add('idempotency_key', 'Send a UUID in the '.self::IDEMPOTENCY_HEADER.' header (one per sale, reused on retries).');
             }
         }];
+    }
+
+    /** The offline part of the body, or null for a normal online sale. */
+    public function offlineSale(): ?OfflineSale
+    {
+        if (! $this->boolean('offline')) {
+            return null;
+        }
+        $items = [];
+        foreach ((array) $this->input('lines') as $line) {
+            $items[(int) $line['product_variant_id']] = ['unit_price' => (int) $line['unit_price'], 'vat_rate' => (int) $line['vat_rate']];
+        }
+
+        return new OfflineSale(CarbonImmutable::parse((string) $this->input('sold_at')), CarbonImmutable::parse((string) $this->input('sent_at')), $items);
     }
 
     public function idempotencyKey(): string

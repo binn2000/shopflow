@@ -1,5 +1,7 @@
 # Known Issues
 
+- Offline POS (2026-12-22): a till clock changed between selling and syncing is not detected. The web build cannot be reloaded without internet (app files and CanvasKit are not cached).
+
 _Recorded during the 2026-10-07 audit. Not fixed — address in the relevant task._
 
 ## Critical
@@ -70,7 +72,7 @@ _Recorded during the 2026-10-07 audit. Not fixed — address in the relevant tas
 - Flutter Web: `mobile/web` exists but `flutter build web` / hosting has never been exercised (TASK-037).
 
 ## Languages (ADR-034, 2026-12-18)
-- Every Flutter screen is translated (English / Vietnamese). Admin panel is translated; the printable receipt page `/receipts/{order}` is still English. Also English: audit event names and stored audit text, and unknown export/movement types sent by the server — see docs/i18n.md.
+- Every Flutter screen is translated (English / Vietnamese). Admin panel and the printable receipt page are translated. Still English: audit event names and stored audit text, and unknown export/movement types sent by the server — see docs/i18n.md.
 - Enum labels of the unconverted screens (cash movement, export status…) and Filament resource labels are English.
 - Audit descriptions and permission labels are stored in English when written.
 - The language header is honoured on every API request, so a client that sends a browser-style `Accept-Language` will change the saved language of the user.

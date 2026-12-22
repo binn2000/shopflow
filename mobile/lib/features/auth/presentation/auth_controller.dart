@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/storage/session_cache.dart';
 import '../../../core/storage/token_storage.dart';
 import '../data/auth_remote_data_source.dart';
 import '../data/auth_repository_impl.dart';
@@ -13,6 +14,7 @@ final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => AuthRepositoryImpl(
     AuthRemoteDataSource(ref.watch(dioProvider)),
     ref.watch(tokenStorageProvider),
+    const SecureSessionCache(),
   ),
 );
 
@@ -29,6 +31,7 @@ class AuthController extends AsyncNotifier<User?> {
     // A 401 on an authenticated request means the session is gone.
     ref.listen<int>(sessionExpiredProvider, (_, _) async {
       await ref.read(tokenStorageProvider).clear();
+      await const SecureSessionCache().clear();
       state = const AsyncData(null);
     });
     try {

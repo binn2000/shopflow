@@ -1896,4 +1896,86 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get notifEmpty => 'Không có thông báo';
+
+  @override
+  String offlineBannerWaiting(int count) {
+    return '$count đơn lưu trên máy này, đang chờ đồng bộ';
+  }
+
+  @override
+  String offlineBannerFailed(int count) {
+    return '$count đơn bị máy chủ từ chối — chạm để xem';
+  }
+
+  @override
+  String get offlineSyncNow => 'Đồng bộ ngay';
+
+  @override
+  String get offlineSyncing => 'Đang đồng bộ…';
+
+  @override
+  String get offlineWebWarning =>
+      'Đừng xóa dữ liệu trình duyệt này khi các đơn chưa đồng bộ.';
+
+  @override
+  String get offlineReceiptNote =>
+      'Đã lưu trên máy này. Đơn sẽ được gửi lên máy chủ khi có kết nối lại.';
+
+  @override
+  String get offlineRefusedApproval =>
+      'Giảm giá vượt mức cần quản lý duyệt, mà việc này cần có mạng. Hãy giảm bớt hoặc kết nối mạng.';
+
+  @override
+  String offlineRefusedTooMany(int max) {
+    return 'Đã có $max đơn chờ trên máy này. Hãy kết nối mạng để đồng bộ trước khi bán tiếp.';
+  }
+
+  @override
+  String offlineRefusedTooOld(int hours) {
+    return 'Có đơn chờ quá $hours giờ. Hãy kết nối mạng để đồng bộ trước khi bán tiếp.';
+  }
+
+  @override
+  String get offlineRefusedNotSignedIn =>
+      'Hãy đăng nhập và chọn cửa hàng trước khi bán.';
+
+  @override
+  String get offlinePageTitle => 'Đơn bán offline';
+
+  @override
+  String get offlineWaitingTitle => 'Đang chờ đồng bộ';
+
+  @override
+  String get offlineRefusedTitle => 'Máy chủ từ chối';
+
+  @override
+  String get offlineEmpty => 'Không có đơn nào chờ. Mọi đơn đã lên máy chủ.';
+
+  @override
+  String get offlineRetry => 'Thử lại';
+
+  @override
+  String get offlineDiscard => 'Bỏ đơn';
+
+  @override
+  String get offlineDiscardTitle => 'Bỏ đơn này?';
+
+  @override
+  String get offlineDiscardBody =>
+      'Khách đã thanh toán. Chỉ bỏ đơn sau khi bạn đã xử lý bằng cách khác.';
+
+  @override
+  String offlineSoldAt(String time) {
+    return 'Bán lúc $time';
+  }
+
+  @override
+  String offlineCatalogSize(int count) {
+    return '$count sản phẩm lưu sẵn để bán offline';
+  }
+
+  @override
+  String offlineOfflineScanMiss(String code) {
+    return '\"$code\" không có trong danh mục offline của máy này';
+  }
 }

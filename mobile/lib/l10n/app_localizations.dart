@@ -3379,6 +3379,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No notifications'**
   String get notifEmpty;
+
+  /// No description provided for @offlineBannerWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} sale(s) saved on this device, waiting to sync'**
+  String offlineBannerWaiting(int count);
+
+  /// No description provided for @offlineBannerFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} sale(s) refused by the server — tap to review'**
+  String offlineBannerFailed(int count);
+
+  /// No description provided for @offlineSyncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get offlineSyncNow;
+
+  /// No description provided for @offlineSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get offlineSyncing;
+
+  /// No description provided for @offlineWebWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not clear this browser\'s data until the sales have synced.'**
+  String get offlineWebWarning;
+
+  /// No description provided for @offlineReceiptNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device. It will be sent to the server when the connection is back.'**
+  String get offlineReceiptNote;
+
+  /// No description provided for @offlineRefusedApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'A discount above the limit needs a manager\'s approval, which needs a connection. Lower the discount or get online.'**
+  String get offlineRefusedApproval;
+
+  /// No description provided for @offlineRefusedTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'{max} sales are waiting on this device. Get online to sync before selling more.'**
+  String offlineRefusedTooMany(int max);
+
+  /// No description provided for @offlineRefusedTooOld.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales have been waiting for more than {hours} hours. Get online to sync before selling more.'**
+  String offlineRefusedTooOld(int hours);
+
+  /// No description provided for @offlineRefusedNotSignedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in and choose a store before selling.'**
+  String get offlineRefusedNotSignedIn;
+
+  /// No description provided for @offlinePageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline sales'**
+  String get offlinePageTitle;
+
+  /// No description provided for @offlineWaitingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to sync'**
+  String get offlineWaitingTitle;
+
+  /// No description provided for @offlineRefusedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Refused by the server'**
+  String get offlineRefusedTitle;
+
+  /// No description provided for @offlineEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing waiting. Every sale is on the server.'**
+  String get offlineEmpty;
+
+  /// No description provided for @offlineRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get offlineRetry;
+
+  /// No description provided for @offlineDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get offlineDiscard;
+
+  /// No description provided for @offlineDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this sale?'**
+  String get offlineDiscardTitle;
+
+  /// No description provided for @offlineDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The customer already paid. Only discard it after you have dealt with the sale some other way.'**
+  String get offlineDiscardBody;
+
+  /// No description provided for @offlineSoldAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold {time}'**
+  String offlineSoldAt(String time);
+
+  /// No description provided for @offlineCatalogSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} products stored for offline selling'**
+  String offlineCatalogSize(int count);
+
+  /// No description provided for @offlineOfflineScanMiss.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{code}\" is not in this device\'s offline catalog'**
+  String offlineOfflineScanMiss(String code);
 }
 
 class _AppLocalizationsDelegate

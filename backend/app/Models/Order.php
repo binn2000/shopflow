@@ -18,6 +18,8 @@ use LogicException;
  * @property array<string, int> $vat_breakdown
  * @property Carbon $created_at
  * @property Carbon|null $cancelled_at
+ * @property Carbon|null $device_sold_at
+ * @property Carbon|null $synced_at
  * @property User|null $canceller null when the user was deleted
  */
 class Order extends Model
@@ -48,6 +50,12 @@ class Order extends Model
             'paid_total' => 'integer',
             'change_due' => 'integer',
             'cancelled_at' => 'datetime',
+            'is_offline' => 'boolean',
+            'needs_review' => 'boolean',
+            'device_sold_at' => 'datetime',
+            'synced_at' => 'datetime',
+            'clock_skew_seconds' => 'integer',
+            'review_flags' => 'array',
         ];
     }
 

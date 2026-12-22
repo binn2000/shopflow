@@ -24,8 +24,10 @@ use App\Pricing\PricingResult;
 use App\Services\InventoryService;
 use App\Services\StockLine;
 use App\Support\DiscountApproval;
+use App\Support\OfflineClock;
 use App\Support\SaleFingerprint;
 use App\Support\VerifiedDiscountApproval;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -43,6 +45,10 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  * Idempotency: the app sends one key per sale and reuses it on retries. A key that already produced an
  * order returns that order (same cashier, store and body) instead of charging and taking stock again;
  * the unique index (company_id, idempotency_key) settles concurrent retries.
+ *
+ * Offline sales (ADR-035): the goods already left the shelf, so the sale is never refused for stock, price
+ * changes or an item taken off sale since; the till's prices and clock are kept. What a manager should look
+ * at is recorded as flags on the order (negative stock, price differs, item unavailable, clock skew).
  */
 class Checkout
 {
@@ -64,9 +70,11 @@ class Checkout
      *
      * @throws ValidationException|InsufficientStockException|PriceChangedException|ConflictHttpException
      */
-    public function execute(Store $store, User $cashier, string $idempotencyKey, array $data): CheckoutResult
+    public function execute(Store $store, User $cashier, string $idempotencyKey, array $data, ?OfflineSale $offline = null): CheckoutResult
     {
-        $requestHash = SaleFingerprint::request($data);
+        // The offline extras (till clock, till prices) are not part of what makes two requests "the same sale": an
+        // online attempt that timed out and is later queued offline under the same key must replay, not conflict.
+        $requestHash = SaleFingerprint::request(self::withoutOfflineExtras($data));
 
         if ($existing = $this->replay($store, $cashier, $idempotencyKey, $requestHash)) {
             return new CheckoutResult($existing, replayed: true);
@@ -78,15 +86,18 @@ class Checkout
 
         $lines = $data['lines'];
         $orderDiscountInput = $data['order_discount'] ?? null;
-        $variants = $this->sellableVariants($store, $lines);
+        $flags = [];
+        $variants = $offline === null
+            ? $this->sellableVariants($store, $lines)
+            : $this->offlineVariants($store, $lines, $offline, $flags);
         $customer = $this->customer($store, $data['customer_id'] ?? null);
 
         $orderDiscount = Discount::fromArray($orderDiscountInput);
         $pricing = $this->calculator->calculate(
             array_map(fn (array $l) => new PricingLine(
-                $variants[$l['product_variant_id']]->price,
+                $offline?->items[$l['product_variant_id']]['unit_price'] ?? $variants[$l['product_variant_id']]->price,
                 (int) $l['quantity'],
-                $variants[$l['product_variant_id']]->product->vat_rate,
+                $offline?->items[$l['product_variant_id']]['vat_rate'] ?? $variants[$l['product_variant_id']]->product->vat_rate,
                 Discount::fromArray($l['discount'] ?? null),
             ), $lines),
             $orderDiscount,
@@ -103,10 +114,17 @@ class Checkout
         );
 
         $payments = $this->payments($data['payments'] ?? [], $pricing->total);
-        $this->assertDrawerOpen($store, $payments);
+        if ($offline === null) {
+            $this->assertDrawerOpen($store, $payments);
+        }
+
+        $received = CarbonImmutable::now();
+        // For an online sale the till's time is "now": no skew, no flags, and none of it is stored.
+        $clock = OfflineClock::assess($offline->soldAt ?? $received, $offline->sentAt ?? $received, $received);
+        $flags = [...$flags, ...$clock['flags']];
 
         try {
-            $order = DB::transaction(function () use ($store, $cashier, $customer, $idempotencyKey, $requestHash, $data, $lines, $variants, $pricing, $orderDiscount, $approvedBy, $nonce, $payments) {
+            $order = DB::transaction(function () use ($store, $cashier, $customer, $idempotencyKey, $requestHash, $data, $lines, $variants, $pricing, $orderDiscount, $approvedBy, $nonce, $payments, $offline, $clock, $received, $flags) {
                 $order = new Order;
                 $order->forceFill([
                     'company_id' => $store->company_id,
@@ -130,7 +148,16 @@ class Checkout
                     'idempotency_key' => $idempotencyKey,
                     'request_hash' => $requestHash,
                     'note' => $data['note'] ?? null,
-                ])->save();
+                    'is_offline' => $offline !== null,
+                    'device_sold_at' => $offline?->soldAt,
+                    'synced_at' => $offline === null ? null : $received,
+                    'clock_skew_seconds' => $offline === null ? null : $clock['skew'],
+                ]);
+                if ($offline !== null) {
+                    // Booked at the till's time (never in the future), so day totals and cash shifts follow when the customer paid.
+                    $order->setCreatedAt($clock['at'])->setUpdatedAt($received);
+                }
+                $order->save();
                 $order->forceFill(['code' => 'ORD-'.str_pad((string) $order->id, 6, '0', STR_PAD_LEFT)])->save();
 
                 foreach ($lines as $i => $line) {
@@ -141,9 +168,9 @@ class Checkout
                         'product_name' => $variant->product->name,
                         'variant_name' => $variant->name,
                         'sku' => $variant->sku,
-                        'unit_price' => $variant->price,
+                        'unit_price' => $offline?->items[$variant->id]['unit_price'] ?? $variant->price,
                         'cost_price' => $variant->cost_price,
-                        'vat_rate' => $variant->product->vat_rate,
+                        'vat_rate' => $offline?->items[$variant->id]['vat_rate'] ?? $variant->product->vat_rate,
                         'quantity' => (int) $line['quantity'],
                         'gross' => $priced->gross,
                         'discount_type' => $line['discount']['type'] ?? null,
@@ -176,13 +203,24 @@ class Checkout
                     }
                 }
 
-                $this->inventory->move(
+                $transactions = $this->inventory->move(
                     $store,
                     InventoryTransactionType::Sale,
                     array_map(fn (array $l) => new StockLine((int) $l['product_variant_id'], (int) $l['quantity']), $lines),
                     $order,
                     $cashier,
+                    allowNegative: $offline !== null,
                 );
+
+                if ($offline !== null) {
+                    $negative = collect($transactions)->contains(fn ($t) => $t->quantity_after < 0);
+                    $allFlags = array_values(array_unique([...$flags, ...($negative ? ['negative_stock'] : [])]));
+                    $review = $clock['review'] || $negative || in_array('item_unavailable', $allFlags, true);
+                    $order->forceFill(['review_flags' => $allFlags === [] ? null : $allFlags, 'needs_review' => $review])->save();
+                    if ($review) {
+                        Audit::record(AuditEvent::OfflineSaleReview, "Offline sale {$order->code} needs review: ".implode(', ', $allFlags), $order, $cashier, $store->id, context: ['flags' => $allFlags, 'clock_skew_seconds' => $clock['skew']]);
+                    }
+                }
 
                 OrderCompleted::dispatch($order);
 
@@ -201,6 +239,22 @@ class Checkout
         }
 
         return new CheckoutResult($order, replayed: false);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private static function withoutOfflineExtras(array $data): array
+    {
+        unset($data['offline'], $data['sold_at'], $data['sent_at']);
+        $data['lines'] = array_map(function (array $line) {
+            unset($line['unit_price'], $line['vat_rate']);
+
+            return $line;
+        }, $data['lines']);
+
+        return $data;
     }
 
     /**
@@ -255,6 +309,50 @@ class Checkout
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
         }
+
+        return $variants;
+    }
+
+    /**
+     * Offline: the variants must belong to the company, but a variant or product taken off sale (or deleted)
+     * since the till last synced is still accepted — the customer already has the goods. Flagged.
+     *
+     * @param  list<array{product_variant_id: int}>  $lines
+     * @param  list<string>  $flags
+     * @return Collection<int, ProductVariant> keyed by id
+     *
+     * @throws ValidationException
+     */
+    private function offlineVariants(Store $store, array $lines, OfflineSale $offline, array &$flags): Collection
+    {
+        $ids = array_map(fn (array $l) => (int) $l['product_variant_id'], $lines);
+        $variants = ProductVariant::query()
+            ->withTrashed()
+            ->whereIn('id', $ids)
+            ->where('company_id', $store->company_id)
+            ->with(['product' => fn ($q) => $q->withTrashed()])
+            ->get()
+            ->keyBy('id');
+
+        $errors = [];
+        foreach ($ids as $i => $id) {
+            $variant = $variants->get($id);
+            if ($variant === null) {
+                $errors["lines.{$i}.product_variant_id"] = 'This item is not available for sale.';
+
+                continue;
+            }
+            if (! $variant->is_active || $variant->trashed() || ! $variant->product->is_active || $variant->product->trashed()) {
+                $flags[] = 'item_unavailable';
+            }
+            if ($variant->price !== $offline->items[$id]['unit_price'] || $variant->product->vat_rate !== $offline->items[$id]['vat_rate']) {
+                $flags[] = 'price_changed';
+            }
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+        $flags = array_values(array_unique($flags));
 
         return $variants;
     }

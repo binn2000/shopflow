@@ -27,8 +27,8 @@ final class StockReport
     {
         $row = self::tracked($store)->selectRaw(
             'COUNT(*) AS variants_count, COALESCE(SUM(inventories.quantity), 0) AS units, '.
-            'COALESCE(SUM(inventories.quantity * COALESCE(product_variants.cost_price, 0)), 0) AS value_at_cost, '.
-            'COUNT(CASE WHEN inventories.quantity = 0 THEN 1 END) AS out_of_stock_count, '.
+            'COALESCE(SUM(GREATEST(inventories.quantity, 0) * COALESCE(product_variants.cost_price, 0)), 0) AS value_at_cost, '.
+            'COUNT(CASE WHEN inventories.quantity <= 0 THEN 1 END) AS out_of_stock_count, '.
             'COUNT(CASE WHEN inventories.low_stock_threshold IS NOT NULL AND inventories.quantity <= inventories.low_stock_threshold THEN 1 END) AS low_stock_count, '.
             'COUNT(CASE WHEN inventories.quantity > 0 AND product_variants.cost_price IS NULL THEN 1 END) AS cost_missing_count'
         )->first();

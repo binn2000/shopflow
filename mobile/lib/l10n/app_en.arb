@@ -1416,5 +1416,75 @@
   "exportKindPurchaseOrders": "Purchase orders",
   "exportKindStock": "Stock",
   "notifMarkAllRead": "Mark all read",
-  "notifEmpty": "No notifications"
+  "notifEmpty": "No notifications",
+  "offlineBannerWaiting": "{count} sale(s) saved on this device, waiting to sync",
+  "@offlineBannerWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "offlineBannerFailed": "{count} sale(s) refused by the server — tap to review",
+  "@offlineBannerFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "offlineSyncNow": "Sync now",
+  "offlineSyncing": "Syncing…",
+  "offlineWebWarning": "Do not clear this browser's data until the sales have synced.",
+  "offlineReceiptNote": "Saved on this device. It will be sent to the server when the connection is back.",
+  "offlineRefusedApproval": "A discount above the limit needs a manager's approval, which needs a connection. Lower the discount or get online.",
+  "offlineRefusedTooMany": "{max} sales are waiting on this device. Get online to sync before selling more.",
+  "@offlineRefusedTooMany": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "offlineRefusedTooOld": "Sales have been waiting for more than {hours} hours. Get online to sync before selling more.",
+  "@offlineRefusedTooOld": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "offlineRefusedNotSignedIn": "Sign in and choose a store before selling.",
+  "offlinePageTitle": "Offline sales",
+  "offlineWaitingTitle": "Waiting to sync",
+  "offlineRefusedTitle": "Refused by the server",
+  "offlineEmpty": "Nothing waiting. Every sale is on the server.",
+  "offlineRetry": "Try again",
+  "offlineDiscard": "Discard",
+  "offlineDiscardTitle": "Discard this sale?",
+  "offlineDiscardBody": "The customer already paid. Only discard it after you have dealt with the sale some other way.",
+  "offlineSoldAt": "Sold {time}",
+  "@offlineSoldAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineCatalogSize": "{count} products stored for offline selling",
+  "@offlineCatalogSize": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "offlineOfflineScanMiss": "\"{code}\" is not in this device's offline catalog",
+  "@offlineOfflineScanMiss": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  }
 }

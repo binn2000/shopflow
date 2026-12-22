@@ -84,6 +84,12 @@ class OrderResource extends JsonResource
                 'refunded_at' => $p->refunded_at?->toIso8601String(),
             ])),
             'returns' => $this->whenLoaded('returns', fn () => OrderReturnResource::collection($this->returns)),
+            'is_offline' => $this->is_offline,
+            'needs_review' => $this->needs_review,
+            'review_flags' => $this->review_flags ?? [],
+            'device_sold_at' => $this->device_sold_at?->toIso8601String(),
+            'synced_at' => $this->synced_at?->toIso8601String(),
+            'clock_skew_seconds' => $this->clock_skew_seconds,
             'created_at' => $this->created_at->toIso8601String(),
         ];
     }

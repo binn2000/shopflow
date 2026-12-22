@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/core/storage/session_cache.dart';
 import 'package:mobile/core/network/api_exception.dart';
 import 'package:mobile/features/auth/data/auth_remote_data_source.dart';
 import 'package:mobile/features/auth/data/auth_repository_impl.dart';
@@ -75,4 +76,54 @@ void main() {
     await repo.logout();
     expect(storage.token, isNull);
   });
+
+  test(
+    'a till restarting without a connection keeps the last confirmed user',
+    () async {
+      final cache = _MemoryCache();
+      final storage = FakeTokenStorage();
+      await AuthRepositoryImpl(
+        _FakeRemote(),
+        storage,
+        cache,
+      ).login('a@b.c', 'pw');
+
+      final offline = AuthRepositoryImpl(
+        _FakeRemote(meError: const ApiException(message: 'down')),
+        storage,
+        cache,
+      );
+      expect((await offline.restoreSession())!.email, 'admin@shopflow.test');
+    },
+  );
+
+  test('a rejected token or a logout also forgets the cached user', () async {
+    final cache = _MemoryCache()..user = {'id': 1, 'name': 'A', 'email': 'a@b'};
+    final rejected = AuthRepositoryImpl(
+      _FakeRemote(meError: const ApiException(message: 'x', statusCode: 401)),
+      FakeTokenStorage('stale'),
+      cache,
+    );
+    expect(await rejected.restoreSession(), isNull);
+    expect(cache.user, isNull);
+
+    cache.user = {'id': 1, 'name': 'A', 'email': 'a@b'};
+    await AuthRepositoryImpl(
+      _FakeRemote(),
+      FakeTokenStorage('t'),
+      cache,
+    ).logout();
+    expect(cache.user, isNull);
+  });
+}
+
+class _MemoryCache implements SessionCache {
+  Map<String, dynamic>? user;
+
+  @override
+  Future<Map<String, dynamic>?> read() async => user;
+  @override
+  Future<void> write(Map<String, dynamic> u) async => user = u;
+  @override
+  Future<void> clear() async => user = null;
 }

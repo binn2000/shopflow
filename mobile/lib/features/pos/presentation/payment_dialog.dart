@@ -4,9 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/money.dart';
+import '../../offline/domain/pending_sale.dart';
+import '../../offline/presentation/offline_controller.dart';
 import '../../orders/domain/order.dart';
 import '../../orders/presentation/receipt_printer_provider.dart';
 import '../domain/payment_plan.dart';
+import '../domain/cart.dart';
 import 'cart_controller.dart';
 import '../../../core/l10n/locale_controller.dart';
 
@@ -73,9 +76,11 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
     });
     try {
       final order = await ref
-          .read(posRepositoryProvider)
+          .read(offlineControllerProvider.notifier)
           .checkout(ref.read(cartControllerProvider), _inputs);
       if (mounted) Navigator.of(context).pop<Order>(order);
+    } on OfflineSaleRefused catch (e) {
+      if (mounted) setState(() => _error = _refusal(e));
     } on ApiException catch (e) {
       if (mounted) {
         setState(() {
@@ -103,6 +108,19 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  String _refusal(OfflineSaleRefused e) {
+    final l10n = context.l10n;
+    final config = ref.read(posConfigProvider).valueOrNull ?? const PosConfig();
+    return switch (e.reason) {
+      OfflineRefusal.needsApproval => l10n.offlineRefusedApproval,
+      OfflineRefusal.notSignedIn => l10n.offlineRefusedNotSignedIn,
+      OfflineRefusal.limitReached =>
+        e.limit == OfflineLimit.tooOld
+            ? l10n.offlineRefusedTooOld(config.offlineMaxHours)
+            : l10n.offlineRefusedTooMany(config.offlineMaxOrders),
+    };
   }
 
   String _describe(ApiException e) {
@@ -339,6 +357,15 @@ class ReceiptDialog extends ConsumerWidget {
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (order.id == 0)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                context.l10n.offlineReceiptNote,
+                key: const Key('receipt-offline-note'),
+                textAlign: TextAlign.center,
+              ),
+            ),
           Text(
             formatVnd(order.total),
             style: Theme.of(context).textTheme.headlineSmall,

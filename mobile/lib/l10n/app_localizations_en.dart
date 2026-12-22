@@ -1891,4 +1891,86 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notifEmpty => 'No notifications';
+
+  @override
+  String offlineBannerWaiting(int count) {
+    return '$count sale(s) saved on this device, waiting to sync';
+  }
+
+  @override
+  String offlineBannerFailed(int count) {
+    return '$count sale(s) refused by the server — tap to review';
+  }
+
+  @override
+  String get offlineSyncNow => 'Sync now';
+
+  @override
+  String get offlineSyncing => 'Syncing…';
+
+  @override
+  String get offlineWebWarning =>
+      'Do not clear this browser\'s data until the sales have synced.';
+
+  @override
+  String get offlineReceiptNote =>
+      'Saved on this device. It will be sent to the server when the connection is back.';
+
+  @override
+  String get offlineRefusedApproval =>
+      'A discount above the limit needs a manager\'s approval, which needs a connection. Lower the discount or get online.';
+
+  @override
+  String offlineRefusedTooMany(int max) {
+    return '$max sales are waiting on this device. Get online to sync before selling more.';
+  }
+
+  @override
+  String offlineRefusedTooOld(int hours) {
+    return 'Sales have been waiting for more than $hours hours. Get online to sync before selling more.';
+  }
+
+  @override
+  String get offlineRefusedNotSignedIn =>
+      'Sign in and choose a store before selling.';
+
+  @override
+  String get offlinePageTitle => 'Offline sales';
+
+  @override
+  String get offlineWaitingTitle => 'Waiting to sync';
+
+  @override
+  String get offlineRefusedTitle => 'Refused by the server';
+
+  @override
+  String get offlineEmpty => 'Nothing waiting. Every sale is on the server.';
+
+  @override
+  String get offlineRetry => 'Try again';
+
+  @override
+  String get offlineDiscard => 'Discard';
+
+  @override
+  String get offlineDiscardTitle => 'Discard this sale?';
+
+  @override
+  String get offlineDiscardBody =>
+      'The customer already paid. Only discard it after you have dealt with the sale some other way.';
+
+  @override
+  String offlineSoldAt(String time) {
+    return 'Sold $time';
+  }
+
+  @override
+  String offlineCatalogSize(int count) {
+    return '$count products stored for offline selling';
+  }
+
+  @override
+  String offlineOfflineScanMiss(String code) {
+    return '\"$code\" is not in this device\'s offline catalog';
+  }
 }

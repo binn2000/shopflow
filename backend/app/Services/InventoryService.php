@@ -23,7 +23,8 @@ use LogicException;
  * - Runs in a DB transaction (joins the caller's transaction, e.g. checkout).
  * - Locks the affected inventory rows FOR UPDATE in ascending variant id order (deadlock-safe).
  * - Refuses to go below zero (ADR-017): throws InsufficientStockException listing every shortage,
- *   before anything is written.
+ *   before anything is written. The single exception is `$allowNegative` (a sale rung up offline whose
+ *   goods already left the shelf, ADR-035): the ledger then records the negative balance.
  * - Variants of products with track_inventory = false are skipped (no stock, no ledger row).
  */
 class InventoryService
@@ -41,13 +42,14 @@ class InventoryService
         ?Model $reference = null,
         ?User $user = null,
         ?string $note = null,
+        bool $allowNegative = false,
     ): array {
         $quantities = $this->mergeLines($lines);
         if ($quantities->isEmpty()) {
             return [];
         }
 
-        return DB::transaction(function () use ($store, $type, $quantities, $reference, $user, $note) {
+        return DB::transaction(function () use ($store, $type, $quantities, $reference, $user, $note, $allowNegative) {
             $variants = $this->trackedVariants($store, $quantities->keys()->all());
             if ($variants->isEmpty()) {
                 return [];
@@ -57,7 +59,7 @@ class InventoryService
             $rows = $this->lockRows($store, $ids);
 
             $direction = $type->direction();
-            if ($direction < 0) {
+            if ($direction < 0 && ! $allowNegative) {
                 $this->assertAvailable($rows, $variants, $quantities);
             }
 
@@ -114,7 +116,7 @@ class InventoryService
      * and then calls move() in the same transaction, so no sale can slip in between).
      *
      * @param  list<int>  $variantIds
-     * @return Collection<int, int<0, max>> variant id => quantity (untracked variants omitted)
+     * @return Collection<int, int> variant id => quantity (untracked variants omitted)
      */
     public function lockedQuantities(Store $store, array $variantIds): Collection
     {

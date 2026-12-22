@@ -17,6 +17,7 @@ enum AuditEvent: string
     case DiscountApprovalFailed = 'discount.approval_failed';
     case OrderCancelled = 'order.cancelled';
     case OrderReturned = 'order.returned';
+    case OfflineSaleReview = 'order.offline_review';
     case StockAdjusted = 'stock_adjustment.created';
     case TransferSent = 'stock_transfer.sent';
     case TransferReceived = 'stock_transfer.received';
@@ -50,6 +51,7 @@ enum AuditEvent: string
             self::DiscountApprovalFailed => 'Discount approval refused',
             self::OrderCancelled => 'Order cancelled',
             self::OrderReturned => 'Items returned by a customer',
+            self::OfflineSaleReview => 'Offline sale needs review',
             self::StockAdjusted => 'Stock adjusted',
             self::TransferSent => 'Stock transfer sent',
             self::TransferReceived => 'Stock transfer received',

@@ -1,3 +1,4 @@
+import '../../features/offline/presentation/offline_sales_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -139,6 +140,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
           GoRoute(path: '/audit-log', builder: (_, _) => const AuditPage()),
+          GoRoute(
+            path: '/offline-sales',
+            builder: (_, _) => const OfflineSalesPage(),
+          ),
           GoRoute(
             path: '/orders',
             builder: (_, _) => const OrdersPage(),

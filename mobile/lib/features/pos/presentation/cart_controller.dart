@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/network/api_exception.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/utils/uuid.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../customers/domain/customer.dart';
+import '../../offline/presentation/offline_providers.dart';
 import '../../products/domain/product_variant.dart';
 import '../../products/presentation/products_controller.dart';
 import '../data/pos_repository.dart';
@@ -14,9 +16,22 @@ final posRepositoryProvider = Provider<PosRepository>(
   (ref) => PosRepository(ref.watch(dioProvider)),
 );
 
-final posConfigProvider = FutureProvider<PosConfig>(
-  (ref) => ref.watch(posRepositoryProvider).config(),
-);
+/// The till's rules. The last answer is kept on the device so a till that starts offline still knows them
+/// (limit of 72 h / 200 sales, who may discount freely — ADR-035).
+final posConfigProvider = FutureProvider<PosConfig>((ref) async {
+  final store = await ref.watch(offlineStoreProvider.future);
+  try {
+    final config = await ref.watch(posRepositoryProvider).config();
+    await store.putSetting('pos_config', config.toJson());
+    return config;
+  } on ApiException catch (e) {
+    final cached = e.statusCode == null
+        ? await store.setting('pos_config')
+        : null;
+    if (cached == null) rethrow;
+    return PosConfig.fromJson(cached);
+  }
+});
 
 final cartControllerProvider = NotifierProvider<CartController, Cart>(
   CartController.new,

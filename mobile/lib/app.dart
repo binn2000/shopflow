@@ -5,6 +5,7 @@ import 'core/l10n/locale_controller.dart';
 import 'core/router/app_router.dart';
 import 'l10n/app_localizations.dart';
 import 'features/notifications/presentation/notifications_controller.dart';
+import 'features/offline/presentation/offline_controller.dart';
 import 'features/realtime/presentation/realtime_controller.dart';
 
 /// Lets the app show a toast for a live notification from anywhere.
@@ -16,6 +17,9 @@ class ShopFlowApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(realtimeControllerProvider); // live updates while signed in
+    ref.watch(
+      offlineControllerProvider,
+    ); // retries sales rung up offline while signed in
     ref.listen(latestNotificationProvider, (_, n) {
       if (n == null) return;
       rootMessengerKey.currentState

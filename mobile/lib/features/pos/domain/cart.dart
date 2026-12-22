@@ -66,6 +66,14 @@ class CartLine {
     'discount': discount?.toJson(),
   };
 
+  /// The line of an offline sale: the server cannot be asked, so the price and VAT the customer was shown go
+  /// along and are kept (ADR-035).
+  Map<String, dynamic> toOfflineJson() => {
+    ...toSaleJson(),
+    'unit_price': unitPrice,
+    'vat_rate': vatRate,
+  };
+
   PricingLine toPricingLine() => PricingLine(
     unitPrice: unitPrice,
     quantity: quantity,
@@ -168,15 +176,31 @@ class PosConfig {
     this.vatRates = const [0, 5, 8, 10],
     this.cashierMaxDiscountPercent = 10,
     this.canOverrideDiscount = false,
+    this.offlineMaxHours = 72,
+    this.offlineMaxOrders = 200,
   });
 
   final List<int> vatRates;
   final int cashierMaxDiscountPercent;
   final bool canOverrideDiscount;
 
+  /// How long / how many sales a till may sell offline before it must sync (ADR-035).
+  final int offlineMaxHours;
+  final int offlineMaxOrders;
+
+  Map<String, dynamic> toJson() => {
+    'vat_rates': vatRates,
+    'cashier_max_discount_percent': cashierMaxDiscountPercent,
+    'can_override_discount': canOverrideDiscount,
+    'offline_max_hours': offlineMaxHours,
+    'offline_max_orders': offlineMaxOrders,
+  };
+
   factory PosConfig.fromJson(Map<String, dynamic> json) => PosConfig(
     vatRates: (json['vat_rates'] as List<dynamic>).cast<int>(),
     cashierMaxDiscountPercent: json['cashier_max_discount_percent'] as int,
     canOverrideDiscount: json['can_override_discount'] as bool? ?? false,
+    offlineMaxHours: json['offline_max_hours'] as int? ?? 72,
+    offlineMaxOrders: json['offline_max_orders'] as int? ?? 200,
   );
 }

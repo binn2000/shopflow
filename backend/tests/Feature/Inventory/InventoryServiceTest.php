@@ -5,7 +5,6 @@ namespace Tests\Feature\Inventory;
 use App\Enums\InventoryTransactionType as T;
 use App\Exceptions\InsufficientStockException;
 use App\Models\Company;
-use App\Models\Inventory;
 use App\Models\InventoryTransaction;
 use App\Models\Product;
 use App\Models\ProductVariant;
@@ -13,7 +12,6 @@ use App\Models\Store;
 use App\Models\User;
 use App\Services\InventoryService;
 use App\Services\StockLine;
-use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -192,12 +190,21 @@ class InventoryServiceTest extends TestCase
         $tx->delete();
     }
 
-    public function test_database_refuses_negative_quantity_as_a_backstop(): void
+    public function test_stock_goes_below_zero_only_when_explicitly_allowed(): void
     {
         $this->service->move($this->store, T::Purchase, [new StockLine($this->coke->id, 1)]);
 
-        $this->expectException(QueryException::class);
-        Inventory::where('product_variant_id', $this->coke->id)->update(['quantity' => DB::raw('quantity - 2')]);
+        try {
+            $this->service->move($this->store, T::Sale, [new StockLine($this->coke->id, 3)]);
+            $this->fail('A normal sale must not take stock below zero.');
+        } catch (InsufficientStockException) {
+            $this->assertSame(1, $this->service->quantity($this->store, $this->coke));
+        }
+
+        // ADR-035: an offline sale whose goods already left the shelf is recorded, with the negative balance in the ledger.
+        [$tx] = $this->service->move($this->store, T::Sale, [new StockLine($this->coke->id, 3)], allowNegative: true);
+        $this->assertSame(-2, $this->service->quantity($this->store, $this->coke));
+        $this->assertSame([1, -2], [$tx->quantity_before, $tx->quantity_after]);
     }
 
     public function test_insufficient_stock_renders_as_409_envelope_for_api(): void
