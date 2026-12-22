@@ -3595,6 +3595,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Till clock far off'**
   String get flagClockSkewMajor;
+
+  /// No description provided for @phoneInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid phone number'**
+  String get phoneInvalid;
+
+  /// No description provided for @customerSavedWithSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved with this sale and sent when the connection returns.'**
+  String get customerSavedWithSale;
+
+  /// No description provided for @flagCustomerMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone belongs to a customer with another name'**
+  String get flagCustomerMatched;
 }
 
 class _AppLocalizationsDelegate

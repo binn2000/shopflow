@@ -1518,5 +1518,8 @@
   "flagCustomerUnavailable": "Customer no longer active",
   "flagClockAhead": "Till clock ahead",
   "flagClockSkewMinor": "Till clock off",
-  "flagClockSkewMajor": "Till clock far off"
+  "flagClockSkewMajor": "Till clock far off",
+  "phoneInvalid": "Enter a valid phone number",
+  "customerSavedWithSale": "Saved with this sale and sent when the connection returns.",
+  "flagCustomerMatched": "Phone belongs to a customer with another name"
 }

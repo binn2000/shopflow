@@ -254,4 +254,54 @@ class OfflineSaleTest extends TestCase
         $this->postSale($this->sale(), $key)->assertOk()->assertHeader('Idempotent-Replayed', 'true')->assertJsonPath('data.id', $first);
         $this->assertSame(1, Order::count());
     }
+
+    public function test_a_customer_added_offline_is_created_once_with_the_sales(): void
+    {
+        $new = ['new_customer' => ['name' => 'Lan', 'phone' => '+84 912 000 111'], 'customer_id' => null];
+
+        $this->postSale($this->sale($new))->assertCreated()
+            ->assertJsonPath('data.customer.name', 'Lan')
+            ->assertJsonPath('data.needs_review', false);
+        $this->postSale($this->sale($new))->assertCreated();
+
+        $customer = Customer::query()->where('phone', '0912000111')->sole();
+        $this->assertNotNull($customer->code);
+        $this->assertSame(2, $customer->orders()->count());
+    }
+
+    public function test_a_known_phone_number_reuses_the_customer_and_flags_a_different_name(): void
+    {
+        $known = Customer::factory()->for($this->store->company)->create(['name' => 'Binh', 'phone' => '0912000111']);
+
+        $this->postSale($this->sale(['new_customer' => ['name' => 'Lan', 'phone' => '0912000111']]))->assertCreated()
+            ->assertJsonPath('data.customer.id', $known->id)
+            ->assertJsonPath('data.review_flags', ['customer_matched']);
+        $this->assertSame(1, Customer::query()->count());
+    }
+
+    public function test_a_bad_new_phone_never_refuses_an_offline_sale_but_refuses_an_online_one(): void
+    {
+        $new = ['new_customer' => ['name' => 'Lan', 'phone' => '12']];
+
+        $this->postSale($this->sale($new))->assertCreated()
+            ->assertJsonPath('data.customer', null)
+            ->assertJsonPath('data.review_flags', ['customer_unavailable']);
+
+        $online = $this->sale($new + ['offline' => false]);
+        unset($online['sold_at'], $online['sent_at'], $online['lines'][0]['unit_price'], $online['lines'][0]['vat_rate']);
+        $this->postSale($online)->assertStatus(422)->assertJsonValidationErrors('new_customer');
+        $this->assertSame(0, Customer::query()->count());
+    }
+
+    public function test_the_bodies_the_app_sends_online_then_offline_replay_the_same_order(): void
+    {
+        $key = (string) Str::uuid();
+        $same = ['customer_id' => null, 'order_discount' => null, 'discount_approval_token' => null, 'new_customer' => ['name' => 'Lan', 'phone' => '0912000111']];
+        $online = $this->sale($same + ['offline' => false]);
+        unset($online['sold_at'], $online['sent_at'], $online['lines'][0]['unit_price'], $online['lines'][0]['vat_rate']);
+
+        $first = $this->postSale($online, $key)->assertCreated()->json('data.id');
+        $this->postSale($this->sale($same), $key)->assertOk()->assertJsonPath('data.id', $first);
+        $this->assertSame(1, Customer::query()->count());
+    }
 }

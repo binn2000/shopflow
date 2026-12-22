@@ -30,6 +30,8 @@ Android emulator: `--dart-define=API_BASE_URL=http://10.0.2.2:8010/api/v1`.
 cd mobile && flutter build web --release --dart-define=API_BASE_URL=http://127.0.0.1:8010/api/v1
 cd build/web && python3 -m http.server 8090      # open http://127.0.0.1:8090
 ```
+The build keeps its own files (`web/sw.js`), so after one visit it reloads without a connection; this needs HTTPS or localhost. The in-app Claude browser cannot register service workers, so try it in a normal browser.
+
 The API must allow that origin: `CORS_ALLOWED_ORIGINS=http://127.0.0.1:8090` and `REVERB_ALLOWED_ORIGINS=http://127.0.0.1:8090` in `backend/.env` (restart the API and `bin/reverb.sh`). Windows ≥ 900 px wide get the navigation rail (extended ≥ 1200 px); narrower windows keep the phone layout.
 
 ## Live updates in the admin panel

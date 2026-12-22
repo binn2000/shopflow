@@ -1,4 +1,6 @@
 {
+    "phone belongs to another customer name": "số điện thoại thuộc khách có tên khác",
+    "You may not add customers.": "Bạn không có quyền thêm khách hàng.",
   "Success": "Thành công",
   "Created": "Đã tạo",
   "The given data was invalid.": "Dữ liệu không hợp lệ.",

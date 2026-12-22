@@ -42,5 +42,24 @@
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
   <script src="flutter_bootstrap.js" async></script>
+  <script>
+    // Offline reload (ADR-035): keep the app's files. Needs HTTPS or localhost.
+    if ('serviceWorker' in navigator) {
+      const keep = async () => {
+        const registration = await navigator.serviceWorker.ready;
+        const urls = performance.getEntriesByType('resource').map((e) => e.name)
+          .filter((n) => n.startsWith('http'));
+        registration.active.postMessage({ type: 'keep', urls });
+      };
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').then(() => {
+          // Twice: fonts and engine files are still arriving after the first frame.
+          window.addEventListener('flutter-first-frame', keep, { once: true });
+          setTimeout(keep, 3000);
+          setTimeout(keep, 15000);
+        });
+      });
+    }
+  </script>
 </body>
 </html>

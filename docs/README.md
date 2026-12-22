@@ -18,4 +18,4 @@ Reference (read only when the task needs it):
 - [environment.md](environment.md) — toolchain and local setup
 - [i18n.md](i18n.md) — English / Vietnamese: how it works, adding keys, conversion status
 - [pricing-test-vectors.json](pricing-test-vectors.json) — shared PHP/Dart pricing test cases
-- [../CLAUDE.md](../CLAUDE.md) — backlog, full ADR log, session handoff (some lines stale, see known-issues)
+- [../CLAUDE.md](../CLAUDE.md) — backlog, full ADR log, session handoff 

@@ -2028,4 +2028,14 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get flagClockSkewMajor => 'Đồng hồ máy bán lệch nhiều';
+
+  @override
+  String get phoneInvalid => 'Nhập số điện thoại hợp lệ';
+
+  @override
+  String get customerSavedWithSale =>
+      'Được lưu cùng đơn này và gửi đi khi có mạng lại.';
+
+  @override
+  String get flagCustomerMatched => 'Số điện thoại thuộc khách có tên khác';
 }

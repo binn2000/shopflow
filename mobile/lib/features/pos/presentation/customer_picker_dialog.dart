@@ -8,6 +8,7 @@ import '../../customers/presentation/customer_form_dialog.dart';
 import '../../customers/presentation/customers_controller.dart';
 import '../../offline/presentation/offline_controller.dart';
 import '../../../core/l10n/locale_controller.dart';
+import 'offline_customer_dialog.dart';
 
 /// Find a customer by name / phone, or create one at the till (customers.create).
 class CustomerPickerDialog extends ConsumerStatefulWidget {
@@ -65,6 +66,10 @@ class _CustomerPickerDialogState extends ConsumerState<CustomerPickerDialog> {
   }
 
   Future<void> _create() async {
+    // Ask the server first, so a connection lost since the last search is noticed.
+    await _search();
+    if (!mounted) return;
+    if (_offline) return _createOffline();
     final created = await showDialog<Customer>(
       context: context,
       builder: (_) => CustomerFormDialog(
@@ -72,6 +77,22 @@ class _CustomerPickerDialogState extends ConsumerState<CustomerPickerDialog> {
       ),
     );
     if (created != null && mounted) Navigator.of(context).pop(created);
+  }
+
+  Future<void> _createOffline() async {
+    final typed = await showDialog<Customer>(
+      context: context,
+      builder: (_) => const OfflineCustomerDialog(),
+    );
+    if (typed == null || !mounted) return;
+    // A number this device already knows is that customer.
+    final known = await ref
+        .read(offlineControllerProvider.notifier)
+        .searchCustomersLocally(typed.phone!);
+    if (!mounted) return;
+    Navigator.of(
+      context,
+    ).pop(known.where((c) => c.phone == typed.phone).firstOrNull ?? typed);
   }
 
   @override

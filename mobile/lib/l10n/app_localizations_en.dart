@@ -2022,4 +2022,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flagClockSkewMajor => 'Till clock far off';
+
+  @override
+  String get phoneInvalid => 'Enter a valid phone number';
+
+  @override
+  String get customerSavedWithSale =>
+      'Saved with this sale and sent when the connection returns.';
+
+  @override
+  String get flagCustomerMatched =>
+      'Phone belongs to a customer with another name';
 }

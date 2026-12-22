@@ -25,6 +25,7 @@ use App\Services\InventoryService;
 use App\Services\StockLine;
 use App\Support\DiscountApproval;
 use App\Support\OfflineClock;
+use App\Support\Phone;
 use App\Support\SaleFingerprint;
 use App\Support\VerifiedDiscountApproval;
 use Carbon\CarbonImmutable;
@@ -62,6 +63,7 @@ class Checkout
      *     lines: list<array{product_variant_id: int, quantity: int, discount?: array{type: string, value: int}|null}>,
      *     order_discount?: array{type: string, value: int}|null,
      *     customer_id?: int|null,
+     *     new_customer?: array{name: string, phone: string}|null,
      *     payments?: list<array{method: string, amount: int, reference?: string|null}>,
      *     expected_total: int,
      *     note?: string|null,
@@ -70,7 +72,7 @@ class Checkout
      *
      * @throws ValidationException|InsufficientStockException|PriceChangedException|ConflictHttpException
      */
-    public function execute(Store $store, User $cashier, string $idempotencyKey, array $data, ?OfflineSale $offline = null): CheckoutResult
+    public function execute(Store $store, User $cashier, string $idempotencyKey, array $data, ?OfflineSale $offline = null, bool $retried = false): CheckoutResult
     {
         // The offline extras (till clock, till prices) are not part of what makes two requests "the same sale": an
         // online attempt that timed out and is later queued offline under the same key must replay, not conflict.
@@ -90,9 +92,12 @@ class Checkout
         $variants = $offline === null
             ? $this->sellableVariants($store, $lines)
             : $this->offlineVariants($store, $lines, $offline, $flags);
-        $customer = $offline === null
-            ? $this->customer($store, $data['customer_id'] ?? null)
-            : $this->offlineCustomer($store, $data['customer_id'] ?? null, $flags);
+        $newCustomer = $data['new_customer'] ?? null;
+        $customer = match (true) {
+            $newCustomer !== null => null, // found or created inside the transaction
+            $offline === null => $this->customer($store, $data['customer_id'] ?? null),
+            default => $this->offlineCustomer($store, $data['customer_id'] ?? null, $flags),
+        };
 
         $orderDiscount = Discount::fromArray($orderDiscountInput);
         $pricing = $this->calculator->calculate(
@@ -126,7 +131,10 @@ class Checkout
         $flags = [...$flags, ...$clock['flags']];
 
         try {
-            $order = DB::transaction(function () use ($store, $cashier, $customer, $idempotencyKey, $requestHash, $data, $lines, $variants, $pricing, $orderDiscount, $approvedBy, $nonce, $payments, $offline, $clock, $received, $flags) {
+            $order = DB::transaction(function () use ($newCustomer, $store, $cashier, $customer, $idempotencyKey, $requestHash, $data, $lines, $variants, $pricing, $orderDiscount, $approvedBy, $nonce, $payments, $offline, $clock, $received, $flags) {
+                if ($newCustomer !== null) {
+                    $customer = $this->newCustomer($store, $cashier, $newCustomer, $offline !== null, $flags);
+                }
                 $order = new Order;
                 $order->forceFill([
                     'company_id' => $store->company_id,
@@ -232,6 +240,10 @@ class Checkout
             // A concurrent request with the same key committed first: return its order.
             if ($existing = $this->replay($store, $cashier, $idempotencyKey, $requestHash)) {
                 return new CheckoutResult($existing, replayed: true);
+            }
+            // Another till saved the same new phone number at the same moment: run again, it will be found.
+            if ($newCustomer !== null && ! $retried && str_contains($e->getMessage(), 'customers_company_id_phone_unique')) {
+                return $this->execute($store, $cashier, $idempotencyKey, $data, $offline, retried: true);
             }
             if ($nonce !== null && Order::where('discount_approval_nonce', $nonce)->exists()) {
                 throw ValidationException::withMessages(['discount_approval_token' => 'This approval was already used for another sale.']);
@@ -392,6 +404,57 @@ class Checkout
         if ($customer === null || $customer->trashed() || ! $customer->is_active) {
             $flags[] = 'customer_unavailable';
         }
+
+        return $customer;
+    }
+
+    /**
+     * A customer typed in at the till without a connection (ADR-035). The phone number says who it is: a known
+     * number reuses that customer, otherwise one is created together with the sale. An offline sale is never
+     * refused over its customer; it is stored without one and flagged.
+     *
+     * @param  array{name: string, phone: string}  $input
+     * @param  list<string>  $flags
+     *
+     * @throws ValidationException
+     */
+    private function newCustomer(Store $store, User $cashier, array $input, bool $offline, array &$flags): ?Customer
+    {
+        $refuse = function (string $message) use ($offline, &$flags): null {
+            if (! $offline) {
+                throw ValidationException::withMessages(['new_customer' => $message]);
+            }
+            $flags[] = 'customer_unavailable';
+
+            return null;
+        };
+
+        $phone = Phone::normalize($input['phone']);
+        if ($phone === null || ! Phone::isValid($phone)) {
+            return $refuse('The phone number is not valid.');
+        }
+        $name = trim($input['name']);
+
+        $customer = Customer::query()->withTrashed()->where('company_id', $store->company_id)->where('phone', $phone)->first();
+        if ($customer !== null) {
+            if ($customer->trashed() || ! $customer->is_active) {
+                if (! $offline) {
+                    return $refuse('This customer does not exist or is inactive.');
+                }
+                $flags[] = 'customer_unavailable';
+            }
+            if (mb_strtolower($customer->name) !== mb_strtolower($name)) {
+                $flags[] = 'customer_matched';
+            }
+
+            return $customer;
+        }
+
+        if (! $cashier->can('customers.create')) {
+            return $refuse('You may not add customers.');
+        }
+        $customer = new Customer(['name' => $name, 'phone' => $phone]);
+        $customer->forceFill(['company_id' => $store->company_id])->save();
 
         return $customer;
     }

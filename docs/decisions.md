@@ -164,6 +164,10 @@ Decision (user, 2026-12-21): a sale rung up offline already left the shelf, so s
 
 Tried in a browser 2026-12-22 (API stopped, web files still served): sale → sync, and reload → sale → sync, both worked. The clock measurement was corrected the same day (`sent_at`).
 
+New customers offline (2026-12-22): name and phone travel inside the sale (`new_customer`), so there is no second queue and no ordering problem. The server matches by phone (deleted ones included) or creates; a different name is flagged `customer_matched`; a bad number or missing permission never refuses an offline sale. With this TASK-030 is closed: offline writes are sales only, so nothing else can conflict.
+
+Web reload without a connection (2026-12-22): Flutter's own service worker is deprecated and unregisters itself, so `web/sw.js` keeps the app's files (same origin plus CanvasKit and fonts from gstatic), network first, never API answers.
+
 Follow-ups (2026-12-22): the till also keeps the active customers (id, code, name, phone; removed at logout) so one can be picked offline; an offline sale whose customer was deactivated or removed still stands, flagged `customer_unavailable`. A sale that needs review notifies users with `orders.review` (new permission: Owner, Manager) of that store, and they clear it with `POST /stores/{store}/orders/{id}/review` (`reviewed_at/by`, note, audited; flags stay) from the app page *To review* or the admin order page. Tried on the iOS Simulator with the API stopped: offline scan, customer pick, sale, sync, notification, review. Open: the web app's own files are not cached for offline use, so reloading the page with no internet is not supported; not tried on a phone.
 Reason: a refused offline sale would lose revenue that was already collected; flags give the manager the follow-up instead.
 Alternatives: refusing or clamping at sync (loses or falsifies the sale), a separate sync endpoint (a second path for the same rules), server time as the sale time (puts the sale in the wrong shift or day).

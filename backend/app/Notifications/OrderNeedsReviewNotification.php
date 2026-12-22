@@ -31,6 +31,7 @@ class OrderNeedsReviewNotification extends ShopflowNotification
             'price_changed' => 'price changed since',
             'item_unavailable' => 'item no longer on sale',
             'customer_unavailable' => 'customer no longer active',
+            'customer_matched' => 'phone belongs to another customer name',
             'clock_ahead' => 'till clock ahead',
             'clock_skew_minor' => 'till clock off',
             'clock_skew_major' => 'till clock far off',

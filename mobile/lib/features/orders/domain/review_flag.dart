@@ -6,6 +6,7 @@ String reviewFlagLabel(AppLocalizations l, String flag) => switch (flag) {
   'price_changed' => l.flagPriceChanged,
   'item_unavailable' => l.flagItemUnavailable,
   'customer_unavailable' => l.flagCustomerUnavailable,
+  'customer_matched' => l.flagCustomerMatched,
   'clock_ahead' => l.flagClockAhead,
   'clock_skew_minor' => l.flagClockSkewMinor,
   'clock_skew_major' => l.flagClockSkewMajor,

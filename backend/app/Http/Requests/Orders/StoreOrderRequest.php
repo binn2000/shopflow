@@ -33,6 +33,10 @@ class StoreOrderRequest extends FormRequest
         return [
             ...$this->saleRules(),
             'customer_id' => ['nullable', 'integer'],
+            // A customer the till could not save yet (ADR-035); the phone number identifies them.
+            'new_customer' => ['sometimes', 'array:name,phone', 'prohibits:customer_id'],
+            'new_customer.name' => ['required_with:new_customer', 'string', 'max:120'],
+            'new_customer.phone' => ['required_with:new_customer', 'string', 'max:40'],
             'note' => ['nullable', 'string', 'max:500'],
             'expected_total' => ['required', 'integer', 'min:0', 'max:'.Money::MAX],
             'discount_approval_token' => ['nullable', 'string', 'max:2000'],

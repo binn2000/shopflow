@@ -126,6 +126,17 @@ class Cart {
     'lines': [for (final l in lines) l.toSaleJson()],
     'order_discount': orderDiscount?.toJson(),
   };
+
+  /// Who the sale is for. A customer the server does not know yet goes as name + phone.
+  Map<String, dynamic> customerJson() {
+    final c = customer;
+    if (c == null || !c.isPending) return {'customer_id': c?.id};
+    return {
+      'customer_id': null,
+      'new_customer': {'name': c.name, 'phone': c.phone},
+    };
+  }
+
   int get itemCount => lines.fold(0, (a, l) => a + l.quantity);
 
   PricingResult get pricing => const PricingCalculator().calculate([

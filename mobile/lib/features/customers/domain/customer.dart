@@ -10,6 +10,28 @@ class Customer {
     this.isActive = true,
   });
 
+  /// Typed in at the till without a connection: not on the server yet (ADR-035).
+  const Customer.pending({required this.name, required this.phone})
+    : id = 0,
+      code = null,
+      email = null,
+      address = null,
+      note = null,
+      isActive = true;
+
+  bool get isPending => id == 0;
+
+  /// Same rule as the server's: digits only, +84 → 0.
+  static String normalizePhone(String input) {
+    final digits = input.replaceAll(RegExp(r'\D'), '');
+    return digits.startsWith('84') && digits.length >= 11
+        ? '0${digits.substring(2)}'
+        : digits;
+  }
+
+  static bool isValidPhone(String normalized) =>
+      RegExp(r'^0\d{8,10}$').hasMatch(normalized);
+
   final int id;
   final String? code;
   final String name;

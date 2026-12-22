@@ -138,9 +138,11 @@ class OfflineController extends Notifier<OfflineState> {
       body: {
         'lines': [for (final l in cart.lines) l.toOfflineJson()],
         'order_discount': cart.orderDiscount?.toJson(),
-        'customer_id': cart.customer?.id,
+        ...cart.customerJson(),
         'expected_total': pricing.total,
         'payments': [for (final p in payments) p.toJson()],
+        // Sent by the online checkout too: a timed-out attempt then replays instead of conflicting.
+        'discount_approval_token': null,
         'offline': true,
         'sold_at': now.toUtc().toIso8601String(),
       },

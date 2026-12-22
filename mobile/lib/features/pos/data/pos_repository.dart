@@ -53,7 +53,7 @@ class PosRepository {
             '/stores/${cart.storeId}/orders',
             data: {
               ...cart.toSaleJson(),
-              'customer_id': cart.customer?.id,
+              ...cart.customerJson(),
               'expected_total': cart.pricing.total,
               'payments': [for (final p in payments) p.toJson()],
               'discount_approval_token': cart.approval?.token,

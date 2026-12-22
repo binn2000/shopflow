@@ -582,5 +582,8 @@
   "flagCustomerUnavailable": "Khách hàng không còn hoạt động",
   "flagClockAhead": "Đồng hồ máy bán chạy nhanh",
   "flagClockSkewMinor": "Đồng hồ máy bán lệch",
-  "flagClockSkewMajor": "Đồng hồ máy bán lệch nhiều"
+  "flagClockSkewMajor": "Đồng hồ máy bán lệch nhiều",
+  "phoneInvalid": "Nhập số điện thoại hợp lệ",
+  "customerSavedWithSale": "Được lưu cùng đơn này và gửi đi khi có mạng lại.",
+  "flagCustomerMatched": "Số điện thoại thuộc khách có tên khác"
 }
