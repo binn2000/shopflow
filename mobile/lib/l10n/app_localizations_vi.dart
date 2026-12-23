@@ -2038,4 +2038,127 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get flagCustomerMatched => 'Số điện thoại thuộc khách có tên khác';
+
+  @override
+  String get navOnlineOrders => 'Đơn web';
+
+  @override
+  String get webOrderWaiting => 'Đang chờ';
+
+  @override
+  String get webOrderSold => 'Đã bán';
+
+  @override
+  String get webOrderCancelled => 'Đã huỷ';
+
+  @override
+  String get webOrdersEmpty => 'Chưa có đơn web';
+
+  @override
+  String get webOrderCash => 'Tiền mặt khi nhận';
+
+  @override
+  String get webOrderTransferWaiting => 'Chưa thấy chuyển khoản';
+
+  @override
+  String get webOrderTransferReceived => 'Đã nhận chuyển khoản';
+
+  @override
+  String get webOrderDelivery => 'Giao hàng';
+
+  @override
+  String get webOrderPickup => 'Nhận tại quầy';
+
+  @override
+  String get webOrderFee => 'Phí giao hàng';
+
+  @override
+  String webOrderHeldUntil(String time) {
+    return 'Giữ hàng đến $time';
+  }
+
+  @override
+  String get webOrderConfirmTransfer => 'Xác nhận chuyển khoản';
+
+  @override
+  String get webOrderConfirmTransferHint =>
+      'Kiểm tra tài khoản ngân hàng trước. Đơn đã trả tiền được giữ hàng đến khi bạn xử lý.';
+
+  @override
+  String get webOrderSell => 'Giao hàng và ghi đơn bán';
+
+  @override
+  String get webOrderSellHint =>
+      'Bấm khi khách đã nhận hàng và trả tiền: ghi đơn bán và trừ kho.';
+
+  @override
+  String get webOrderCancel => 'Huỷ đơn web';
+
+  @override
+  String get webOrderReason => 'Lý do';
+
+  @override
+  String get webOrderRefundByHand =>
+      'Đơn này đã trả tiền: bạn cần tự chuyển trả cho khách.';
+
+  @override
+  String get navStockConflicts => 'Đối soát tồn';
+
+  @override
+  String get flagHeldStockTaken => 'Lấy vào hàng giữ cho đơn web';
+
+  @override
+  String get webOrderOverdue => 'Đã trả, quá hạn';
+
+  @override
+  String get webOrderRefundDue => 'Cần hoàn tiền';
+
+  @override
+  String get webOrderRefunded => 'Đã hoàn tiền';
+
+  @override
+  String get webOrderLateTransfer => 'Tiền đã vào sau khi huỷ';
+
+  @override
+  String get webOrderLateTransferHint =>
+      'Chỉ ghi nhận khi đã thấy tiền trong tài khoản. Đơn sẽ vào danh sách cần hoàn tiền.';
+
+  @override
+  String get webOrderRecordRefund => 'Ghi nhận hoàn tiền';
+
+  @override
+  String get webOrderRefundByBank => 'Chuyển khoản';
+
+  @override
+  String get webOrderRefundByCash => 'Tiền mặt từ két';
+
+  @override
+  String get webOrderRefundNote => 'Ghi chú (mã giao dịch)';
+
+  @override
+  String get conflictsEmpty => 'Không có gì cần đối soát';
+
+  @override
+  String get conflictOversold => 'Bán offline: tồn bị âm';
+
+  @override
+  String get conflictTookHeld => 'Bán offline lấy vào hàng đang giữ';
+
+  @override
+  String get conflictLatePayment => 'Tiền vào trễ: hàng đã hết';
+
+  @override
+  String conflictShortNow(int count) {
+    return 'còn thiếu: $count';
+  }
+
+  @override
+  String get conflictResolve => 'Xử lý xong';
+
+  @override
+  String get conflictResolveHint =>
+      'Trước hết kiểm kho, nhập hàng hoặc huỷ bớt đơn web đến khi hết thiếu.';
+
+  @override
+  String get conflictNote => 'Đã làm gì';
 }

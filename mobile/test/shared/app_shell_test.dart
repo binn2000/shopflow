@@ -124,6 +124,7 @@ void main() {
         'Home',
         'Point of sale',
         'Orders',
+        'Web orders',
         'Customers',
         'Products',
         'Stock',

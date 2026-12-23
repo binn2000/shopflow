@@ -22,13 +22,23 @@ class ShopController extends Controller
         $term = mb_substr((string) $request->query('q', ''), 0, 100);
         $category = (int) $request->query('category', '0');
 
+        $products = $this->catalog->products($store)
+            ->search($term)
+            ->when($category > 0, fn ($q) => $q->where('category_id', $category))
+            ->orderBy('name')
+            ->paginate(12)
+            ->withQueryString();
+
+        // Sold out = no option left to order, counting goods held for other web orders.
+        $variants = $products->getCollection()->flatMap(fn (Product $p) => $p->variants->each->setRelation('product', $p));
+        $left = $this->catalog->available($store, $variants);
+        $soldOut = $products->getCollection()
+            ->filter(fn (Product $p) => $p->variants->every(fn ($v) => $left[$v->id] === 0))
+            ->modelKeys();
+
         return view('web.shop.index', [
-            'products' => $this->catalog->products($store)
-                ->search($term)
-                ->when($category > 0, fn ($q) => $q->where('category_id', $category))
-                ->orderBy('name')
-                ->paginate(12)
-                ->withQueryString(),
+            'products' => $products,
+            'soldOut' => $soldOut,
             'categories' => Category::query()->where('company_id', $store->company_id)->where('is_active', true)->orderBy('name')->get(),
             'term' => $term,
             'category' => $category,

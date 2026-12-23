@@ -3,11 +3,15 @@
 namespace App\Http\Controllers\Web\Storefront;
 
 use App\Actions\Storefront\PlaceOnlineOrder;
+use App\Enums\Fulfilment;
+use App\Enums\OnlineOrderStatus;
+use App\Enums\PaymentMethod;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Storefront\PlaceOrderRequest;
 use App\Models\OnlineOrder;
 use App\Models\Store;
 use App\Storefront\Catalog;
+use App\Storefront\VietQr;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,10 +32,15 @@ class CartController extends Controller
         $request->session()->put('order_uuid', $request->session()->get('order_uuid') ?? (string) Str::uuid());
         view()->share('cartCount', array_sum($cart));
 
+        $total = (int) collect($cart)->map(fn (int $q, int $id) => $variants[$id]->price * $q)->sum();
+
         return view('web.shop.cart', [
             'cart' => $cart,
             'variants' => $variants,
-            'total' => collect($cart)->map(fn (int $q, int $id) => $variants[$id]->price * $q)->sum(),
+            'left' => $this->catalog->available($this->store($request), $variants),
+            'total' => $total,
+            'deliveryFee' => PlaceOnlineOrder::deliveryFee(Fulfilment::Delivery, $total),
+            'transfer' => VietQr::configured(),
             'uuid' => $request->session()->get('order_uuid'),
         ]);
     }
@@ -72,7 +81,13 @@ class CartController extends Controller
     {
         $order = OnlineOrder::query()->with('items')->where('store_id', $this->store($request)->id)->where('uuid', $uuid)->firstOrFail();
 
-        return view('web.shop.order', ['order' => $order]);
+        $awaitingTransfer = $order->payment_method === PaymentMethod::BankTransfer && $order->paid_at === null
+            && $order->status === OnlineOrderStatus::Pending && $order->holdsStock() && VietQr::configured();
+
+        return view('web.shop.order', [
+            'order' => $order,
+            'qr' => $awaitingTransfer ? VietQr::image($order->amountDue(), str_replace('-', '', (string) $order->code)) : null,
+        ]);
     }
 
     /** @param  array<int, int>  $cart */

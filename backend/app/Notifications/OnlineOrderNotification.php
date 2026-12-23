@@ -27,7 +27,7 @@ class OnlineOrderNotification extends ShopflowNotification
 
     public function body(): string
     {
-        return __(':store: :total, waiting to be handled in the admin panel.', ['store' => $this->storeName, 'total' => Money::format($this->total)]);
+        return __(':store: :total, waiting to be handled.', ['store' => $this->storeName, 'total' => Money::format($this->total)]);
     }
 
     public function payload(): array

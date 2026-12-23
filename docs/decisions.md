@@ -184,3 +184,17 @@ Evidence: `app/Http/Middleware/SetLocale.php`, `lang/`, `app/Support/ApiResponse
 Status: Active
 Decision: user chose "order, pay on receipt", one online store (`STOREFRONT_STORE_ID`, off when empty) and one picture per product. A web order is its own table (`online_orders`), not a sale: no stock or money moves until staff press "Sell and take cash" in the admin, which runs `Checkout` (cash, at the prices the customer was shown, idempotency key = the order's uuid, customer matched by phone). Stock is checked when ordering but not reserved. Blade + Tailwind, no JavaScript needed (Alpine from ADR-015 was not necessary). Pictures are on the private disk and served only for products on sale. Spam brakes: CSRF, rate limit, honeypot, 3 waiting orders per phone.
 Alternatives: a pending state on `orders` (every report and stock rule would need to learn it), stock reservation (needs expiry), online payment (needs a merchant account), public disk with `storage:link` (not served by the nginx image).
+
+## Decision 037 — Web orders: holding stock, delivery fee, bank transfer, e-mail (user choice 2026-12-23)
+- A waiting web order holds its goods for 24 hours against both the till and other web buyers; unpaid ones are then cancelled (`online-orders:expire`). A confirmed transfer holds them until staff act. The hold is computed from the orders (`App\Storefront\Reservations`), checked in `InventoryService` for sales under the stock row lock. Offline till sales, counts, transfers and returns ignore it.
+- One delivery fee, free from a goods total (env). It is not goods revenue: it is kept on the web order, not on the sale; cash for it becomes a pay-in of the open drawer.
+- Bank transfer by VietQR built on the server; staff confirm it by hand. No payment gateway.
+- E-mail only, when an address was given: placed, paid, completed, cancelled. The mail holds no text typed into the form.
+- Alternatives: a reserved-quantity column (needs a job to release it), holding stock against web buyers only, a payment gateway (needs a merchant account), SMS (paid provider).
+
+## Decision 038 — Rules for held goods (user rules 2026-12-23)
+- The online till cannot sell held goods (`InventoryService`, 409 with `held`).
+- A confirmed (paid) order is never cancelled by time. After `reservation_hours` from payment it is *overdue*: managers (`orders.review`) are notified once; staff hand it over, or cancel it (`orders.cancel`), which leaves a *refund due* recorded with `orders.refund` (cash comes out of the open drawer). A transfer that arrives after cancellation can still be recorded and becomes a refund due.
+- Available = on hand − held, never a stored counter, so cancelling frees goods by the status change alone. `stock_hold_events` journals held → released or sold; a unique index allows one closing entry per order line.
+- Offline sales are still accepted. One that takes held goods or drives stock below zero opens a row in `stock_conflicts` (also: a late transfer on an expired order whose goods are gone). It can be closed only when on hand covers what is held: count, receive, or cancel a web order.
+- Choices made by the developer, open to change: the overdue threshold equals the hold time; refunds are recorded by hand; counts, transfers and supplier returns do not open conflicts.

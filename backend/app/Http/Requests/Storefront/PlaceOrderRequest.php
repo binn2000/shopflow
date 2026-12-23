@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Storefront;
 
+use App\Enums\Fulfilment;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class PlaceOrderRequest extends FormRequest
 {
@@ -18,7 +20,10 @@ class PlaceOrderRequest extends FormRequest
             'uuid' => ['required', 'uuid'],
             'name' => ['required', 'string', 'max:120'],
             'phone' => ['required', 'string', 'max:40'],
-            'address' => ['nullable', 'string', 'max:255'],
+            'email' => ['nullable', 'string', 'email', 'max:160'],
+            'fulfilment' => ['nullable', Rule::enum(Fulfilment::class)],
+            'address' => ['nullable', 'required_if:fulfilment,delivery', 'string', 'max:255'],
+            'payment_method' => ['nullable', 'in:cash,bank_transfer'],
             'note' => ['nullable', 'string', 'max:500'],
             'website' => ['prohibited'], // hidden field only a bot fills in
         ];
@@ -27,6 +32,6 @@ class PlaceOrderRequest extends FormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['name' => __('Your name'), 'phone' => __('Phone number'), 'address' => __('Address'), 'note' => __('Note')];
+        return ['name' => __('Your name'), 'phone' => __('Phone number'), 'address' => __('Address'), 'note' => __('Note'), 'email' => __('Email')];
     }
 }

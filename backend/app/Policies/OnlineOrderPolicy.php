@@ -33,6 +33,11 @@ class OnlineOrderPolicy
         return $this->allowed($user, $order, 'orders.cancel');
     }
 
+    public function refund(User $user, OnlineOrder $order): bool
+    {
+        return $this->allowed($user, $order, 'orders.refund');
+    }
+
     private function allowed(User $user, OnlineOrder $order, string $permission): bool
     {
         return $order->company_id === $user->company_id

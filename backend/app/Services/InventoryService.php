@@ -11,6 +11,7 @@ use App\Models\InventoryTransaction;
 use App\Models\ProductVariant;
 use App\Models\Store;
 use App\Models\User;
+use App\Storefront\Reservations;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +26,7 @@ use LogicException;
  * - Refuses to go below zero (ADR-017): throws InsufficientStockException listing every shortage,
  *   before anything is written. The single exception is `$allowNegative` (a sale rung up offline whose
  *   goods already left the shelf, ADR-035): the ledger then records the negative balance.
+ * - A sale cannot take goods held for a waiting web order (the offline exception above still applies).
  * - Variants of products with track_inventory = false are skipped (no stock, no ledger row).
  */
 class InventoryService
@@ -60,7 +62,9 @@ class InventoryService
 
             $direction = $type->direction();
             if ($direction < 0 && ! $allowNegative) {
-                $this->assertAvailable($rows, $variants, $quantities);
+                // Only selling respects web holds; counts, transfers and returns follow what is on the shelf.
+                $held = $type === InventoryTransactionType::Sale ? app(Reservations::class)->held($store->id, $ids) : [];
+                $this->assertAvailable($rows, $variants, $quantities, $held);
             }
 
             $transactions = [];
@@ -216,20 +220,23 @@ class InventoryService
      * @param  Collection<int, Inventory>  $rows
      * @param  Collection<int, ProductVariant>  $variants
      * @param  Collection<int, int>  $quantities
+     * @param  array<int, int>  $held
      *
      * @throws InsufficientStockException
      */
-    private function assertAvailable(Collection $rows, Collection $variants, Collection $quantities): void
+    private function assertAvailable(Collection $rows, Collection $variants, Collection $quantities, array $held = []): void
     {
         $shortages = [];
         foreach ($rows as $id => $inventory) {
             $requested = (int) $quantities[$id];
-            if ($inventory->quantity < $requested) {
+            $available = max(0, $inventory->quantity - ($held[$id] ?? 0));
+            if ($available < $requested) {
                 $shortages[] = [
                     'product_variant_id' => (int) $id,
                     'sku' => $variants[$id]->sku,
-                    'available' => $inventory->quantity,
+                    'available' => $available,
                     'requested' => $requested,
+                    'held' => $held[$id] ?? 0,
                 ];
             }
         }

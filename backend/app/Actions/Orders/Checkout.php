@@ -23,6 +23,7 @@ use App\Pricing\PricingLine;
 use App\Pricing\PricingResult;
 use App\Services\InventoryService;
 use App\Services\StockLine;
+use App\Storefront\StockConflicts;
 use App\Support\DiscountApproval;
 use App\Support\OfflineClock;
 use App\Support\Phone;
@@ -56,6 +57,7 @@ class Checkout
     public function __construct(
         private readonly PriceCalculator $calculator,
         private readonly InventoryService $inventory,
+        private readonly StockConflicts $conflicts,
     ) {}
 
     /**
@@ -228,7 +230,19 @@ class Checkout
                 if ($offline !== null) {
                     $negative = collect($transactions)->contains(fn ($t) => $t->quantity_after < 0);
                     $allFlags = array_values(array_unique([...$flags, ...($negative ? ['negative_stock'] : [])]));
-                    $review = $clock['review'] || $negative || in_array('item_unavailable', $allFlags, true);
+                    $short = $this->conflicts->detect($store, array_map(fn ($t) => (int) $t->product_variant_id, $transactions), 'offline_oversold', $order->id);
+                    $tookHeld = false;
+                    foreach ($short as $conflict) {
+                        // Above zero on the shelf means the sale ate into goods held for web buyers.
+                        if (collect($transactions)->contains(fn ($t) => $t->product_variant_id === $conflict->product_variant_id && $t->quantity_after >= 0)) {
+                            $conflict->forceFill(['type' => 'offline_took_held'])->save();
+                            $tookHeld = true;
+                        }
+                    }
+                    if ($tookHeld) {
+                        $allFlags[] = 'held_stock_taken';
+                    }
+                    $review = $clock['review'] || $negative || $tookHeld || in_array('item_unavailable', $allFlags, true);
                     $order->forceFill(['review_flags' => $allFlags === [] ? null : $allFlags, 'needs_review' => $review])->save();
                     if ($review) {
                         Audit::record(AuditEvent::OfflineSaleReview, "Offline sale {$order->code} needs review: ".implode(', ', $allFlags), $order, $cashier, $store->id, context: ['flags' => $allFlags, 'clock_skew_seconds' => $clock['skew']]);

@@ -60,3 +60,6 @@ The Flutter app builds the receipt as a PDF (`pdf` + `printing` packages, Roboto
 
 ## Public shop
 Set `STOREFRONT_STORE_ID=<store id>` in `backend/.env`, run `npm run build` in `backend/` (styles) and open `/shop`. Staff handle orders in the admin under Sales → Online orders; product pictures are uploaded on the product form.
+
+## Public shop settings (`backend/.env`)
+`STOREFRONT_STORE_ID` turns the shop on. `STOREFRONT_DELIVERY_FEE` (20000), `STOREFRONT_FREE_DELIVERY_FROM` (300000). Bank transfer appears only with `STOREFRONT_BANK_BIN` (6-digit NAPAS code), `STOREFRONT_BANK_ACCOUNT` and `STOREFRONT_BANK_ACCOUNT_NAME`. Customer e-mail uses `MAIL_*` (`log` locally) and is queued (`bin/worker.sh`); links in it use `APP_URL`. Unpaid orders are cancelled by the scheduler (`php artisan schedule:work` locally, or `php artisan online-orders:expire`).

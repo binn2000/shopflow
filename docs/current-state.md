@@ -18,7 +18,7 @@ The backlog is built except the items under Remaining. CI (GitHub Actions) is gr
 - 031–033, 035: end-to-end tests, security audit, CI, portfolio docs.
 - 039–041: returns, receipts, payables, profile, staff, cash drawer, English/Vietnamese (the admin panel has its own EN | VI switch).
 - 029 offline POS (ADR-035): offline sales with sync, saved catalog and customers, review queue and manager notification, new customers typed in offline (closes 030), web reload without internet. Not tried on a physical phone.
-- 038 public shop (ADR-036): catalog, cart, pay-on-receipt orders, product pictures, admin handling.
+- 038 public shop (ADR-036, 037): catalog, cart, orders that hold stock for 24 h, delivery fee, cash or VietQR transfer, customer e-mail, product pictures, handling in the admin and the app.
 - 034 deployment: files and runbook written, never run.
 
 ## Remaining

@@ -209,3 +209,10 @@ Returns (ADR-029): `refund_method` must be a method the order was paid with, and
 
 ## Language (ADR-034)
 Send `Accept-Language: en` or `vi` on every request. Messages in the envelope (`message`, `errors`) and notification texts are returned in that language; an unsupported or missing value means English. A supported value is remembered on the user (`users.locale`) for notifications, mail and the admin panel. Machine values (`kind`, status codes, enum values) are never translated.
+
+## Web orders (store-scoped)
+`GET /stores/{store}/online-orders?status=pending|completed|cancelled` and `GET …/{id}` (`orders.view`) → `code, status, fulfilment, customer_name, phone, email, address, note, total, delivery_fee, amount_due, payment_method, paid_at, holds_stock, expires_at, order_id, cancel_reason, items[]`.
+`POST …/{id}/confirm-payment` and `…/complete` (`orders.create`), `…/cancel` with `reason` (`orders.cancel`). Wrong state → 409; not enough stock → 409 with shortages.
+
+`GET …/online-orders?queue=overdue|refund_due`; the resource adds `overdue, refund_due, refunded_at, refund_method, refund_note` and, on show, `hold_events[]`. `POST …/online-orders/{id}/refund` `{method: cash|bank_transfer, note}` (`orders.refund`). `POST …/confirm-payment` also accepts a cancelled, unpaid transfer order.
+`GET /stores/{store}/stock-conflicts?resolved=0|1` and `POST …/{id}/resolve` `{note}` (`orders.review`); 409 while still short. A 409 stock shortage now includes `held`.

@@ -9,7 +9,7 @@
                     {{ __('Online shop') }}
                 </p>
                 <h1 class="mt-3 text-2xl font-semibold tracking-tight text-neutral-900 sm:text-3xl">{{ $shop->name }}</h1>
-                <p class="mt-2 text-sm leading-relaxed text-neutral-600 sm:text-base">{{ __('You pay when you receive the goods. We call you to confirm.') }}</p>
+                <p class="mt-2 text-sm leading-relaxed text-neutral-600 sm:text-base">{{ __('We call you to confirm your order.') }}</p>
             </div>
             <div class="mt-6 grid gap-3 border-t border-neutral-100 pt-5 text-xs text-neutral-600 sm:grid-cols-3">
                 <div class="flex items-center gap-2.5">
@@ -86,10 +86,18 @@
             @foreach ($products as $product)
                 @php($minPrice = $product->variants->min('price'))
                 @php($maxPrice = $product->variants->max('price'))
+                @php($isSoldOut = in_array($product->id, $soldOut, true))
                 <a href="{{ route('shop.product', $product->id) }}"
                    class="group flex flex-col overflow-hidden rounded-2xl border border-neutral-200/80 bg-white shadow-2xs transition duration-200 hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-md">
                     <div class="relative overflow-hidden bg-neutral-100">
-                        @include('web.shop.picture', ['product' => $product])
+                        <div class="{{ $isSoldOut ? 'opacity-40 grayscale' : '' }}">
+                            @include('web.shop.picture', ['product' => $product])
+                        </div>
+                        @if ($isSoldOut)
+                            <span class="absolute top-2.5 right-2.5 rounded-full bg-rose-600 px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-2xs">
+                                {{ __('Out of stock') }}
+                            </span>
+                        @endif
                         @if ($product->variants->count() > 1)
                             <span class="absolute top-2.5 left-2.5 rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-medium text-neutral-700 shadow-2xs backdrop-blur-xs">
                                 {{ __(':count options', ['count' => $product->variants->count()]) }}

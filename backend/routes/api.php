@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\ExportController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\NotificationController;
+use App\Http\Controllers\Api\V1\OnlineOrderController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\PayableController;
 use App\Http\Controllers\Api\V1\PosCatalogController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\Api\V1\RealtimeController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\StaffController;
 use App\Http\Controllers\Api\V1\StockAdjustmentController;
+use App\Http\Controllers\Api\V1\StockConflictController;
 use App\Http\Controllers\Api\V1\StockTransferController;
 use App\Http\Controllers\Api\V1\StoreController;
 use App\Http\Controllers\Api\V1\StoreInventoryController;
@@ -134,6 +136,16 @@ Route::prefix('v1')->group(function () {
             Route::post('orders/{order}/review', [OrderController::class, 'review']);
             // Partial return of a completed order (ADR-027): orders.refund; Idempotency-Key optional.
             Route::post('orders/{order}/returns', [OrderController::class, 'refund']);
+
+            // Orders from the public shop: orders.view / orders.create (transfer, sell) / orders.cancel.
+            Route::get('online-orders', [OnlineOrderController::class, 'index']);
+            Route::get('online-orders/{onlineOrder}', [OnlineOrderController::class, 'show'])->whereNumber('onlineOrder');
+            Route::post('online-orders/{onlineOrder}/confirm-payment', [OnlineOrderController::class, 'confirmPayment'])->whereNumber('onlineOrder');
+            Route::post('online-orders/{onlineOrder}/complete', [OnlineOrderController::class, 'complete'])->whereNumber('onlineOrder');
+            Route::post('online-orders/{onlineOrder}/cancel', [OnlineOrderController::class, 'cancel'])->whereNumber('onlineOrder');
+            Route::post('online-orders/{onlineOrder}/refund', [OnlineOrderController::class, 'refund'])->whereNumber('onlineOrder');
+            Route::get('stock-conflicts', [StockConflictController::class, 'index']);
+            Route::post('stock-conflicts/{stockConflict}/resolve', [StockConflictController::class, 'resolve'])->whereNumber('stockConflict');
 
             // Cash drawer and shifts (ADR-031): cash.manage to open/close/pay in and out, cash.view for the history.
             Route::get('cash-shifts', [CashShiftController::class, 'index']);

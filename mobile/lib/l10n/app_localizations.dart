@@ -3613,6 +3613,234 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Phone belongs to a customer with another name'**
   String get flagCustomerMatched;
+
+  /// No description provided for @navOnlineOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Web orders'**
+  String get navOnlineOrders;
+
+  /// No description provided for @webOrderWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get webOrderWaiting;
+
+  /// No description provided for @webOrderSold.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold'**
+  String get webOrderSold;
+
+  /// No description provided for @webOrderCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get webOrderCancelled;
+
+  /// No description provided for @webOrdersEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No web orders'**
+  String get webOrdersEmpty;
+
+  /// No description provided for @webOrderCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash on receipt'**
+  String get webOrderCash;
+
+  /// No description provided for @webOrderTransferWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer not seen yet'**
+  String get webOrderTransferWaiting;
+
+  /// No description provided for @webOrderTransferReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer received'**
+  String get webOrderTransferReceived;
+
+  /// No description provided for @webOrderDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get webOrderDelivery;
+
+  /// No description provided for @webOrderPickup.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick-up'**
+  String get webOrderPickup;
+
+  /// No description provided for @webOrderFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery fee'**
+  String get webOrderFee;
+
+  /// No description provided for @webOrderHeldUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods held until {time}'**
+  String webOrderHeldUntil(String time);
+
+  /// No description provided for @webOrderConfirmTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm transfer'**
+  String get webOrderConfirmTransfer;
+
+  /// No description provided for @webOrderConfirmTransferHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the bank account first. A paid order keeps its goods until you handle it.'**
+  String get webOrderConfirmTransferHint;
+
+  /// No description provided for @webOrderSell.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand over and record sale'**
+  String get webOrderSell;
+
+  /// No description provided for @webOrderSellHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this when the customer has the goods and has paid: it records the sale and takes the stock.'**
+  String get webOrderSellHint;
+
+  /// No description provided for @webOrderCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel web order'**
+  String get webOrderCancel;
+
+  /// No description provided for @webOrderReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get webOrderReason;
+
+  /// No description provided for @webOrderRefundByHand.
+  ///
+  /// In en, this message translates to:
+  /// **'This order was paid: send the money back to the customer yourself.'**
+  String get webOrderRefundByHand;
+
+  /// No description provided for @navStockConflicts.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock reconciliation'**
+  String get navStockConflicts;
+
+  /// No description provided for @flagHeldStockTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Took goods held for web orders'**
+  String get flagHeldStockTaken;
+
+  /// No description provided for @webOrderOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid, overdue'**
+  String get webOrderOverdue;
+
+  /// No description provided for @webOrderRefundDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund due'**
+  String get webOrderRefundDue;
+
+  /// No description provided for @webOrderRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded'**
+  String get webOrderRefunded;
+
+  /// No description provided for @webOrderLateTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Money arrived after all'**
+  String get webOrderLateTransfer;
+
+  /// No description provided for @webOrderLateTransferHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Record it only if the transfer is on the bank account. It then shows as a refund to make.'**
+  String get webOrderLateTransferHint;
+
+  /// No description provided for @webOrderRecordRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Record refund'**
+  String get webOrderRecordRefund;
+
+  /// No description provided for @webOrderRefundByBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank transfer'**
+  String get webOrderRefundByBank;
+
+  /// No description provided for @webOrderRefundByCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash from drawer'**
+  String get webOrderRefundByCash;
+
+  /// No description provided for @webOrderRefundNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (bank reference)'**
+  String get webOrderRefundNote;
+
+  /// No description provided for @conflictsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to reconcile'**
+  String get conflictsEmpty;
+
+  /// No description provided for @conflictOversold.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline sale: stock below zero'**
+  String get conflictOversold;
+
+  /// No description provided for @conflictTookHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline sale took held goods'**
+  String get conflictTookHeld;
+
+  /// No description provided for @conflictLatePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Late transfer: goods gone'**
+  String get conflictLatePayment;
+
+  /// No description provided for @conflictShortNow.
+  ///
+  /// In en, this message translates to:
+  /// **'short now: {count}'**
+  String conflictShortNow(int count);
+
+  /// No description provided for @conflictResolve.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolve'**
+  String get conflictResolve;
+
+  /// No description provided for @conflictResolveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'First count or receive stock, or cancel a web order, until nothing is short.'**
+  String get conflictResolveHint;
+
+  /// No description provided for @conflictNote.
+  ///
+  /// In en, this message translates to:
+  /// **'What was done'**
+  String get conflictNote;
 }
 
 class _AppLocalizationsDelegate

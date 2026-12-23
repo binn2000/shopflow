@@ -10,6 +10,8 @@ import '../../features/cash/presentation/cash_page.dart';
 import '../../features/customers/presentation/customer_history_page.dart';
 import '../../features/customers/presentation/customers_page.dart';
 import '../../features/dashboard/presentation/home_page.dart';
+import '../../features/online_orders/presentation/online_orders_page.dart';
+import '../../features/online_orders/presentation/stock_conflicts_page.dart';
 import '../../features/orders/presentation/order_detail_page.dart';
 import '../../features/orders/presentation/orders_page.dart';
 import '../../features/orders/presentation/review_queue_page.dart';
@@ -144,6 +146,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/offline-sales',
             builder: (_, _) => const OfflineSalesPage(),
+          ),
+          GoRoute(
+            path: '/online-orders',
+            builder: (_, _) => const OnlineOrdersPage(),
+          ),
+          GoRoute(
+            path: '/stock-conflicts',
+            builder: (_, _) => const StockConflictsPage(),
           ),
           GoRoute(path: '/reviews', builder: (_, _) => const ReviewQueuePage()),
           GoRoute(

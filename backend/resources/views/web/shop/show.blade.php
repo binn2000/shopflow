@@ -87,7 +87,7 @@
 
             <div class="mt-6 rounded-2xl border border-neutral-200/70 bg-neutral-100/60 p-4 text-xs leading-relaxed text-neutral-600">
                 <p class="font-medium text-neutral-800">{{ __('Prices include VAT.') }}</p>
-                <p class="mt-1">{{ __('You pay when you receive the goods. We call you to confirm.') }}</p>
+                <p class="mt-1">{{ __('We call you to confirm your order.') }}</p>
             </div>
         </div>
     </div>

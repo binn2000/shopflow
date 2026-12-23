@@ -43,6 +43,11 @@
                                         <p class="mt-0.5 text-xs text-neutral-500">{{ $variant->name }}</p>
                                     @endif
                                     <p class="mt-1 text-xs text-neutral-500">{{ \App\Support\Money::format($variant->price) }} × {{ $quantity }}</p>
+                                    @if ($left[$id] !== null && $quantity > $left[$id])
+                                        <p class="mt-1 inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700">
+                                            {{ $left[$id] === 0 ? __('Out of stock') : __('Only :count available.', ['count' => $left[$id]]) }}
+                                        </p>
+                                    @endif
                                 </div>
                                 <p class="shrink-0 text-sm font-semibold text-neutral-900">{{ \App\Support\Money::format($variant->price * $quantity) }}</p>
                             </div>
@@ -83,14 +88,15 @@
 
                 <div>
                     <h2 class="text-lg font-semibold text-neutral-900">{{ __('Your details') }}</h2>
-                    <p class="mt-1 text-xs leading-relaxed text-neutral-500">{{ __('You pay when you receive the goods. We call you to confirm.') }}</p>
+                    <p class="mt-1 text-xs leading-relaxed text-neutral-500">{{ __('We hold your goods for :hours hours and call you to confirm.', ['hours' => config('storefront.reservation_hours')]) }}</p>
                 </div>
 
                 <div class="space-y-3">
                     @foreach ([
                         'name' => [__('Your name'), 'text', 'name', true],
                         'phone' => [__('Phone number'), 'tel', 'tel', true],
-                        'address' => [__('Delivery address (leave empty to pick up)'), 'text', 'street-address', false],
+                        'email' => [__('Email (to receive updates)'), 'email', 'email', false],
+                        'address' => [__('Delivery address (for home delivery)'), 'text', 'street-address', false],
                         'note' => [__('Note'), 'text', 'off', false],
                     ] as $field => [$label, $type, $auto, $required])
                         <label class="block">
@@ -107,15 +113,48 @@
                     @endforeach
                 </div>
 
+                @php($money = fn (int $v) => \App\Support\Money::format($v))
+                <fieldset class="space-y-2">
+                    <legend class="text-xs font-medium text-neutral-700">{{ __('Receiving') }}</legend>
+                    @foreach ([
+                        'pickup' => [__('Pick up at the store'), $money(0)],
+                        'delivery' => [__('Home delivery'), $deliveryFee === 0 ? __('Free') : $money($deliveryFee)],
+                    ] as $value => [$label, $fee])
+                        <label class="flex items-center gap-3 rounded-xl border border-neutral-200 px-3.5 py-2.5 text-sm">
+                            <input type="radio" name="fulfilment" value="{{ $value }}" @checked(old('fulfilment', 'pickup') === $value)>
+                            <span class="flex-1 text-neutral-900">{{ $label }}</span>
+                            <span class="text-neutral-500">{{ $fee }}</span>
+                        </label>
+                    @endforeach
+                    <p class="text-xs text-neutral-400">{{ __('Free delivery from :amount.', ['amount' => $money((int) config('storefront.free_delivery_from'))]) }}</p>
+                </fieldset>
+
+                <fieldset class="space-y-2">
+                    <legend class="text-xs font-medium text-neutral-700">{{ __('Payment') }}</legend>
+                    @foreach (['cash' => __('Cash when you receive the goods')] + ($transfer ? ['bank_transfer' => __('Bank transfer (VietQR)')] : []) as $value => $label)
+                        <label class="flex items-center gap-3 rounded-xl border border-neutral-200 px-3.5 py-2.5 text-sm text-neutral-900">
+                            <input type="radio" name="payment_method" value="{{ $value }}" @checked(old('payment_method', 'cash') === $value)>
+                            <span>{{ $label }}</span>
+                        </label>
+                    @endforeach
+                </fieldset>
+
                 <div class="border-t border-neutral-100 pt-4">
                     <div class="flex items-baseline justify-between">
                         <span class="text-sm text-neutral-600">{{ __('Total') }}</span>
                         <span class="text-xl font-semibold tracking-tight text-neutral-900">{{ \App\Support\Money::format($total) }}</span>
                     </div>
+                    @if ($deliveryFee > 0)
+                        <p class="mt-1 text-right text-xs text-neutral-500">{{ __('With home delivery: :amount', ['amount' => \App\Support\Money::format($total + $deliveryFee)]) }}</p>
+                    @endif
                     <p class="mt-1 text-right text-xs text-neutral-400">{{ __('Prices include VAT.') }}</p>
                 </div>
 
-                <button class="w-full rounded-xl bg-neutral-900 px-4 py-3 text-sm font-medium text-white shadow-xs transition hover:bg-neutral-800">
+                @php($short = collect($cart)->contains(fn ($q, $id) => $left[$id] !== null && $q > $left[$id]))
+                @if ($short)
+                    <p role="alert" class="text-xs font-medium text-rose-700">{{ __('Some items are no longer available in that quantity. Please check your cart.') }}</p>
+                @endif
+                <button @disabled($short) class="w-full rounded-xl bg-neutral-900 px-4 py-3 text-sm font-medium text-white shadow-xs transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:bg-neutral-300">
                     {{ __('Place order') }}
                 </button>
             </form>

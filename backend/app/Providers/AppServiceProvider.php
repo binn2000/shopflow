@@ -15,6 +15,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\PurchaseOrder;
 use App\Models\StockAdjustment;
+use App\Models\StockConflict;
 use App\Models\StockTransfer;
 use App\Models\Store;
 use App\Models\Supplier;
@@ -74,6 +75,7 @@ class AppServiceProvider extends ServiceProvider
             'stock_transfer' => StockTransfer::class,
             'order' => Order::class,
             'online_order' => OnlineOrder::class,
+            'stock_conflict' => StockConflict::class,
             'goods_receipt' => GoodsReceipt::class,
             'order_return' => OrderReturn::class,
             'cash_shift' => CashShift::class,

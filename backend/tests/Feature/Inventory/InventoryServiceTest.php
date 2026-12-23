@@ -93,6 +93,7 @@ class InventoryServiceTest extends TestCase
         } catch (InsufficientStockException $e) {
             $this->assertSame([[
                 'product_variant_id' => $this->milk->id, 'sku' => 'MILK', 'available' => 1, 'requested' => 3,
+                'held' => 0,
             ]], $e->shortages);
         }
 

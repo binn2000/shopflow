@@ -5,14 +5,17 @@ namespace Tests\Feature\Admin;
 use App\Actions\Storefront\PlaceOnlineOrder;
 use App\Enums\InventoryTransactionType as T;
 use App\Enums\OnlineOrderStatus;
+use App\Enums\PaymentMethod;
 use App\Filament\Resources\OnlineOrders\Pages\ListOnlineOrders;
 use App\Filament\Resources\OnlineOrders\Pages\ViewOnlineOrder;
 use App\Filament\Resources\Products\Pages\EditProduct;
+use App\Filament\Resources\StockConflicts\Pages\ListStockConflicts;
 use App\Models\OnlineOrder;
 use App\Models\Product;
 use App\Models\Store;
 use App\Services\InventoryService;
 use App\Services\StockLine;
+use App\Storefront\StockConflicts;
 use App\Support\Authorization\PermissionCatalog as P;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -71,5 +74,39 @@ class OnlineOrderAdminTest extends AdminTestCase
         $path = (string) $product->refresh()->image_path;
         $this->assertStringStartsWith("products/{$this->company->id}/", $path);
         Storage::disk('local')->assertExists($path);
+    }
+
+    public function test_a_paid_cancelled_order_shows_its_journal_and_takes_a_refund(): void
+    {
+        $main = Store::factory()->for($this->company)->create();
+        $order = $this->webOrder($main);
+        $order->forceFill(['payment_method' => PaymentMethod::BankTransfer, 'paid_at' => now()])->save();
+        $this->loginToPanel($this->userWithRole(P::MANAGER, $this->company, [$main]));
+
+        Livewire::test(ViewOnlineOrder::class, ['record' => $order->getRouteKey()])
+            ->callAction('cancel', ['reason' => 'No courier'])
+            ->assertSee('Hold journal')
+            ->callAction('refund', ['method' => 'bank_transfer', 'note' => 'FT123']);
+
+        $this->assertSame('FT123', $order->refresh()->refund_note);
+        Livewire::test(ListOnlineOrders::class)->filterTable('follow_up', 'refund_due')->assertCanNotSeeTableRecords([$order]);
+    }
+
+    public function test_a_manager_resolves_a_conflict_once_the_shelf_covers_it(): void
+    {
+        $main = Store::factory()->for($this->company)->create();
+        $order = $this->webOrder($main);
+        $variant = $order->items()->value('product_variant_id');
+        app(InventoryService::class)->move($main, T::Sale, [new StockLine($variant, 3)], allowNegative: true);
+        $conflict = app(StockConflicts::class)->detect($main, [$variant], 'offline_oversold')[0];
+        $this->loginToPanel($this->userWithRole(P::MANAGER, $this->company, [$main]));
+
+        Livewire::test(ListStockConflicts::class)->assertCanSeeTableRecords([$conflict])
+            ->callTableAction('resolve', $conflict, ['note' => 'too early']);
+        $this->assertNull($conflict->refresh()->resolved_at);
+
+        app(InventoryService::class)->move($main, T::Purchase, [new StockLine($variant, 2)]);
+        Livewire::test(ListStockConflicts::class)->callTableAction('resolve', $conflict, ['note' => 'Delivery arrived']);
+        $this->assertNotNull($conflict->refresh()->resolved_at);
     }
 }

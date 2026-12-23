@@ -28,6 +28,7 @@ class OrderNeedsReviewNotification extends ShopflowNotification
     {
         $labels = [
             'negative_stock' => 'stock below zero',
+            'held_stock_taken' => 'took goods held for web orders',
             'price_changed' => 'price changed since',
             'item_unavailable' => 'item no longer on sale',
             'customer_unavailable' => 'customer no longer active',

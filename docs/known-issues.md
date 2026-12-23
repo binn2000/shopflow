@@ -15,9 +15,15 @@ _Checked against the code on 2026-12-22. Only open items are listed; resolved on
 - Flutter web: `API_BASE_URL` is fixed at build time (`--dart-define`).
 
 ## Public shop
-- Stock is not reserved: two web orders can both claim the last item; completing the second fails for lack of stock.
-- A web order is handled in the admin panel only (not in the app); no e-mail or SMS to the customer, no delivery fee, no online payment, one picture per product.
-- A sold web order is booked as cash at the moment staff complete it.
+- A hold does not stop an offline till sale (it opens a stock conflict), a stock count, a transfer or a supplier return (these open nothing).
+- While goods are short, several web orders can block each other until one is cancelled or stock arrives.
+- Expired orders are journalled and cancelled only when the scheduler runs; their goods are free at once.
+- Bank transfers are confirmed by hand. An unconfirmed one is cancelled after 24 hours even if the money arrived (staff can then record it and refund). Refunds are sent by hand and only recorded here.
+- The VietQR code was not scanned with a real banking app.
+- The delivery fee is not in sales reports or on the receipt; without an open drawer (or by transfer) it is recorded only on the web order.
+- The app's web order list does not refresh by itself (pull to refresh).
+- E-mail only (no SMS); one delivery fee for everywhere; one picture per product.
+- A sold web order is booked at the moment staff complete it.
 - Not tried behind the deployment nginx.
 
 ## Missing features

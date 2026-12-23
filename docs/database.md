@@ -85,3 +85,7 @@ erDiagram
 
 ## Public shop (2026-12-22, ADR-036)
 `products.image_path` (private disk). `online_orders`: company, store, `uuid` (public reference, also the sale's Idempotency-Key), `code` WEB-000001, `status` pending/completed/cancelled, customer name/phone/address/note, `total`, `order_id` (the sale), `handled_by/at`, `cancel_reason`. `online_order_items`: variant, name snapshots, promised `unit_price` and `vat_rate`, quantity, total.
+
+`online_orders` also has (migration `2026_12_23_090000`): `fulfilment`, `delivery_fee`, `payment_method`, `paid_at`, `paid_by`, `email`, `locale`, `expires_at`. `total` is the goods alone; the customer pays `total + delivery_fee`.
+
+Migration `2026_12_23_100000`: `online_orders` + `overdue_notified_at, refunded_at, refunded_by, refund_method, refund_note`; `stock_hold_events` (append-only; unique `online_order_id, product_variant_id, closing`); `stock_conflicts` (open while `resolved_at` is null).

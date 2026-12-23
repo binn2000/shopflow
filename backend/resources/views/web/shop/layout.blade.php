@@ -70,7 +70,7 @@
                 </p>
             @endif
         </div>
-        <p class="text-xs text-neutral-500">{{ __('You pay when you receive the goods. We call you to confirm.') }}</p>
+        <p class="text-xs text-neutral-500">{{ __('We call you to confirm your order.') }}</p>
     </div>
 </footer>
 </body>

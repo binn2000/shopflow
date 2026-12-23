@@ -49,8 +49,10 @@ class Catalog
     {
         $stock = Inventory::query()->where('store_id', $store->id)->whereIn('product_variant_id', $variants->pluck('id'))->pluck('quantity', 'product_variant_id');
 
+        $held = app(Reservations::class)->held($store->id, array_values($variants->pluck('id')->all()));
+
         return $variants->mapWithKeys(fn (ProductVariant $v) => [
-            $v->id => $v->product->track_inventory ? max(0, (int) ($stock[$v->id] ?? 0)) : null,
+            $v->id => $v->product->track_inventory ? max(0, (int) ($stock[$v->id] ?? 0) - ($held[$v->id] ?? 0)) : null,
         ])->all();
     }
 }

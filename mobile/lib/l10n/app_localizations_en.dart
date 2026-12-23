@@ -2033,4 +2033,127 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get flagCustomerMatched =>
       'Phone belongs to a customer with another name';
+
+  @override
+  String get navOnlineOrders => 'Web orders';
+
+  @override
+  String get webOrderWaiting => 'Waiting';
+
+  @override
+  String get webOrderSold => 'Sold';
+
+  @override
+  String get webOrderCancelled => 'Cancelled';
+
+  @override
+  String get webOrdersEmpty => 'No web orders';
+
+  @override
+  String get webOrderCash => 'Cash on receipt';
+
+  @override
+  String get webOrderTransferWaiting => 'Transfer not seen yet';
+
+  @override
+  String get webOrderTransferReceived => 'Transfer received';
+
+  @override
+  String get webOrderDelivery => 'Delivery';
+
+  @override
+  String get webOrderPickup => 'Pick-up';
+
+  @override
+  String get webOrderFee => 'Delivery fee';
+
+  @override
+  String webOrderHeldUntil(String time) {
+    return 'Goods held until $time';
+  }
+
+  @override
+  String get webOrderConfirmTransfer => 'Confirm transfer';
+
+  @override
+  String get webOrderConfirmTransferHint =>
+      'Check the bank account first. A paid order keeps its goods until you handle it.';
+
+  @override
+  String get webOrderSell => 'Hand over and record sale';
+
+  @override
+  String get webOrderSellHint =>
+      'Use this when the customer has the goods and has paid: it records the sale and takes the stock.';
+
+  @override
+  String get webOrderCancel => 'Cancel web order';
+
+  @override
+  String get webOrderReason => 'Reason';
+
+  @override
+  String get webOrderRefundByHand =>
+      'This order was paid: send the money back to the customer yourself.';
+
+  @override
+  String get navStockConflicts => 'Stock reconciliation';
+
+  @override
+  String get flagHeldStockTaken => 'Took goods held for web orders';
+
+  @override
+  String get webOrderOverdue => 'Paid, overdue';
+
+  @override
+  String get webOrderRefundDue => 'Refund due';
+
+  @override
+  String get webOrderRefunded => 'Refunded';
+
+  @override
+  String get webOrderLateTransfer => 'Money arrived after all';
+
+  @override
+  String get webOrderLateTransferHint =>
+      'Record it only if the transfer is on the bank account. It then shows as a refund to make.';
+
+  @override
+  String get webOrderRecordRefund => 'Record refund';
+
+  @override
+  String get webOrderRefundByBank => 'Bank transfer';
+
+  @override
+  String get webOrderRefundByCash => 'Cash from drawer';
+
+  @override
+  String get webOrderRefundNote => 'Note (bank reference)';
+
+  @override
+  String get conflictsEmpty => 'Nothing to reconcile';
+
+  @override
+  String get conflictOversold => 'Offline sale: stock below zero';
+
+  @override
+  String get conflictTookHeld => 'Offline sale took held goods';
+
+  @override
+  String get conflictLatePayment => 'Late transfer: goods gone';
+
+  @override
+  String conflictShortNow(int count) {
+    return 'short now: $count';
+  }
+
+  @override
+  String get conflictResolve => 'Resolve';
+
+  @override
+  String get conflictResolveHint =>
+      'First count or receive stock, or cancel a web order, until nothing is short.';
+
+  @override
+  String get conflictNote => 'What was done';
 }

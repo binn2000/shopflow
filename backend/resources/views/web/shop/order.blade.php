@@ -27,7 +27,7 @@
 
             <p class="mt-2 text-sm text-neutral-600">
                 @switch($status)
-                    @case(\App\Enums\OnlineOrderStatus::Pending) {{ __('Received. We will call you to confirm.') }} @break
+                    @case(\App\Enums\OnlineOrderStatus::Pending) {{ $order->paid_at ? __('Transfer received. We are preparing your order.') : ($order->holdsStock() ? __('Received. We will call you to confirm.') : __('This order has expired.')) }} @break
                     @case(\App\Enums\OnlineOrderStatus::Completed) {{ __('This order has been delivered and paid.') }} @break
                     @default {{ __('This order was cancelled.') }}
                 @endswitch
@@ -51,6 +51,18 @@
             @endif
         </div>
 
+        @if ($qr)
+            <div class="border-b border-neutral-100 px-6 py-6 text-center">
+                <p class="text-sm font-medium text-neutral-900">{{ __('Scan with your banking app') }}</p>
+                <img src="{{ $qr }}" alt="VietQR" class="mx-auto mt-3 h-56 w-56">
+                <p class="mt-3 text-sm text-neutral-700">
+                    {{ \App\Support\Money::format($order->amountDue()) }} · {{ str_replace('-', '', $order->code) }}<br>
+                    {{ config('storefront.bank.name') }} · {{ config('storefront.bank.account') }}
+                </p>
+                <p class="mt-2 text-xs text-neutral-500">{{ __('Pay before :time, or the order is cancelled. We confirm the transfer by hand.', ['time' => $order->expires_at->timezone(config('reports.timezone'))->format('H:i d/m')]) }}</p>
+            </div>
+        @endif
+
         <div class="p-6">
             <ul class="divide-y divide-neutral-100 text-sm">
                 @foreach ($order->items as $item)
@@ -64,9 +76,16 @@
                 @endforeach
             </ul>
 
+            @if ($order->fulfilment === \App\Enums\Fulfilment::Delivery)
+                <div class="flex items-baseline justify-between gap-4 border-t border-neutral-100 py-3 text-sm">
+                    <span class="text-neutral-700">{{ __('Delivery fee') }}</span>
+                    <span class="font-medium text-neutral-900">{{ \App\Support\Money::format($order->delivery_fee) }}</span>
+                </div>
+            @endif
+
             <div class="mt-4 flex items-baseline justify-between border-t border-neutral-200/80 pt-4">
                 <span class="text-sm font-medium text-neutral-600">{{ __('Total') }}</span>
-                <span class="text-xl font-semibold tracking-tight text-neutral-900">{{ \App\Support\Money::format($order->total) }}</span>
+                <span class="text-xl font-semibold tracking-tight text-neutral-900">{{ \App\Support\Money::format($order->amountDue()) }}</span>
             </div>
 
             <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-neutral-50 px-4 py-3 text-xs text-neutral-600">

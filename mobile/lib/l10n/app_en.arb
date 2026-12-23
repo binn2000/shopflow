@@ -1521,5 +1521,57 @@
   "flagClockSkewMajor": "Till clock far off",
   "phoneInvalid": "Enter a valid phone number",
   "customerSavedWithSale": "Saved with this sale and sent when the connection returns.",
-  "flagCustomerMatched": "Phone belongs to a customer with another name"
+  "flagCustomerMatched": "Phone belongs to a customer with another name",
+  "navOnlineOrders": "Web orders",
+  "webOrderWaiting": "Waiting",
+  "webOrderSold": "Sold",
+  "webOrderCancelled": "Cancelled",
+  "webOrdersEmpty": "No web orders",
+  "webOrderCash": "Cash on receipt",
+  "webOrderTransferWaiting": "Transfer not seen yet",
+  "webOrderTransferReceived": "Transfer received",
+  "webOrderDelivery": "Delivery",
+  "webOrderPickup": "Pick-up",
+  "webOrderFee": "Delivery fee",
+  "webOrderHeldUntil": "Goods held until {time}",
+  "@webOrderHeldUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "webOrderConfirmTransfer": "Confirm transfer",
+  "webOrderConfirmTransferHint": "Check the bank account first. A paid order keeps its goods until you handle it.",
+  "webOrderSell": "Hand over and record sale",
+  "webOrderSellHint": "Use this when the customer has the goods and has paid: it records the sale and takes the stock.",
+  "webOrderCancel": "Cancel web order",
+  "webOrderReason": "Reason",
+  "webOrderRefundByHand": "This order was paid: send the money back to the customer yourself.",
+  "navStockConflicts": "Stock reconciliation",
+  "flagHeldStockTaken": "Took goods held for web orders",
+  "webOrderOverdue": "Paid, overdue",
+  "webOrderRefundDue": "Refund due",
+  "webOrderRefunded": "Refunded",
+  "webOrderLateTransfer": "Money arrived after all",
+  "webOrderLateTransferHint": "Record it only if the transfer is on the bank account. It then shows as a refund to make.",
+  "webOrderRecordRefund": "Record refund",
+  "webOrderRefundByBank": "Bank transfer",
+  "webOrderRefundByCash": "Cash from drawer",
+  "webOrderRefundNote": "Note (bank reference)",
+  "conflictsEmpty": "Nothing to reconcile",
+  "conflictOversold": "Offline sale: stock below zero",
+  "conflictTookHeld": "Offline sale took held goods",
+  "conflictLatePayment": "Late transfer: goods gone",
+  "conflictShortNow": "short now: {count}",
+  "@conflictShortNow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictResolve": "Resolve",
+  "conflictResolveHint": "First count or receive stock, or cancel a web order, until nothing is short.",
+  "conflictNote": "What was done"
 }

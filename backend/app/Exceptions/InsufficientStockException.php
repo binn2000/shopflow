@@ -14,7 +14,7 @@ use RuntimeException;
 class InsufficientStockException extends RuntimeException
 {
     /**
-     * @param  list<array{product_variant_id: int, sku: string, available: int, requested: int}>  $shortages
+     * @param  list<array{product_variant_id: int, sku: string, available: int, requested: int, held: int}>  $shortages
      */
     public function __construct(public readonly array $shortages)
     {
