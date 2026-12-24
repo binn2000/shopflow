@@ -80,6 +80,11 @@
         }
     },
     "config": {
+        "audit": {
+            "ignore": {
+                "PKSA-fzw3-cjhk-3239": "openspout XLSX/ODS reader DoS: ShopFlow reads no spreadsheets and Filament still requires openspout 4.x. Remove once a patched version is installable."
+            }
+        },
         "optimize-autoloader": true,
         "preferred-install": "dist",
         "sort-packages": true,

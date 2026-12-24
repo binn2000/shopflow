@@ -30,3 +30,6 @@ Scope: Laravel API, Filament admin, realtime, exports, Flutter client configurat
 2. Add `composer audit` and a Flutter dependency check to CI so advisories fail the build.
 3. Consider token abilities / shorter expiry (30 days today) and a per-device token list if staff devices get lost.
 4. Rate-limit more write endpoints (only login/approvals/exports are limited today).
+
+## Accepted advisory (2026-12-24)
+`PKSA-fzw3-cjhk-3239` (openspout ≤ 5.16.0, memory exhaustion when reading a crafted XLSX/ODS) is ignored in `backend/composer.json`: ShopFlow reads no spreadsheets (exports are its own CSV writer), and `filament/actions` requires openspout ^4.23, which has no patched release. **Remove the entry** as soon as Filament allows a patched version, and do not add spreadsheet imports before that.
