@@ -135,7 +135,7 @@ All read-only, `reports.view` (Manager, Owner), behind store.access. Money in in
 | POST | /notifications/{id}/read | auth | another user's id → 404 |
 | POST | /notifications/read-all | auth | `{updated}` |
 | GET | /realtime/config | auth | `{enabled, key, scheme, port}`; the app connects to its API host on that port. `enabled=false` when `BROADCAST_CONNECTION` is not `reverb`. The key is the public app key, never the secret |
-| POST | /broadcasting/auth | Sanctum bearer | Pusher channel auth: body `socket_id`, `channel_name` → `{auth}`; 403 unless allowed: `private-user.{own id}`, `private-store.{id}` only with `reports.view` + access to that store, or `private-stock.{id}` only with `inventory.view` + access to that store. `stock.changed` carries ids/type only; clients reload quantities via the API. WebSocket: `ws://host:8080/app/{key}?protocol=7` (Pusher protocol) |
+| POST | /broadcasting/auth | Sanctum bearer | Pusher channel auth: body `socket_id`, `channel_name` → `{auth}`; 403 unless allowed: `private-user.{own id}`, `private-store.{id}` only with `reports.view` + access to that store, `private-stock.{id}` only with `inventory.view` + access to that store, or `private-web.{id}` (`online_order.changed`) only with `orders.view` + access to that store. `stock.changed` carries ids/type only; clients reload quantities via the API. WebSocket: `ws://host:8080/app/{key}?protocol=7` (Pusher protocol) |
 | POST | /stores/{store}/exports | `reports.view` + store scope | body `type` (`orders`, `purchase_orders`, `stock`), `from`/`to` (Y-m-d, same rules as reports; ignored for `stock`). **202**, status `pending`; at most 3 in progress per user (422) |
 | GET | /exports | auth (own only) | newest first; item `{id, type, type_label, status (pending, processing, ready, failed), store, from, to, file_name, rows, size, error, downloadable, created_at, completed_at, expires_at}` |
 | GET | /exports/{id} | auth (own only) | another user's export → 404 |
@@ -215,4 +215,9 @@ Send `Accept-Language: en` or `vi` on every request. Messages in the envelope (`
 `POST …/{id}/confirm-payment` and `…/complete` (`orders.create`), `…/cancel` with `reason` (`orders.cancel`). Wrong state → 409; not enough stock → 409 with shortages.
 
 `GET …/online-orders?queue=overdue|refund_due`; the resource adds `overdue, refund_due, refunded_at, refund_method, refund_note` and, on show, `hold_events[]`. `POST …/online-orders/{id}/refund` `{method: cash|bank_transfer, note}` (`orders.refund`). `POST …/confirm-payment` also accepts a cancelled, unpaid transfer order.
+
+Online orders also carry `delivery_area`; sale orders carry `delivery_fee` (web delivery, not part of `total`); the sales report summary has `delivery_fees`.
+
+### SePay webhook
+`POST /webhooks/sepay` with `Authorization: Apikey <SEPAY_API_KEY>` and SePay's JSON (`id, accountNumber, transferType, transferAmount, content`). 200 `{"success": true}` (no envelope) when handled or ignored; 401 wrong key; 404 when no key is configured; 422 malformed.
 `GET /stores/{store}/stock-conflicts?resolved=0|1` and `POST …/{id}/resolve` `{note}` (`orders.review`); 409 while still short. A 409 stock shortage now includes `held`.

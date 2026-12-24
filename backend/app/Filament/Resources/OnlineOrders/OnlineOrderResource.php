@@ -56,6 +56,7 @@ class OnlineOrderResource extends Resource
                 TextEntry::make('email')->label(__('Email'))->placeholder('—'),
                 TextEntry::make('fulfilment')->label(__('Receiving'))->formatStateUsing(fn (Fulfilment $state) => __($state->label())),
                 TextEntry::make('address')->label(__('Address'))->placeholder('—'),
+                TextEntry::make('delivery_area')->label(__('Delivery area'))->placeholder('—'),
                 TextEntry::make('payment_method')->label(__('Payment'))->formatStateUsing(fn (PaymentMethod $state) => __($state === PaymentMethod::Cash ? 'Cash' : 'Bank transfer')),
                 TextEntry::make('paid_at')->label(__('Payment received at'))->dateTime()->placeholder('—'),
                 TextEntry::make('expires_at')->label(__('Held until'))->dateTime()->placeholder('—')

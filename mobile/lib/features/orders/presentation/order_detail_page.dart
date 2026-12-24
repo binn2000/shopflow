@@ -154,6 +154,8 @@ class OrderDetailPage extends ConsumerWidget {
               if (o.orderDiscount > 0)
                 row(context.l10n.posOrderDiscount, -o.orderDiscount),
               row(context.l10n.posTotal, o.total, bold: true),
+              if (o.deliveryFee > 0)
+                row(context.l10n.webOrderFee, o.deliveryFee),
               Text(
                 context.l10n.orderInclVat(formatVnd(o.vatTotal)),
                 style: Theme.of(context).textTheme.bodySmall,

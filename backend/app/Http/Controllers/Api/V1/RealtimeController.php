@@ -15,15 +15,15 @@ class RealtimeController extends Controller
 {
     public function config(): JsonResponse
     {
-        $options = (array) config('broadcasting.connections.reverb.options');
+        $public = (array) config('broadcasting.public');
         $key = config('broadcasting.connections.reverb.key');
         $enabled = config('broadcasting.default') === 'reverb' && is_string($key) && $key !== '';
 
         return ApiResponse::success([
             'enabled' => $enabled,
             'key' => $enabled ? $key : null,
-            'scheme' => $enabled ? (string) ($options['scheme'] ?? 'http') : null,
-            'port' => $enabled ? (int) ($options['port'] ?? 8080) : null,
+            'scheme' => $enabled ? (string) $public['scheme'] : null,
+            'port' => $enabled ? (int) $public['port'] : null,
         ]);
     }
 }

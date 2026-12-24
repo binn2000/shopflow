@@ -67,6 +67,10 @@
         @endif
         <tr class="total"><td>{{ __('TOTAL') }}</td><td class="num">{{ $vnd($order->total) }}</td></tr>
         <tr class="muted"><td>{{ __('incl. VAT') }}</td><td class="num">{{ $vnd($order->vat_total) }}</td></tr>
+        @if ($order->onlineOrder?->delivery_fee > 0)
+            <tr><td>{{ __('Delivery fee') }}</td><td class="num">{{ $vnd($order->onlineOrder->delivery_fee) }}</td></tr>
+            <tr class="total"><td>{{ __('Total with delivery') }}</td><td class="num">{{ $vnd($order->total + $order->onlineOrder->delivery_fee) }}</td></tr>
+        @endif
     </table>
     <hr>
     <table>

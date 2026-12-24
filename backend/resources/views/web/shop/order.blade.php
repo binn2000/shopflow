@@ -91,7 +91,7 @@
             <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-neutral-50 px-4 py-3 text-xs text-neutral-600">
                 <span>{{ $order->customer_name }} · •••{{ substr($order->phone, -3) }}</span>
                 @if ($order->address)
-                    <span class="text-neutral-500">{{ $order->address }}</span>
+                    <span class="text-neutral-500">{{ $order->address }}{{ $order->delivery_area ? ' · '.$order->delivery_area : '' }}</span>
                 @endif
             </div>
 

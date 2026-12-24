@@ -13,6 +13,7 @@ class OnlineOrder {
     required this.createdAt,
     this.email,
     this.address,
+    this.deliveryArea,
     this.note,
     this.paidAt,
     this.expiresAt,
@@ -33,6 +34,7 @@ class OnlineOrder {
   final String phone;
   final String? email;
   final String? address;
+  final String? deliveryArea;
   final String? note;
   final int amountDue;
   final int deliveryFee;
@@ -65,6 +67,7 @@ class OnlineOrder {
       phone: json['phone'] as String,
       email: json['email'] as String?,
       address: json['address'] as String?,
+      deliveryArea: json['delivery_area'] as String?,
       note: json['note'] as String?,
       amountDue: json['amount_due'] as int,
       deliveryFee: json['delivery_fee'] as int,

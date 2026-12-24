@@ -42,6 +42,12 @@ class Export extends Model
         ];
     }
 
+    /** @return BelongsTo<Company, $this> */
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
     /** @return BelongsTo<Store, $this> */
     public function store(): BelongsTo
     {

@@ -16,7 +16,7 @@ class ReceiptController extends Controller
     public function show(Order $order): View
     {
         Gate::authorize('view', $order);
-        $order->load(['store', 'customer', 'cashier:id,name', 'items', 'payments', 'returns']);
+        $order->load(['store', 'customer', 'cashier:id,name', 'items', 'payments', 'returns', 'onlineOrder']);
 
         return view('receipts.order', ['order' => $order]);
     }

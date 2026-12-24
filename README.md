@@ -25,6 +25,8 @@ Flutter app (web build) and Filament admin, from the seeded demo data.
 | ![Admin orders](docs/screenshots/admin-orders.png) | ![Admin stock](docs/screenshots/admin-stock.png) |
 | Admin: purchase orders | Admin: audit log |
 | ![Admin POs](docs/screenshots/admin-purchase-orders.png) | ![Admin audit](docs/screenshots/admin-audit-log.png) |
+| ![Shop](docs/screenshots/shop-home.png) | ![Shop cart](docs/screenshots/shop-cart.png) |
+| ![Shop order with VietQR](docs/screenshots/shop-order.png) | |
 
 ## Stack
 | Layer | Technology |

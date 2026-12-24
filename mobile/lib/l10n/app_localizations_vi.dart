@@ -2073,6 +2073,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get webOrderFee => 'Phí giao hàng';
 
   @override
+  String get pdfTotalWithDelivery => 'Tổng gồm phí giao';
+
+  @override
+  String get repDeliveryFees => 'Phí giao hàng (đơn web)';
+
+  @override
   String webOrderHeldUntil(String time) {
     return 'Giữ hàng đến $time';
   }

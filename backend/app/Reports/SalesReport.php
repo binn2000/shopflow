@@ -74,6 +74,11 @@ final class SalesReport
             ->where('order_returns.created_at', '<', $period->endExclusiveUtc())
             ->sum(DB::raw('order_return_items.quantity * COALESCE(order_return_items.cost_price, 0)'));
 
+        // Delivery fees of web orders sold in the period: money taken on top of goods, never part of revenue.
+        $deliveryFees = (int) (clone $completed)
+            ->join('online_orders', 'online_orders.order_id', '=', 'orders.id')
+            ->sum('online_orders.delivery_fee');
+
         $count = (int) $row->orders_count;
         $revenue = (int) $row->revenue;
         $vat = (int) $row->vat;
@@ -86,6 +91,7 @@ final class SalesReport
             'vat' => $vat,
             'net_revenue' => $revenue - $vat,
             'discounts' => (int) $row->discounts,
+            'delivery_fees' => $deliveryFees,
             'average_order_value' => $count > 0 ? intdiv($revenue, $count) : 0,
             'cost' => $cost,
             'gross_profit' => $revenue - $vat - $cost,

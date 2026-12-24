@@ -28,6 +28,14 @@ return [
     |
     */
 
+    // Where browsers and apps reach Reverb, when that differs from the address the server publishes to
+    // (a container network, for example). Unset = the same as the publishing address.
+    'public' => [
+        'host' => env('REVERB_BROWSER_HOST', env('REVERB_HOST', 'localhost')),
+        'port' => (int) env('REVERB_BROWSER_PORT', env('REVERB_PORT', 443)),
+        'scheme' => env('REVERB_BROWSER_SCHEME', env('REVERB_SCHEME', 'https')),
+    ],
+
     'connections' => [
 
         'reverb' => [

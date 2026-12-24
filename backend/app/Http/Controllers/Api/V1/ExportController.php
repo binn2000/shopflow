@@ -2,13 +2,12 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\Exports\RequestExport;
 use App\Audit\Audit;
 use App\Enums\AuditEvent;
-use App\Enums\ExportStatus;
 use App\Enums\ExportType;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ExportResource;
-use App\Jobs\GenerateExport;
 use App\Models\Export;
 use App\Models\Store;
 use App\Models\User;
@@ -20,7 +19,6 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -35,7 +33,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 class ExportController extends Controller
 {
-    public function store(Request $request, Store $store): JsonResponse
+    public function store(Request $request, Store $store, RequestExport $requestExport): JsonResponse
     {
         Gate::authorize('reports.view');
         $data = $request->validate(['type' => ['required', Rule::enum(ExportType::class)]]);
@@ -43,34 +41,7 @@ class ExportController extends Controller
         $period = $type->hasPeriod() ? ReportPeriod::fromRequest($request) : null;
         $user = $this->user($request);
 
-        $max = (int) config('exports.max_pending_per_user');
-        if (Export::query()->where('user_id', $user->id)->whereIn('status', [ExportStatus::Pending->value, ExportStatus::Processing->value])->count() >= $max) {
-            throw ValidationException::withMessages(['type' => __('You already have :max exports in progress. Wait for one to finish.', ['max' => $max])]);
-        }
-
-        $export = new Export;
-        $export->forceFill([
-            'company_id' => $store->company_id,
-            'store_id' => $store->id,
-            'user_id' => $user->id,
-            'type' => $type,
-            'status' => ExportStatus::Pending,
-            'from_date' => $period?->from->toDateString(),
-            'to_date' => $period?->to->toDateString(),
-            'file_name' => $this->fileName($type, $store, $period),
-            'expires_at' => now()->addDays((int) config('exports.retention_days')),
-        ])->save();
-
-        Audit::record(
-            AuditEvent::ExportRequested,
-            "{$user->name} requested a {$type->label()} export for {$store->name}",
-            $export,
-            $user,
-            $store->id,
-            context: ['type' => $type->value, 'from' => $period?->from->toDateString(), 'to' => $period?->to->toDateString()],
-        );
-
-        GenerateExport::dispatch($export->id);
+        $export = $requestExport->execute($store, $user, $type, $period);
 
         return ApiResponse::success(new ExportResource($export->refresh()->load('store')), 'Export queued', 202);
     }
@@ -138,16 +109,6 @@ class ExportController extends Controller
         }
 
         return $export;
-    }
-
-    private function fileName(ExportType $type, Store $store, ?ReportPeriod $period): string
-    {
-        $code = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $store->code) ?: "store{$store->id}";
-        $range = $period === null
-            ? ReportPeriod::today()->toDateString()
-            : ($period->from->equalTo($period->to) ? $period->from->toDateString() : $period->from->toDateString().'_'.$period->to->toDateString());
-
-        return "{$type->value}-{$code}-{$range}.csv";
     }
 
     private function user(Request $request): User

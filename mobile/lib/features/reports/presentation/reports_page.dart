@@ -256,6 +256,8 @@ class _SalesTab extends ConsumerWidget {
           (context.l10n.repOrders, '${s.ordersCount}'),
           (context.l10n.repAverageOrder, formatVnd(s.averageOrderValue)),
           (context.l10n.repDiscounts, formatVnd(s.discounts)),
+          if (s.deliveryFees > 0)
+            (context.l10n.repDeliveryFees, formatVnd(s.deliveryFees)),
           (
             context.l10n.repCancelled,
             '${s.cancelledCount} · ${formatVnd(s.cancelledAmount)}',

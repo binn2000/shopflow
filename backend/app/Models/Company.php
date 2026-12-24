@@ -106,4 +106,16 @@ class Company extends Model
     {
         return $this->hasMany(PurchaseOrder::class);
     }
+
+    /** @return HasMany<Export, $this> */
+    public function exports(): HasMany
+    {
+        return $this->hasMany(Export::class);
+    }
+
+    /** @return HasMany<DeliveryArea, $this> */
+    public function deliveryAreas(): HasMany
+    {
+        return $this->hasMany(DeliveryArea::class);
+    }
 }

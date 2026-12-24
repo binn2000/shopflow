@@ -55,7 +55,11 @@ class AppNotification {
     final store = id('store_id');
     return switch (kind) {
       'low_stock' => '/inventory',
-      'online_order' || 'online_order_overdue' => '/online-orders',
+      'online_order' ||
+      'online_order_overdue' ||
+      'payment_unmatched' => '/online-orders',
+      'cash_difference' when store != null && id('cash_shift_id') != null =>
+        '/cash/$store/${id('cash_shift_id')}',
       'order_cancelled' || 'order_needs_review'
           when store != null && id('order_id') != null =>
         '/orders/$store/${id('order_id')}',

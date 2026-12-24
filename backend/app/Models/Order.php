@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use LogicException;
@@ -139,5 +140,15 @@ class Order extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
+    }
+
+    /**
+     * The web order this sale came from, if any (its delivery fee is not part of the sale).
+     *
+     * @return HasOne<OnlineOrder, $this>
+     */
+    public function onlineOrder(): HasOne
+    {
+        return $this->hasOne(OnlineOrder::class);
     }
 }

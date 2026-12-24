@@ -12,6 +12,7 @@
             <x-report-stat :label="__('Net revenue (excl. VAT)')" :value="Money::format($s['net_revenue'])" :note="__('VAT :amount', ['amount' => Money::format($s['vat'])])" />
             <x-report-stat :label="__('Gross profit')" :value="Money::format($s['gross_profit'])" :note="__('Cost :amount', ['amount' => Money::format($s['cost'])]).($s['cost_missing_lines'] > 0 ? ' · '.__(':count lines without cost', ['count' => $s['cost_missing_lines']]) : '')" />
             <x-report-stat :label="__('Discounts given')" :value="Money::format($s['discounts'])" :note="__(':count units sold', ['count' => $s['units_sold']])" />
+            <x-report-stat :label="__('Delivery fees')" :value="Money::format($s['delivery_fees'])" :note="__('Web orders; not part of revenue')" />
             <x-report-stat :label="__('Returned by customers')" :value="Money::format($s['returns_amount'])" :note="__(':count returns · revenue after returns :amount', ['count' => $s['returns_count'], 'amount' => Money::format($s['revenue_after_returns'])])" />
             <x-report-stat :label="__('Cancelled orders')" :value="Money::format($s['cancelled_amount'])" :note="__(':count orders', ['count' => $s['cancelled_count']])" />
         </div>

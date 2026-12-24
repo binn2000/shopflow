@@ -23,6 +23,7 @@ class PlaceOrderRequest extends FormRequest
             'email' => ['nullable', 'string', 'email', 'max:160'],
             'fulfilment' => ['nullable', Rule::enum(Fulfilment::class)],
             'address' => ['nullable', 'required_if:fulfilment,delivery', 'string', 'max:255'],
+            'area_id' => ['nullable', 'integer'],
             'payment_method' => ['nullable', 'in:cash,bank_transfer'],
             'note' => ['nullable', 'string', 'max:500'],
             'website' => ['prohibited'], // hidden field only a bot fills in

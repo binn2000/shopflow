@@ -15,14 +15,14 @@ use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 /**
- * Staff saw the customer's transfer on the bank account. A paid order holds its goods until it is handled.
+ * Staff saw the customer's transfer on the bank account, or the payment provider reported it (no staff). A paid order holds its goods until it is handled.
  * Money that arrives after the order was cancelled is recorded too, so it shows up as a refund to make.
  */
 class ConfirmOnlinePayment
 {
     public function __construct(private readonly InventoryService $inventory, private readonly StockConflicts $conflicts) {}
 
-    public function execute(OnlineOrder $order, User $staff): OnlineOrder
+    public function execute(OnlineOrder $order, ?User $staff): OnlineOrder
     {
         return DB::transaction(function () use ($order, $staff) {
             $ids = array_values(array_map('intval', $order->items()->pluck('product_variant_id')->all()));
@@ -36,12 +36,12 @@ class ConfirmOnlinePayment
                 throw new ConflictHttpException('This order is not waiting for a transfer.');
             }
             $wasHolding = $locked->holdsStock();
-            $locked->forceFill(['paid_at' => now(), 'paid_by' => $staff->id])->save();
+            $locked->forceFill(['paid_at' => now(), 'paid_by' => $staff?->id])->save();
             // It had expired: the goods it now holds again may have been sold meanwhile.
             if (! $wasHolding && $locked->status === OnlineOrderStatus::Pending) {
                 $this->conflicts->detect($locked->store, $ids, 'late_payment_short', onlineOrderId: $locked->id);
             }
-            Audit::record(AuditEvent::OnlineOrderPaid, "{$staff->name} confirmed the transfer for {$locked->code}", $locked, $staff, $locked->store_id);
+            Audit::record(AuditEvent::OnlineOrderPaid, ($staff->name ?? 'SePay')." confirmed the transfer for {$locked->code}", $locked, $staff, $locked->store_id);
             CustomerMail::send($locked, 'paid');
 
             return $locked;

@@ -13,26 +13,31 @@ if grep -q "CHANGE_ME" .env.production; then echo "deploy/.env.production still 
 export SHOPFLOW_TAG="${SHOPFLOW_TAG:-$(git rev-parse --short HEAD 2>/dev/null || echo latest)}"
 dc() { docker compose --env-file .env.production "$@"; }
 
-if [[ "${1:-}" != "--no-backup" ]]; then
-  ./backup.sh
-fi
-
 echo "==> Building images ($SHOPFLOW_TAG)"
 dc build
 
 echo "==> Starting redis"
 dc up -d redis
 
+# After the build: a backup that had to build the image would get the build log inside the dump.
+if [[ "${1:-}" != "--no-backup" ]]; then
+  ./backup.sh
+fi
+
 echo "==> Applying migrations (maintenance mode on during the change)"
 dc run --rm --no-deps app php artisan down --retry=10 || true
 trap 'dc run --rm --no-deps app php artisan up || true' EXIT
 dc run --rm app php artisan migrate --force
 dc run --rm app php artisan db:seed --class=RolesAndPermissionsSeeder --force   # syncs permissions only
-dc run --rm app sh -c 'php artisan config:cache && php artisan route:cache && php artisan view:cache && php artisan event:cache && php artisan storage:link --force'
 
 echo "==> Restarting services"
 dc up -d --remove-orphans
+dc restart web   # nginx looks up app and reverb once, at start: they may have new addresses now
 dc exec -T worker php artisan queue:restart || true
+
+# Out of maintenance mode before the readiness check: every route, health included, answers 503 while it is on.
+dc exec -T app php artisan up
+trap - EXIT
 
 echo "==> Waiting for readiness"
 for i in $(seq 1 30); do

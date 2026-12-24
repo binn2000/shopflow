@@ -5,11 +5,13 @@ namespace App\Models;
 use App\Enums\Fulfilment;
 use App\Enums\OnlineOrderStatus;
 use App\Enums\PaymentMethod;
+use App\Events\OnlineOrderChanged;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 /**
  * An order placed on the public shop (TASK-038, ADR-036). Written only by the Storefront actions.
@@ -32,6 +34,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class OnlineOrder extends Model
 {
     protected $guarded = ['*'];
+
+    protected static function booted(): void
+    {
+        // Live screens only: a realtime server that is down must never fail the order.
+        static::saved(fn (OnlineOrder $order) => DB::afterCommit(
+            fn () => rescue(fn () => OnlineOrderChanged::dispatch($order->store_id, $order->id)),
+        ));
+    }
 
     protected function casts(): array
     {

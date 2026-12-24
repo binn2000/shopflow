@@ -12,6 +12,7 @@ import '../../exports/presentation/exports_controller.dart';
 import '../../notifications/domain/app_notification.dart';
 import '../../notifications/presentation/notifications_controller.dart';
 import '../../inventory/presentation/inventory_controller.dart';
+import '../../online_orders/presentation/online_orders_page.dart';
 import '../../orders/presentation/orders_controller.dart';
 import '../../purchases/presentation/purchasing_controller.dart';
 import '../../reports/presentation/reports_controller.dart';
@@ -67,6 +68,8 @@ class RealtimeController extends Notifier<RealtimeStatus> {
           for (final s in user.stores) 'private-store.${s.id}',
         if (user.can('inventory.view'))
           for (final s in user.stores) 'private-stock.${s.id}',
+        if (user.can('orders.view'))
+          for (final s in user.stores) 'private-web.${s.id}',
       ];
       final client = RealtimeClient(
         url: config.socketUrl(Uri.parse(AppConfig.apiBaseUrl)),
@@ -126,6 +129,8 @@ class RealtimeController extends Notifier<RealtimeStatus> {
         ref.invalidate(dashboardProvider);
         ref.invalidate(salesReportProvider);
         ref.invalidate(orderListProvider);
+      case 'online_order.changed':
+        ref.invalidate(onlineOrderListProvider);
       case 'stock.changed':
         _refreshStock();
         switch (e.data['type']) {

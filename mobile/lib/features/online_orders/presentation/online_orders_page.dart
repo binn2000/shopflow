@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -57,6 +59,24 @@ class _OnlineOrdersPageState extends ConsumerState<OnlineOrdersPage> {
   String? _status = 'pending';
   String? _queue;
   bool _busy = false;
+  late final Timer _reload;
+
+  @override
+  void initState() {
+    super.initState();
+    // Live events reload the list at once; this covers a server without them
+    // and orders that become overdue just by time passing.
+    _reload = Timer.periodic(
+      const Duration(minutes: 1),
+      (_) => ref.invalidate(onlineOrderListProvider),
+    );
+  }
+
+  @override
+  void dispose() {
+    _reload.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -189,6 +209,7 @@ class _OnlineOrdersPageState extends ConsumerState<OnlineOrdersPage> {
         SelectableText(o.phone),
         if (o.email != null) Text(o.email!),
         if (o.address != null) Text(o.address!),
+        if (o.deliveryArea != null) Text(o.deliveryArea!),
         if (o.note != null) Text(o.note!),
         if (o.cancelReason != null) Text(o.cancelReason!),
         if (o.isPending && o.paidAt == null && o.expiresAt != null)

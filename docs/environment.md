@@ -56,10 +56,9 @@ The Flutter app builds the receipt as a PDF (`pdf` + `printing` packages, Roboto
 - **Exports** are written to `storage/app/private/exports` and removed after 7 days by `exports:prune`, which needs the scheduler: `php artisan schedule:work` in a tab (or a cron `* * * * * php artisan schedule:run`). Without it old files simply stay.
 - Mail uses the `log` mailer in development: emails appear in `storage/logs/laravel.log`. Set `MAIL_*` to a real SMTP service for production.
 - Running the API with `php artisan serve` ignores exported shell variables (it reads `.env` only); for a one-off run against another database use `php -S 127.0.0.1:8010 -t public ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php` from `backend/public`.
-- `backend-laravel8-old/` is the previous skeleton (git-ignored); delete when the user agrees.
 
 ## Public shop
 Set `STOREFRONT_STORE_ID=<store id>` in `backend/.env`, run `npm run build` in `backend/` (styles) and open `/shop`. Staff handle orders in the admin under Sales → Online orders; product pictures are uploaded on the product form.
 
 ## Public shop settings (`backend/.env`)
-`STOREFRONT_STORE_ID` turns the shop on. `STOREFRONT_DELIVERY_FEE` (20000), `STOREFRONT_FREE_DELIVERY_FROM` (300000). Bank transfer appears only with `STOREFRONT_BANK_BIN` (6-digit NAPAS code), `STOREFRONT_BANK_ACCOUNT` and `STOREFRONT_BANK_ACCOUNT_NAME`. Customer e-mail uses `MAIL_*` (`log` locally) and is queued (`bin/worker.sh`); links in it use `APP_URL`. Unpaid orders are cancelled by the scheduler (`php artisan schedule:work` locally, or `php artisan online-orders:expire`).
+`STOREFRONT_STORE_ID` turns the shop on. `STOREFRONT_DELIVERY_FEE` (20000), `STOREFRONT_FREE_DELIVERY_FROM` (300000). Bank transfer appears only with `STOREFRONT_BANK_BIN` (6-digit NAPAS code), `STOREFRONT_BANK_ACCOUNT` and `STOREFRONT_BANK_ACCOUNT_NAME`. Customer e-mail uses `MAIL_*` (`log` locally) and is queued (`bin/worker.sh`); links in it use `APP_URL`. Unpaid orders are cancelled by the scheduler (`php artisan schedule:work` locally, or `php artisan online-orders:expire`). `SEPAY_API_KEY` turns on automatic confirmation: in SePay, add a webhook to `https://<host>/api/v1/webhooks/sepay` with API Key authentication (it needs a public HTTPS address).

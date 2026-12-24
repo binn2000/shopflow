@@ -5,6 +5,7 @@ namespace App\Actions\Cash;
 use App\Audit\Audit;
 use App\Cash\ShiftSummary;
 use App\Enums\AuditEvent;
+use App\Events\ManagementActivity;
 use App\Models\CashShift;
 use App\Models\User;
 use App\Support\Money;
@@ -59,7 +60,27 @@ class CloseCashShift
                 context: ['counted_cash' => $countedCash, 'expected_cash' => $expected, 'difference' => $difference, 'note' => $locked->close_note],
             );
 
+            if ($difference !== 0) {
+                $this->notifyDifference($locked, $difference);
+            }
+
             return $locked;
         });
+    }
+
+    /** Managers hear about a count that does not match; sent after commit. */
+    private function notifyDifference(CashShift $shift, int $difference): void
+    {
+        $store = $shift->store;
+
+        ManagementActivity::dispatch(
+            $store->company_id,
+            $store->id,
+            'cash_difference',
+            'Cash drawer difference',
+            $difference < 0 ? 'Shift :code at :store closed :amount short.' : 'Shift :code at :store closed :amount over.',
+            ['store_id' => $store->id, 'cash_shift_id' => $shift->id],
+            ['code' => $shift->code, 'store' => $store->name, 'amount' => Money::format(abs($difference))],
+        );
     }
 }

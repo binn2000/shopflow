@@ -7,6 +7,7 @@ class SalesSummary {
     required this.vat,
     required this.netRevenue,
     required this.discounts,
+    this.deliveryFees = 0,
     required this.averageOrderValue,
     required this.grossProfit,
     required this.costMissingLines,
@@ -25,6 +26,9 @@ class SalesSummary {
   final int vat;
   final int netRevenue;
   final int discounts;
+
+  /// Web order delivery fees; not part of revenue.
+  final int deliveryFees;
   final int averageOrderValue;
   final int grossProfit;
   final int costMissingLines;
@@ -44,6 +48,7 @@ class SalesSummary {
     vat: j['vat'] as int,
     netRevenue: j['net_revenue'] as int,
     discounts: j['discounts'] as int,
+    deliveryFees: j['delivery_fees'] as int? ?? 0,
     averageOrderValue: j['average_order_value'] as int,
     grossProfit: j['gross_profit'] as int,
     costMissingLines: j['cost_missing_lines'] as int,

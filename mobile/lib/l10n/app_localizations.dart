@@ -3680,6 +3680,18 @@ abstract class AppLocalizations {
   /// **'Delivery fee'**
   String get webOrderFee;
 
+  /// No description provided for @pdfTotalWithDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Total with delivery'**
+  String get pdfTotalWithDelivery;
+
+  /// No description provided for @repDeliveryFees.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery fees'**
+  String get repDeliveryFees;
+
   /// No description provided for @webOrderHeldUntil.
   ///
   /// In en, this message translates to:

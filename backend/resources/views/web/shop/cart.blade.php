@@ -118,7 +118,7 @@
                     <legend class="text-xs font-medium text-neutral-700">{{ __('Receiving') }}</legend>
                     @foreach ([
                         'pickup' => [__('Pick up at the store'), $money(0)],
-                        'delivery' => [__('Home delivery'), $deliveryFee === 0 ? __('Free') : $money($deliveryFee)],
+                        'delivery' => [__('Home delivery'), $areas->isNotEmpty() ? __('By area') : ($deliveryFee === 0 ? __('Free') : $money($deliveryFee))],
                     ] as $value => [$label, $fee])
                         <label class="flex items-center gap-3 rounded-xl border border-neutral-200 px-3.5 py-2.5 text-sm">
                             <input type="radio" name="fulfilment" value="{{ $value }}" @checked(old('fulfilment', 'pickup') === $value)>
@@ -126,6 +126,17 @@
                             <span class="text-neutral-500">{{ $fee }}</span>
                         </label>
                     @endforeach
+                    @if ($areas->isNotEmpty())
+                        <label class="block">
+                            <span class="text-xs font-medium text-neutral-700">{{ __('Delivery area (for home delivery)') }}</span>
+                            <select name="area_id" class="mt-1 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 text-sm text-neutral-900">
+                                <option value="">{{ __('Choose a delivery area.') }}</option>
+                                @foreach ($areas as $area)
+                                    <option value="{{ $area['id'] }}" @selected((int) old('area_id') === $area['id'])>{{ $area['name'] }} — {{ $area['fee'] === 0 ? __('Free') : $money($area['fee']) }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+                    @endif
                     <p class="text-xs text-neutral-400">{{ __('Free delivery from :amount.', ['amount' => $money((int) config('storefront.free_delivery_from'))]) }}</p>
                 </fieldset>
 
@@ -144,7 +155,7 @@
                         <span class="text-sm text-neutral-600">{{ __('Total') }}</span>
                         <span class="text-xl font-semibold tracking-tight text-neutral-900">{{ \App\Support\Money::format($total) }}</span>
                     </div>
-                    @if ($deliveryFee > 0)
+                    @if ($areas->isEmpty() && $deliveryFee > 0)
                         <p class="mt-1 text-right text-xs text-neutral-500">{{ __('With home delivery: :amount', ['amount' => \App\Support\Money::format($total + $deliveryFee)]) }}</p>
                     @endif
                     <p class="mt-1 text-right text-xs text-neutral-400">{{ __('Prices include VAT.') }}</p>

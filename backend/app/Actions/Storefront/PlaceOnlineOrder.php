@@ -6,6 +6,7 @@ use App\Enums\Fulfilment;
 use App\Enums\OnlineOrderStatus;
 use App\Enums\PaymentMethod;
 use App\Events\OnlineOrderPlaced;
+use App\Models\DeliveryArea;
 use App\Models\OnlineOrder;
 use App\Models\Store;
 use App\Services\InventoryService;
@@ -33,7 +34,7 @@ class PlaceOnlineOrder
     ) {}
 
     /**
-     * @param  array{uuid: string, name: string, phone: string, address?: string|null, note?: string|null, email?: string|null, fulfilment?: string|null, payment_method?: string|null}  $data
+     * @param  array{uuid: string, name: string, phone: string, address?: string|null, note?: string|null, email?: string|null, area_id?: int|string|null, fulfilment?: string|null, payment_method?: string|null}  $data
      * @param  array<int, int>  $cart  variant id => quantity
      *
      * @throws ValidationException
@@ -61,13 +62,14 @@ class PlaceOnlineOrder
         if ($method !== PaymentMethod::Cash && ($method !== PaymentMethod::BankTransfer || ! VietQr::configured())) {
             throw ValidationException::withMessages(['payment_method' => __('This payment method is not available.')]);
         }
+        $area = $fulfilment === Fulfilment::Delivery ? $this->area($store, $data['area_id'] ?? null) : null;
         $variants = $this->catalog->variants($store, array_keys($cart));
         if (array_diff(array_keys($cart), $variants->keys()->all()) !== []) {
             $this->unavailable();
         }
 
         try {
-            $order = DB::transaction(function () use ($store, $data, $cart, $variants, $phone, $fulfilment, $method) {
+            $order = DB::transaction(function () use ($store, $data, $cart, $variants, $phone, $fulfilment, $method, $area) {
                 // The stock rows stay locked until the order is saved, so two buyers cannot hold the same goods.
                 $ids = array_keys($cart);
                 $stock = $this->inventory->lockedQuantities($store, $ids);
@@ -91,7 +93,8 @@ class PlaceOnlineOrder
                     'note' => $data['note'] ?? null,
                     'total' => $total,
                     'fulfilment' => $fulfilment,
-                    'delivery_fee' => self::deliveryFee($fulfilment, $total),
+                    'delivery_fee' => self::deliveryFee($fulfilment, $total, $area?->fee),
+                    'delivery_area' => $area?->name,
                     'payment_method' => $method,
                     'email' => isset($data['email']) ? mb_strtolower(trim($data['email'])) : null,
                     'locale' => app()->getLocale(),
@@ -127,11 +130,24 @@ class PlaceOnlineOrder
         return $order;
     }
 
-    public static function deliveryFee(Fulfilment $fulfilment, int $total): int
+    /** The area's fee, or the single configured fee when the company has no areas; free from the threshold. */
+    public static function deliveryFee(Fulfilment $fulfilment, int $total, ?int $areaFee = null): int
     {
         return $fulfilment === Fulfilment::Delivery && $total < config('storefront.free_delivery_from')
-            ? (int) config('storefront.delivery_fee')
+            ? $areaFee ?? (int) config('storefront.delivery_fee')
             : 0;
+    }
+
+    /** @throws ValidationException when the company delivers by area and none (or a wrong one) was chosen. */
+    private function area(Store $store, mixed $id): ?DeliveryArea
+    {
+        $areas = DeliveryArea::query()->where('company_id', $store->company_id)->where('is_active', true)->get();
+        if ($areas->isEmpty()) {
+            return null;
+        }
+
+        return $areas->firstWhere('id', (int) $id)
+            ?? throw ValidationException::withMessages(['area_id' => __('Choose a delivery area.')]);
     }
 
     private function unavailable(): never

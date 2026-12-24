@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\PurchaseOrderController;
 use App\Http\Controllers\Api\V1\RealtimeController;
 use App\Http\Controllers\Api\V1\ReportController;
+use App\Http\Controllers\Api\V1\SePayWebhookController;
 use App\Http\Controllers\Api\V1\StaffController;
 use App\Http\Controllers\Api\V1\StockAdjustmentController;
 use App\Http\Controllers\Api\V1\StockConflictController;
@@ -38,6 +39,9 @@ Route::prefix('v1')->group(function () {
     Route::get('health/ready', [HealthController::class, 'ready']);
 
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
+
+    // Bank transfers reported by SePay; authorised by the API key it sends (404 while none is configured).
+    Route::post('webhooks/sepay', SePayWebhookController::class)->middleware('throttle:120,1');
 
     // Download of a finished export: authorised by the signature of the short-lived link (ADR-024).
     Route::get('exports/{export}/download', [ExportController::class, 'download'])

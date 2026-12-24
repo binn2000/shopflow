@@ -22,7 +22,7 @@ class SecurityAuditTest extends TestCase
     use CreatesUsersWithRoles, RefreshDatabase;
 
     /** Routes that are public on purpose (no bearer token). */
-    private const PUBLIC = ['api/v1/health', 'api/v1/health/ready', 'api/v1/auth/login', 'api/v1/exports/{export}/download'];
+    private const PUBLIC = ['api/v1/health', 'api/v1/health/ready', 'api/v1/auth/login', 'api/v1/exports/{export}/download', 'api/v1/webhooks/sepay'];
 
     /** @return list<LaravelRoute> */
     private function apiRoutes(): array
@@ -65,7 +65,7 @@ class SecurityAuditTest extends TestCase
 
         // The channel auth route is behind auth:sanctum; the export download
         // is protected by `signed`, which the filter above already excludes.
-        $this->assertEqualsCanonicalizing(['api/v1/health', 'api/v1/health/ready', 'api/v1/auth/login'], $open);
+        $this->assertEqualsCanonicalizing(['api/v1/health', 'api/v1/health/ready', 'api/v1/auth/login', 'api/v1/webhooks/sepay'], $open);
     }
 
     public function test_store_routes_hide_other_companies_and_unassigned_stores(): void

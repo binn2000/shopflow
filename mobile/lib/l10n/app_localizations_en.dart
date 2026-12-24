@@ -2068,6 +2068,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get webOrderFee => 'Delivery fee';
 
   @override
+  String get pdfTotalWithDelivery => 'Total with delivery';
+
+  @override
+  String get repDeliveryFees => 'Delivery fees';
+
+  @override
   String webOrderHeldUntil(String time) {
     return 'Goods held until $time';
   }

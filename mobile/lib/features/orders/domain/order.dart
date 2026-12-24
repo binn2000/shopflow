@@ -194,6 +194,7 @@ class Order {
     this.subtotal = 0,
     this.lineDiscountTotal = 0,
     this.orderDiscount = 0,
+    this.deliveryFee = 0,
     this.vatTotal = 0,
     this.changeDue = 0,
     this.customerName,
@@ -227,6 +228,9 @@ class Order {
   final int lineDiscountTotal;
   final int orderDiscount;
   final int vatTotal;
+
+  /// Paid on top of the sale by a web order for home delivery.
+  final int deliveryFee;
   final int changeDue;
   final DateTime createdAt;
   final String? customerName;
@@ -272,6 +276,7 @@ class Order {
       storeAddress: store['address'] as String?,
       storePhone: store['phone'] as String?,
       returnedTotal: j['returned_total'] as int? ?? 0,
+      deliveryFee: j['delivery_fee'] as int? ?? 0,
       returns: [
         for (final r in (j['returns'] as List<dynamic>? ?? const []))
           OrderReturn.fromJson(r as Map<String, dynamic>),

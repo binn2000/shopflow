@@ -18,19 +18,27 @@ _Checked against the code on 2026-12-22. Only open items are listed; resolved on
 - A hold does not stop an offline till sale (it opens a stock conflict), a stock count, a transfer or a supplier return (these open nothing).
 - While goods are short, several web orders can block each other until one is cancelled or stock arrives.
 - Expired orders are journalled and cancelled only when the scheduler runs; their goods are free at once.
-- Bank transfers are confirmed by hand. An unconfirmed one is cancelled after 24 hours even if the money arrived (staff can then record it and refund). Refunds are sent by hand and only recorded here.
+- Without SePay, bank transfers are confirmed by hand. An unconfirmed one is cancelled after 24 hours even if the money arrived (staff can then record it and refund). Refunds are sent by hand and only recorded here.
 - The VietQR code was not scanned with a real banking app.
-- The delivery fee is not in sales reports or on the receipt; without an open drawer (or by transfer) it is recorded only on the web order.
-- The app's web order list does not refresh by itself (pull to refresh).
-- E-mail only (no SMS); one delivery fee for everywhere; one picture per product.
+- E-mail only (no SMS, by choice); one picture per product.
+- SePay (ADR-039) was tested with made-up requests only, never with a real SePay account. It matches the order code in the transfer note; a payment split into several transfers is never added up.
+- Delivery areas are a flat list the manager types; nothing checks that the address is in the chosen area.
+- The delivery fee is reported by sale date and stays there if goods are returned.
+- The admin bell shows only notifications created from 2026-12-23 on; older ones stay in the app's list.
 - A sold web order is booked at the moment staff complete it.
-- Not tried behind the deployment nginx.
+- Behind the deployment nginx only the shop front page was opened (Colima trial), not an order.
+
+## Found in the manual trial (2026-12-23)
+- The admin panel shows date-times in UTC (7 hours behind Vietnam time); reports and the public shop use local time.
+- The app's Web orders screen opens on the first store of the user, which may not be the store that takes web orders.
+
+## Deployment
+- `REVERB_ALLOWED_ORIGINS` holds host names. Native Android/iOS apps send no Origin header, so with a restricted list their live updates are expected to be refused (not tried); set `*` if the apps need them.
+- nginx and the app both send `X-Content-Type-Options`, so API responses carry it twice.
 
 ## Missing features
 - FCM push (needs a Firebase project and a service-account key that must never be committed).
-- The admin panel has no notification bell and no exports page.
 - Exports are CSV only (orders, purchase orders, stock snapshot); the app does not retry or show progress; the notification list shows the latest 50.
-- No notification for a cash drawer difference.
 - Cash drawer (ADR-031): one drawer per store, no denomination count or safe/bank reconciliation; shifts are time windows, so a sale in the very second a shift closes can be counted in both neighbours.
 - Supplier returns cannot be edited.
 - Audit log entries are never pruned; the Flutter page has no date or user filter (the API has).
@@ -57,4 +65,4 @@ _Checked against the code on 2026-12-22. Only open items are listed; resolved on
 - Concurrency (stock, transfers, receipts, same-key checkout) was checked by hand with two processes, not by automated tests.
 - `freezed`, `json_serializable`, `build_runner` are declared but unused.
 - UseCase classes exist only in `features/auth`, although CLAUDE.md §2 draws them as a layer for every feature.
-- Laravel's default `/` welcome route remains; `backend-laravel8-old/` (git-ignored, contains an old `.env`) is still on disk.
+- Laravel's default `/` welcome route remains.

@@ -1533,6 +1533,8 @@
   "webOrderDelivery": "Delivery",
   "webOrderPickup": "Pick-up",
   "webOrderFee": "Delivery fee",
+  "pdfTotalWithDelivery": "Total with delivery",
+  "repDeliveryFees": "Delivery fees",
   "webOrderHeldUntil": "Goods held until {time}",
   "@webOrderHeldUntil": {
     "placeholders": {

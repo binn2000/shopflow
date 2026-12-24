@@ -8,6 +8,7 @@ use App\Enums\OnlineOrderStatus;
 use App\Enums\PaymentMethod;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Storefront\PlaceOrderRequest;
+use App\Models\DeliveryArea;
 use App\Models\OnlineOrder;
 use App\Models\Store;
 use App\Storefront\Catalog;
@@ -34,7 +35,13 @@ class CartController extends Controller
 
         $total = (int) collect($cart)->map(fn (int $q, int $id) => $variants[$id]->price * $q)->sum();
 
+        $store = $this->store($request);
+        $areas = DeliveryArea::query()->where('company_id', $store->company_id)->where('is_active', true)->orderBy('name')->get();
+
         return view('web.shop.cart', [
+            'areas' => $areas->map(fn (DeliveryArea $a) => [
+                'id' => $a->id, 'name' => $a->name, 'fee' => PlaceOnlineOrder::deliveryFee(Fulfilment::Delivery, $total, $a->fee),
+            ]),
             'cart' => $cart,
             'variants' => $variants,
             'left' => $this->catalog->available($this->store($request), $variants),

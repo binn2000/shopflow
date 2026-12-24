@@ -21,7 +21,6 @@ mobile/    Flutter app
 docs/      this documentation + api.md, database.md, environment.md, pricing-test-vectors.json
 bin/       project toolchain: php (8.5), shims (php/node/npm/npx), services.sh, env.sh
 CLAUDE.md  task backlog, ADRs, session handoff (partly stale — see known-issues.md)
-backend-laravel8-old/  untouched old skeleton, git-ignored
 ```
 
 ## Web
@@ -109,6 +108,7 @@ Failed jobs are stored in the `failed_jobs` table (`queue.failed` = `database-uu
 | `order.returned` (`OrderReturned`) | `private-store.{storeId}` | `{store_id, order_id, return_id, refund_amount}` | 029 |
 | `stock.changed` (`StockChanged`, from `InventoryService::move`, after commit) | `private-stock.{storeId}` — joinable with `inventory.view` + access to the store | `{store_id, type, variant_ids}` (ids only) | 028 |
 | `notification.created` (`BroadcastNotificationCreated`) | `private-user.{userId}` — only that user | `{kind, title, body, data:{ids}, id, type}` | 026 |
+| `online_order.changed` (`OnlineOrderChanged`) | `private-web.{storeId}` — `orders.view` + store access | `{store_id, online_order_id}`; clients reload via API | 2026-12-23 |
 | `stock.changed` (`StockChanged`) | `private-stock.{storeId}` — `inventory.view` + store access | `{store_id, type, variant_ids}`; clients reload stock/ledger via API | 2026-10-13 |
 
 Channel authorisation lives in `routes/channels.php`, answered by `POST /api/v1/broadcasting/auth` (Sanctum bearer) for the apps and by `POST /broadcasting/auth` (web session) for the admin panel, which connects with Laravel Echo + Reverb (`config/filament.php`, `RefreshesLive` trait: list and report pages reload on `stock.changed` / `order.*` of the user's stores; polling stays as a 60 s fallback). Apps reload data through the API after an event; nothing is trusted from the socket. `InventoryService` emits one `StockChanged` per actor-driven movement after the outer transaction commits, covering sales, purchases, returns, adjustments and transfers. Server: `bin/reverb.sh` (Reverb, 127.0.0.1:8080) — broadcasts and notifications are queued, so `bin/worker.sh` must run too.

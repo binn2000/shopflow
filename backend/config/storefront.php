@@ -15,6 +15,9 @@ return [
     'delivery_fee' => (int) env('STOREFRONT_DELIVERY_FEE', 20000),
     'free_delivery_from' => (int) env('STOREFRONT_FREE_DELIVERY_FROM', 300000),
 
+    // SePay webhook (automatic confirmation of transfers). Empty = transfers are confirmed by staff only.
+    'sepay' => ['api_key' => env('SEPAY_API_KEY')],
+
     // Bank account for VietQR transfers. Transfer is offered only when bin and account are set.
     'bank' => [
         'bin' => env('STOREFRONT_BANK_BIN'), // 6-digit NAPAS bank code

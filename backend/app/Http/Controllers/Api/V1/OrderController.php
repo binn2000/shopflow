@@ -153,6 +153,6 @@ class OrderController extends Controller
 
     private function detail(Order $order): Order
     {
-        return $order->refresh()->load(['store', 'customer', 'cashier:id,name', 'discountApprover:id,name', 'canceller:id,name', 'reviewer:id,name', 'items', 'payments', 'returns.items', 'returns.creator:id,name']);
+        return $order->refresh()->load(['store', 'customer', 'cashier:id,name', 'discountApprover:id,name', 'canceller:id,name', 'reviewer:id,name', 'items', 'payments', 'returns.items', 'returns.creator:id,name', 'onlineOrder']);
     }
 }

@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Broadcast;
  *  user.{id}   a user's own notifications (BroadcastNotificationCreated → `notification.created`)
  *  stock.{id}  live stock movements of a store (`stock.changed`): users who may see stock (inventory.view)
  *              in that store
+ *  web.{id}    web orders of a store (`online_order.changed`): orders.view and that store
  *  store.{id}  live sales of a store (`order.completed`, `order.cancelled`): only users who may see the
  *              store's dashboard (reports.view) and work in that store
  */
@@ -26,4 +27,10 @@ Broadcast::channel('store.{id}', function (User $user, int $id) {
     $store = Store::query()->find($id);
 
     return $store !== null && $user->hasPermission('reports.view') && $user->canAccessStore($store);
+});
+
+Broadcast::channel('web.{id}', function (User $user, int $id) {
+    $store = Store::query()->find($id);
+
+    return $store !== null && $user->hasPermission('orders.view') && $user->canAccessStore($store);
 });

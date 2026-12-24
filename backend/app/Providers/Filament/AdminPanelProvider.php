@@ -33,6 +33,9 @@ class AdminPanelProvider extends PanelProvider
             ->login()
             // Live updates through Laravel Echo + Reverb when configured (config/filament.php, ADR-032).
             ->broadcasting()
+            // The bell in the top bar: the same stored notifications the app shows.
+            ->databaseNotifications()
+            ->databaseNotificationsPolling('30s')
             ->brandName('ShopFlow Admin')
             // Tenant = company (URL /admin/{company}/...). Ownership relationship: <model>->company().
             ->tenant(Company::class, ownershipRelationship: 'company')

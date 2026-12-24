@@ -597,6 +597,8 @@
   "webOrderDelivery": "Giao hàng",
   "webOrderPickup": "Nhận tại quầy",
   "webOrderFee": "Phí giao hàng",
+  "pdfTotalWithDelivery": "Tổng gồm phí giao",
+  "repDeliveryFees": "Phí giao hàng (đơn web)",
   "webOrderHeldUntil": "Giữ hàng đến {time}",
   "webOrderConfirmTransfer": "Xác nhận chuyển khoản",
   "webOrderConfirmTransferHint": "Kiểm tra tài khoản ngân hàng trước. Đơn đã trả tiền được giữ hàng đến khi bạn xử lý.",

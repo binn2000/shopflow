@@ -15,7 +15,7 @@ return [
             'wsHost' => env('REVERB_BROWSER_HOST', env('REVERB_HOST', 'localhost')),
             'wsPort' => (int) env('REVERB_BROWSER_PORT', env('REVERB_PORT', 8080)),
             'wssPort' => (int) env('REVERB_BROWSER_PORT', env('REVERB_PORT', 443)),
-            'forceTLS' => env('REVERB_SCHEME', 'https') === 'https',
+            'forceTLS' => env('REVERB_BROWSER_SCHEME', env('REVERB_SCHEME', 'https')) === 'https',
             'enabledTransports' => ['ws', 'wss'],
             'authEndpoint' => '/broadcasting/auth',
         ] : null,

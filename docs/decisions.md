@@ -198,3 +198,12 @@ Alternatives: a pending state on `orders` (every report and stock rule would nee
 - Available = on hand − held, never a stored counter, so cancelling frees goods by the status change alone. `stock_hold_events` journals held → released or sold; a unique index allows one closing entry per order line.
 - Offline sales are still accepted. One that takes held goods or drives stock below zero opens a row in `stock_conflicts` (also: a late transfer on an expired order whose goods are gone). It can be closed only when on hand covers what is held: count, receive, or cancel a web order.
 - Choices made by the developer, open to change: the overdue threshold equals the hold time; refunds are recorded by hand; counts, transfers and supplier returns do not open conflicts.
+
+## ADR-039 — Shop extras (2026-12-23)
+User choices: SePay for automatic payment confirmation, e-mail instead of SMS, delivery areas typed by the manager.
+- **SePay webhook** `POST /api/v1/webhooks/sepay`: `Authorization: Apikey <SEPAY_API_KEY>`; 404 while no key. Answers exactly `{"success": true}` (SePay's success contract, so not the API envelope). One `payment_events` row per SePay transaction id; a transfer to the configured account that names a waiting web order with at least the amount due confirms it, everything else notifies managers. HMAC signing, which SePay recommends over the API key, is not used.
+- **Delivery areas** (`delivery_areas`, `delivery.manage`): while a company has active areas, home delivery requires one and costs its fee; otherwise the single configured fee. The free-delivery threshold applies to both. The order keeps the area name.
+- **Delivery fees** appear as their own figure in the sales report and on receipts, never as revenue.
+- **Admin bell and exports:** the bell reads the same notification rows (marked `format: filament`); exports share `RequestExport` with the API.
+- **Live web orders:** `online_order.changed` on `private-web.{store}` (`orders.view`); the app also reloads the list every minute.
+

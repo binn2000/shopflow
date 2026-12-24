@@ -9,7 +9,7 @@ Internet ─ TLS proxy (Caddy / host nginx / cloud LB) ─▶ web (nginx :8080) 
 ```
 `deploy/` holds everything: `Dockerfile` (targets `app`, `web`), `docker-compose.yml`, `nginx.conf`, `php.ini`, `.env.production.example`, `deploy.sh`, `backup.sh`.
 
-> Status: the files were written and checked statically (shell syntax, YAML, `route:cache`/`config:cache`, tests), but **no image has been built or started yet** (Docker was not available on the dev machine). Do the first run on a staging VM and follow the checklist at the end.
+> Status (2026-12-23): the whole stack was **built and run on a Mac with Colima** (arm64, plain HTTP, `*.localhost` names): first deploy, update deploy, owner creation, readiness, sale, queued export and download, admin live updates through nginx → Reverb, the staff web app, the shop page, backup and restore. Still untested: a real Linux server, TLS behind a proxy, x86, real SMTP, Android/iOS apps and SePay. See "Trial on a Mac" below.
 
 ## 1. Prepare the server
 1. Create the database and a least-privilege user (the app never needs `DROP`/`GRANT`):
@@ -50,7 +50,7 @@ rsync -a --delete build/web/ <server>:/srv/shopflow/deploy/web/
 cd /srv/shopflow/deploy && ./deploy.sh
 docker compose --env-file .env.production run --rm app php artisan shopflow:create-owner   # prompts; password >= 12 chars
 ```
-`deploy.sh` = backup → build → migrate (`--force`, in maintenance mode) → sync permissions → cache config/routes/views/events → restart → wait for `/api/v1/health/ready`. The demo seeder is disabled in production; there are no default accounts. Never run `migrate:fresh`, `migrate:reset` or `db:wipe` here.
+`deploy.sh` = backup → build → migrate (`--force`, in maintenance mode) → sync permissions → restart (each container builds its own config/route/view/event caches on start, `deploy/entrypoint.sh`) → wait for `/api/v1/health/ready`. The demo seeder is disabled in production; there are no default accounts. Never run `migrate:fresh`, `migrate:reset` or `db:wipe` here.
 
 Then sign in to `https://api.example.com/admin` as the owner, add stores, staff, products and opening stock.
 
@@ -77,3 +77,6 @@ Then sign in to `https://api.example.com/admin` as the owner, add stores, staff,
 - [ ] A backup was taken **and restored once** into a scratch database
 - [ ] Uptime monitor on `/health/ready`; disk, memory and failed-job alerts
 - [ ] Firebase/FCM is still not wired (needs your Firebase project) — in-app and WebSocket notifications work without it
+
+## Trial on a Mac (Colima)
+`brew install colima docker docker-compose docker-buildx` (add `"cliPluginsExtraDirs": ["/opt/homebrew/lib/docker/cli-plugins"]` to `~/.docker/config.json`), then `colima start --cpu 4 --memory 4 --disk 15 --mount "$PWD/deploy/web"` (a project outside the home folder is otherwise not visible to nginx: 403). In `deploy/.env.production`: `API_HOST=api.localhost`, `WEB_HOST=pos.localhost`, `HTTP_PORT=8090`, `APP_URL=http://api.localhost:8090`, `REVERB_BROWSER_HOST=api.localhost`, `REVERB_BROWSER_PORT=8090`, `REVERB_BROWSER_SCHEME=http`, `CORS_ALLOWED_ORIGINS=http://pos.localhost:8090`, `REVERB_ALLOWED_ORIGINS=pos.localhost,api.localhost`, `DB_HOST=192.168.5.2` (the Mac as seen from Colima), `DB_PORT=3307` with a separate database and user for `@'127.0.0.1'`, `MAIL_MAILER=log`. Build the web app with `--dart-define=API_BASE_URL=http://api.localhost:8090/api/v1`. Stop with `colima stop`.

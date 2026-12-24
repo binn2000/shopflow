@@ -29,6 +29,7 @@ FROM php:${PHP_VERSION}-fpm-alpine AS app
 COPY --from=ghcr.io/mlocati/php-extension-installer:latest /usr/bin/install-php-extensions /usr/local/bin/
 RUN install-php-extensions bcmath intl gd zip pdo_mysql pcntl opcache && apk add --no-cache mariadb-client
 COPY deploy/php.ini /usr/local/etc/php/conf.d/zz-shopflow.ini
+COPY --chmod=755 deploy/entrypoint.sh /usr/local/bin/shopflow-entrypoint
 WORKDIR /var/www/html
 COPY --from=vendor /app ./
 COPY --from=assets /app/public/build ./public/build
@@ -37,6 +38,9 @@ RUN mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cac
  && chown -R www-data:www-data storage bootstrap/cache
 USER www-data
 EXPOSE 9000
+# Replaces the base image entrypoint; the default command has to be repeated after ENTRYPOINT.
+ENTRYPOINT ["shopflow-entrypoint"]
+CMD ["php-fpm"]
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD php-fpm -t >/dev/null 2>&1 || exit 1
 
 # --- nginx with the static files baked in ---

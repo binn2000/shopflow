@@ -69,6 +69,17 @@ abstract class ShopflowNotification extends Notification implements ShouldQueue
         ];
     }
 
+    /**
+     * The stored row also feeds the admin panel's bell, which lists rows marked `format: filament` and reads
+     * their title and body.
+     *
+     * @return array<string, mixed>
+     */
+    public function toDatabase(object $notifiable): array
+    {
+        return $this->toArray($notifiable) + ['format' => 'filament', 'duration' => 'persistent', 'icon' => 'heroicon-o-bell'];
+    }
+
     public function toBroadcast(object $notifiable): BroadcastMessage
     {
         return new BroadcastMessage($this->toArray($notifiable));

@@ -23,6 +23,7 @@ class OnlineOrderResource extends JsonResource
             'phone' => $this->phone,
             'email' => $this->email,
             'address' => $this->address,
+            'delivery_area' => $this->delivery_area,
             'note' => $this->note,
             'total' => $this->total,
             'delivery_fee' => $this->delivery_fee,

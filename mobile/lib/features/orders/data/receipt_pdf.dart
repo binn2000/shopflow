@@ -159,6 +159,14 @@ Future<Uint8List> buildReceiptPdf(
           if (discounts > 0) line(t.pdfDiscounts, '−${formatVnd(discounts)}'),
           line(t.pdfTotal, formatVnd(order.total), bold: true, size: 12),
           line(t.pdfInclVat, formatVnd(order.vatTotal), size: 8),
+          if (order.deliveryFee > 0) ...[
+            line(t.webOrderFee, formatVnd(order.deliveryFee)),
+            line(
+              t.pdfTotalWithDelivery,
+              formatVnd(order.total + order.deliveryFee),
+              bold: true,
+            ),
+          ],
           rule,
           for (final p in order.payments)
             line(

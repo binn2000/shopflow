@@ -43,6 +43,7 @@ class OrderResource extends JsonResource
                 : null,
             'order_discount' => $this->order_discount,
             'total' => $this->total,
+            'delivery_fee' => $this->relationLoaded('onlineOrder') ? (int) $this->onlineOrder?->delivery_fee : 0,
             'vat_total' => $this->vat_total,
             'vat_by_rate' => (object) $this->vat_breakdown, // keep a JSON object even for a lone rate 0
             'paid_total' => $this->paid_total,
