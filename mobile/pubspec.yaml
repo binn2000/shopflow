@@ -46,7 +46,7 @@ dependencies:
   printing: ^5.14.3
   flutter_localizations:
     sdk: flutter
-  intl: ^0.20.2
+  intl: ^0.20.3
   shared_preferences: ^2.5.6
   sembast: ^3.8.7
   sembast_web: ^2.4.4+1
