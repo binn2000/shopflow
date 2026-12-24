@@ -34,54 +34,9 @@ TASK-004: categories (company_id FK, unique company_id+name, index company_id+is
 TASK-003: companies, stores (unique company_id+code), users.company_id (nullable FK, null = Super Admin), roles, permissions, permission_role, role_user, store_user.
 
 ## Planned (NOT created)
-| Domain | Tables | Task |
-|---|---|---|
-| Promotion | coupons, promotions, promotion_products | post-017 |
-| System | notifications, audit_logs, attachments | 025, 027 |
+`coupons`, `promotions`, `promotion_products` (promotions, not scheduled) and `attachments`.
 
-## ERD
-```mermaid
-erDiagram
-    companies ||--o{ stores : has
-    companies ||--o{ categories : catalog
-    companies ||--o{ brands : catalog
-    companies ||--o{ units : catalog
-    companies ||--o{ products : catalog
-    companies ||--o{ customers : serves
-    categories |o--o{ products : classifies
-    brands |o--o{ products : makes
-    units |o--o{ products : measures
-    products ||--|{ product_variants : "sells as (1 default)"
-    stores ||--o{ inventories : holds
-    product_variants ||--o{ inventories : "stocked as"
-    stores ||--o{ inventory_transactions : ledger
-    product_variants ||--o{ inventory_transactions : moves
-    stores ||--o{ stock_adjustments : adjusts
-    stock_adjustments ||--|{ stock_adjustment_items : lines
-    stock_adjustments ||--o{ inventory_transactions : "reference"
-    stores ||--o{ stock_transfers : "from / to"
-    stock_transfers ||--|{ stock_transfer_items : lines
-    stock_transfers ||--o{ inventory_transactions : "reference"
-    stores ||--o{ orders : sells
-    customers |o--o{ orders : buys
-    users ||--o{ orders : "cashier"
-    orders ||--|{ order_items : lines
-    product_variants ||--o{ order_items : "sold as"
-    orders ||--o{ payments : "paid by"
-    orders ||--o{ inventory_transactions : "reference"
-    companies ||--o{ suppliers : "buys from"
-    suppliers ||--o{ purchase_orders : supplies
-    stores ||--o{ purchase_orders : "receives"
-    purchase_orders ||--|{ purchase_order_items : lines
-    purchase_orders ||--o{ goods_receipts : "delivered as"
-    goods_receipts ||--|{ goods_receipt_items : lines
-    goods_receipts ||--o{ inventory_transactions : "reference"
-    companies ||--o{ users : employs
-    users }o--o{ roles : role_user
-    roles }o--o{ permissions : permission_role
-    users }o--o{ stores : store_user
-    users ||--o{ personal_access_tokens : tokens
-```
+Diagrams: [erd.md](erd.md).
 
 ## Public shop (2026-12-22, ADR-036)
 `products.image_path` (private disk). `online_orders`: company, store, `uuid` (public reference, also the sale's Idempotency-Key), `code` WEB-000001, `status` pending/completed/cancelled, customer name/phone/address/note, `total`, `order_id` (the sale), `handled_by/at`, `cancel_reason`. `online_order_items`: variant, name snapshots, promised `unit_price` and `vat_rate`, quantity, total.
@@ -89,3 +44,5 @@ erDiagram
 `online_orders` also has (migration `2026_12_23_090000`): `fulfilment`, `delivery_fee`, `payment_method`, `paid_at`, `paid_by`, `email`, `locale`, `expires_at`. `total` is the goods alone; the customer pays `total + delivery_fee`.
 
 Migration `2026_12_23_100000`: `online_orders` + `overdue_notified_at, refunded_at, refunded_by, refund_method, refund_note`; `stock_hold_events` (append-only; unique `online_order_id, product_variant_id, closing`); `stock_conflicts` (open while `resolved_at` is null).
+
+Migration `2026_12_23_110000` (ADR-039): `delivery_areas` (company_id, name, fee BIGINT VND, is_active; unique company+name) · `online_orders.delivery_area` (the chosen name, kept as text) · `payment_events` (provider, external_id, online_order_id nullable, amount, content, result; unique provider+external_id).

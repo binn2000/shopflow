@@ -23,9 +23,15 @@ Flutter app (web build) and Filament admin, from the seeded demo data.
 | ![Orders](docs/screenshots/app-orders.png) | ![Stock](docs/screenshots/app-stock.png) |
 | Admin: orders | Admin: stock |
 | ![Admin orders](docs/screenshots/admin-orders.png) | ![Admin stock](docs/screenshots/admin-stock.png) |
+| Purchase orders (app) | Audit log (app) |
+| ![App purchase orders](docs/screenshots/app-purchase-orders.png) | ![App audit log](docs/screenshots/app-audit-log.png) |
 | Admin: purchase orders | Admin: audit log |
 | ![Admin POs](docs/screenshots/admin-purchase-orders.png) | ![Admin audit](docs/screenshots/admin-audit-log.png) |
+| Admin: sales report | |
+| ![Admin sales report](docs/screenshots/admin-sales-report.png) | |
+| Online shop | Shop cart |
 | ![Shop](docs/screenshots/shop-home.png) | ![Shop cart](docs/screenshots/shop-cart.png) |
+| Shop order with VietQR | |
 | ![Shop order with VietQR](docs/screenshots/shop-order.png) | |
 
 ## Stack
@@ -34,7 +40,7 @@ Flutter app (web build) and Filament admin, from the seeded demo data.
 | API | Laravel 13, PHP 8.5, Sanctum, MariaDB 10.11, Redis (cache, queue, locks), Reverb (WebSocket) |
 | Admin | Filament 5 (`/admin`), company = tenant |
 | App | Flutter 3.41 — Riverpod, Dio, GoRouter, secure storage; responsive layout, Flutter Web build |
-| Quality | PHPUnit (417 tests), Larastan level 5, Pint, `flutter analyze` + 235 Flutter tests, GitHub Actions CI |
+| Quality | PHPUnit (497 tests), Larastan level 5, Pint, `flutter analyze` + 278 Flutter tests, GitHub Actions CI |
 
 ```
 Flutter UI → Riverpod → Repository → Dio ─▶ Laravel: Middleware → Form Request → Controller → Action/Service → Eloquent → MariaDB
@@ -63,4 +69,4 @@ CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the same checks o
 [Architecture](docs/architecture.md) · [ERD](docs/erd.md) · [Database](docs/database.md) · [API contract](docs/api.md) · [Decisions (ADRs)](docs/decisions.md) · [Environment](docs/environment.md) · [Demo](docs/demo.md) · [Deployment](docs/deployment.md) · [Known issues](docs/known-issues.md) · [CLAUDE.md](CLAUDE.md) (backlog and project log)
 
 ## Status
-Online and offline POS, a small public shop (pay on receipt), inventory, purchasing, reporting, realtime, audit, CI and security review are done. Not built: offline sync beyond sales, FCM push (needs a Firebase project), a verified first production run (deployment files and runbook exist, untested on a real host).
+Online and offline POS, a small public shop (cash on receipt or VietQR transfer), inventory, purchasing, reporting, realtime, audit, CI and security review are done. Not built: offline sync beyond sales, FCM push (needs a Firebase project), a run on a real server (the deployment stack was tried on a Mac with Colima; see the runbook).

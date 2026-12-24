@@ -7,6 +7,7 @@ Envelope — success: `{"success":true,"message":"...","data":{}}` · error: `{"
 | Method | Path | Auth | Notes |
 |---|---|---|---|
 | GET | /health | no | `{status:"ok",version:"v1"}` |
+| GET | /health/ready | no | readiness: database and Redis up/down, 503 when one is down (no error details) |
 | POST | /auth/login | no | body `email`, `password`, optional `device_name`. 200 → `data:{token,token_type:"Bearer",user:{id,name,email}}`. 401 bad credentials, 422 validation, 429 after 5 attempts/min per email+IP |
 | GET | /auth/me | yes | `data:{user}` — user = `{id,name,email,company_id,roles[],permissions[],stores[]}` (also returned by login). roles/permissions are UI hints only |
 | POST | /auth/logout | yes | revokes the current token |

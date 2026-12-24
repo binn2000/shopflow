@@ -1,7 +1,6 @@
 # ShopFlow docs
 
-Start here (small, high-signal context for new sessions):
-- [current-state.md](current-state.md) — where the project is, what's next
+Start here (current status and backlog are in [../CLAUDE.md](../CLAUDE.md)):
 - [architecture.md](architecture.md) — actual architecture
 - [decisions.md](decisions.md) — decisions evidenced in code
 - [conventions.md](conventions.md) — observed coding conventions

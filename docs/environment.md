@@ -1,10 +1,10 @@
-# Environment (updated 2026-10-06)
+# Environment (updated 2026-12-24)
 
 ShopFlow uses its own toolchain; the user's other project keeps PHP 7.4 / Laravel 8 / XAMPP :3306. See CLAUDE.md §0 (source of truth) and ADR-010.
 
 | Component | Value |
 |---|---|
-| Laravel / PHP | 13.34 / 8.5.2 (`bin/php`, Homebrew php@8.5) |
+| Laravel / PHP | 13.48 / 8.5.2 (`bin/php`, Homebrew php@8.5) |
 | Composer | 2.9.4 |
 | Flutter / Dart | 3.41.4 / 3.11.1 |
 | MariaDB | 10.11 (Homebrew) on 127.0.0.1:3307, data `~/.shopflow/mysql`, DBs `shopflow`, `shopflow_testing` |
@@ -19,7 +19,7 @@ export PATH="$PWD/bin/shims:$PATH"    # php -> 8.5 for this shell only
 cd backend && cp .env.example .env && php artisan key:generate && php artisan migrate
 npm install && npm run build         # Vite/Tailwind (Node 22 via shims)
 php artisan serve --port=8010                     # http://127.0.0.1:8010/api/v1/health
-bin/worker.sh                                     # queue worker (own terminal tab); `bin/worker.sh --once` runs one job
+../bin/worker.sh                                  # queue worker (own terminal tab); `--once` runs one job
 php artisan test && vendor/bin/phpstan analyse --memory-limit=512M && vendor/bin/pint --test
 cd ../mobile && flutter pub get && dart format lib test && flutter analyze && flutter test
 ```
@@ -58,7 +58,7 @@ The Flutter app builds the receipt as a PDF (`pdf` + `printing` packages, Roboto
 - Running the API with `php artisan serve` ignores exported shell variables (it reads `.env` only); for a one-off run against another database use `php -S 127.0.0.1:8010 -t public ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php` from `backend/public`.
 
 ## Public shop
-Set `STOREFRONT_STORE_ID=<store id>` in `backend/.env`, run `npm run build` in `backend/` (styles) and open `/shop`. Staff handle orders in the admin under Sales → Online orders; product pictures are uploaded on the product form.
+Set `STOREFRONT_STORE_ID=<store id>` in `backend/.env`, run `npm run build` in `backend/` (styles) and open `/shop`. Staff handle orders in the admin (Sales → Online orders) or the app (Web orders); product pictures are uploaded on the product form.
 
-## Public shop settings (`backend/.env`)
-`STOREFRONT_STORE_ID` turns the shop on. `STOREFRONT_DELIVERY_FEE` (20000), `STOREFRONT_FREE_DELIVERY_FROM` (300000). Bank transfer appears only with `STOREFRONT_BANK_BIN` (6-digit NAPAS code), `STOREFRONT_BANK_ACCOUNT` and `STOREFRONT_BANK_ACCOUNT_NAME`. Customer e-mail uses `MAIL_*` (`log` locally) and is queued (`bin/worker.sh`); links in it use `APP_URL`. Unpaid orders are cancelled by the scheduler (`php artisan schedule:work` locally, or `php artisan online-orders:expire`). `SEPAY_API_KEY` turns on automatic confirmation: in SePay, add a webhook to `https://<host>/api/v1/webhooks/sepay` with API Key authentication (it needs a public HTTPS address).
+### Settings (`backend/.env`)
+`STOREFRONT_DELIVERY_FEE` (20000), `STOREFRONT_FREE_DELIVERY_FROM` (300000). Bank transfer appears only with `STOREFRONT_BANK_BIN` (6-digit NAPAS code), `STOREFRONT_BANK_ACCOUNT` and `STOREFRONT_BANK_ACCOUNT_NAME`. Customer e-mail uses `MAIL_*` (`log` locally) and is queued (`bin/worker.sh`); links in it use `APP_URL`. Unpaid orders are cancelled by the scheduler (`php artisan schedule:work` locally, or `php artisan online-orders:expire`). `SEPAY_API_KEY` turns on automatic confirmation: in SePay, add a webhook to `https://<host>/api/v1/webhooks/sepay` with API Key authentication (it needs a public HTTPS address).

@@ -1,10 +1,10 @@
 # Coding Conventions
 
-_Observed in the code, 2026-10-07._
+_Observed in the code, checked 2026-12-24._
 
 ## General
 
-- English identifiers, comments and API messages; user-facing UI text in English.
+- English identifiers and comments. User-facing text is English and Vietnamese: add keys to both languages (i18n.md).
 - Every non-obvious rule is explained in a short docblock at the class/method that enforces it, often citing the ADR/TASK id.
 - Small helpers in `App\Support` (backend) and `core/` (Flutter) are reused instead of re-implemented (money, phone, pagination, API request).
 

@@ -33,6 +33,14 @@ Admin panel: http://127.0.0.1:8010/admin (owner or manager account).
 8. **Owner** → *Audit log*: every step above is listed with who/when; admin → *Reports* for sales, purchases, stock; *Export CSV*.
 9. Show authorisation: log in as cashier and open Reports/Payables → 403; try another store's id → 404.
 
+## Public shop (optional)
+1. Set `STOREFRONT_STORE_ID` in `backend/.env`, run `npm run build` in `backend/`, open http://127.0.0.1:8010/shop (settings: environment.md).
+2. Add goods to the cart and order. The goods are now held: the till cannot sell them.
+3. **Manager** → admin *Online orders* (or app *Web orders*): confirm a bank transfer if that was chosen, then record the sale (*Sell and take cash* / *Hand over and record sale*).
+
+## Offline sale (optional)
+With the POS open in the app, stop `php artisan serve`, sell, then start it again: the sale is sent by itself within about 30 seconds.
+
 ## Run the checks
 ```bash
 cd backend && php artisan test && vendor/bin/phpstan analyse --memory-limit=512M && vendor/bin/pint --test

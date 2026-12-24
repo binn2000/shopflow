@@ -1,6 +1,6 @@
-# ERD (generated from the live schema, 2026-12-17)
+# ERD (from the live schema, 2026-12-24)
 
-47 tables on MariaDB 10.11. Every business row carries `company_id` (tenant); stock and documents also carry `store_id`. Money is integer VND (ADR-013). Framework tables (`cache`, `jobs`, `sessions`, `personal_access_tokens`, …) are omitted.
+53 tables on MariaDB 10.11. Every business row carries `company_id` (tenant); stock and documents also carry `store_id`. Money is integer VND (ADR-013). Framework tables (`cache`, `jobs`, `sessions`, `personal_access_tokens`, …) are omitted.
 
 ## Organization and access
 ```mermaid
@@ -63,6 +63,21 @@ erDiagram
     suppliers ||--o{ supplier_payments : "paid (can be voided)"
 ```
 What is owed to a supplier is computed (received − returned − paid), never stored (ADR-027).
+
+## Public shop
+```mermaid
+erDiagram
+    stores ||--o{ online_orders : receives
+    online_orders ||--|{ online_order_items : lines
+    product_variants ||--o{ online_order_items : ordered
+    orders |o--o| online_orders : "sale of"
+    online_orders ||--o{ stock_hold_events : "hold journal"
+    online_orders |o--o{ stock_conflicts : "short for"
+    orders |o--o{ stock_conflicts : "caused by"
+    online_orders |o--o{ payment_events : "bank transfer"
+    companies ||--o{ delivery_areas : defines
+```
+`online_orders.delivery_area` keeps the area name, not a key. Held stock is computed from open orders, never stored.
 
 ## System
 `notifications` (Laravel database channel, per user), `exports` (queued CSV exports per user and store), `audit_logs` (append-only).

@@ -1,10 +1,10 @@
 # Known Issues
 
-_Checked against the code on 2026-12-22. Only open items are listed; resolved ones are in git history._
+_Checked against the code on 2026-12-24. Only open items are listed; resolved ones are in git history._
 
 ## Not verified on real hardware or hosts
 - Offline POS has not been tried on a physical phone (iOS Simulator and desktop browser only). Android release builds got the `INTERNET` permission on 2026-12-22 and have not been run.
-- The production deployment (`deploy/`) has never been built or started (docs/deployment.md).
+- The production deployment (`deploy/`) was tried only on a Mac with Colima (arm64, plain HTTP): no real Linux server, TLS proxy, x86 or real SMTP yet (docs/deployment.md).
 - Receipts: the PDF goes to the system print dialog; no thermal printer tried, no Bluetooth/ESC-POS.
 
 ## Offline POS and web
